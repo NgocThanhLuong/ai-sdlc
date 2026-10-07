@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import signal
 import subprocess
 import tempfile
@@ -12,10 +13,17 @@ import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from urllib.parse import urlsplit
+from .security import secret
 
 
 class Client:
     def __init__(self,url,token):
+        parsed=urlsplit(url)
+        if parsed.scheme!='https' and not (parsed.scheme=='http' and parsed.hostname in {'127.0.0.1','localhost'}):
+            raise ValueError('Hub endpoint requires HTTPS or loopback HTTP')
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError('Invalid Hub endpoint')
         self.url=url.rstrip('/'); self.token=token
 
     def call(self,path,data=None):
@@ -23,7 +31,8 @@ class Client:
             data=None if data is None else json.dumps(data).encode(),
             headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'})
         try:
-            with urllib.request.urlopen(request,timeout=30) as response:
+            from .security import NoRedirect
+            with urllib.request.build_opener(NoRedirect()).open(request,timeout=30) as response:
                 return json.load(response)
         except urllib.error.HTTPError as exc:
             raise RuntimeError(json.load(exc).get('error','Hub request failed')) from None
@@ -144,6 +153,16 @@ class Worker:
         self.agent=agent; self.runner=runner; self.workspace=Path(workspace).resolve(); self.config=config
         self.lease=None
 
+    def runtime_policy(self):
+        controls=self.agent.call('/api/catalog').get('runtime_controls',{})
+        for key in ['require_sandbox','enforce_model_budget']:
+            if controls.get(key) and not self.config.get(key):
+                raise RuntimeError('Server requires worker control: '+key)
+        if controls.get('require_sandbox'):
+            argv=self.config['model_adapter_argv']
+            if len(argv)<3 or argv[1]!='-I' or not Path(argv[2]).is_absolute() or Path(argv[2]).resolve().is_relative_to(self.workspace):
+                raise RuntimeError('Production adapter requires isolated Python and an absolute trusted script outside the workspace')
+
     def submit(self,client,task,action,**values):
         return client.call('/api/tasks/'+task['id']+'/'+action,
             {'expected_revision':task['revision'],**values})
@@ -170,7 +189,8 @@ class Worker:
                     raise RuntimeError('Unsafe JUnit report path')
                 report.unlink()
         try:
-            result=execute(spec['argv'],self.workspace,min(int(spec.get('timeout_seconds',300)),900))
+            from .sandbox import run_command
+            result=run_command(spec,self.workspace,self.config,min(int(spec.get('timeout_seconds',300)),900))
             code=result.returncode; output=result.stdout+'\n'+result.stderr
         except subprocess.TimeoutExpired:
             code=124; output='Command timed out; verify process/container cleanup before retry.'
@@ -208,11 +228,20 @@ class Worker:
             'workspace':str(self.workspace),'allowed_paths':self.config['allowed_paths'],
             'data_egress_approved':self.config.get('data_egress_approved',False),
             'instructions':'Return JSON summary, evidence_refs and changes. Only implement may include file changes. Preserve approved rules and minimal necessary scope. Do not claim test results or approvals.'}
+        payload['max_completion_tokens']=self.config.get('max_completion_tokens',4096)
+        budget_call=None
+        if self.config.get('enforce_model_budget'):
+            budget_call='CALL-'+secrets.token_hex(16)
+            self.agent.call('/api/budgets/reserve',{'project_id':task['project_id'],'call_id':budget_call,
+                'max_tokens':500000+payload['max_completion_tokens'],'entity_id':task['id'],'entity_kind':'tasks'})
         self.submit(self.agent,task,'heartbeat',lease_token=self.lease)
         result=execute(self.config['model_adapter_argv'],self.workspace,180,json.dumps(payload,ensure_ascii=False),self.config.get('adapter_env_names',[]))
         if result.returncode or len(result.stdout)>2000000:
             raise RuntimeError('Model adapter failed')
         response=json.loads(result.stdout)
+        if budget_call:
+            self.agent.call('/api/budgets/settle',{'project_id':task['project_id'],'call_id':budget_call,
+                'usage':response.get('model_metadata',{}).get('usage',{})})
         if not isinstance(response,dict) or not isinstance(response.get('summary'),str) or not response['summary'].strip():
             raise RuntimeError('Invalid model adapter response')
         if response.get('blocked_reason'):
@@ -243,6 +272,7 @@ class Worker:
             criteria_results=response.get('criteria_results'),model_metadata=response.get('model_metadata'))
 
     def run(self,task_id):
+        self.runtime_policy()
         task=self.agent.call('/api/tasks/'+task_id)
         claim=self.submit(self.agent,task,'claim'); self.lease=claim['lease_token']
         try:
@@ -284,7 +314,7 @@ def main():
     p.add_argument('--workspace',required=True)
     p.add_argument('--config',required=True)
     args=p.parse_args()
-    agent=os.environ.get('AI_SDLC_AGENT_TOKEN',''); runner=os.environ.get('AI_SDLC_RUNNER_TOKEN','')
+    agent=secret('AI_SDLC_AGENT_TOKEN'); runner=secret('AI_SDLC_RUNNER_TOKEN')
     if not agent or not runner:
         p.error('Cần AI_SDLC_AGENT_TOKEN và AI_SDLC_RUNNER_TOKEN.')
     config=json.loads(Path(args.config).read_text())

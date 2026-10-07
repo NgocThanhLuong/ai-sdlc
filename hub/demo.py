@@ -46,7 +46,7 @@ def seed(hub):
                 'reason': 'Synthetic demo seed; không phải approval của dự án thực tế.'})
     ids = ['DEMO-REQ-001', 'DEMO-ADR-001']
     for key, name, specialty in [('DEMO-DEV-AI', 'Developer-AI', 'Developer-AI'),
-            ('DEMO-SA-AI', 'Architecture assistant', 'SA-AI'), ('DEMO-QA-AI', 'Quality assistant', 'QA-AI')]:
+            ('DEMO-BA-AI', 'Business assistant', 'BA-AI'), ('DEMO-SA-AI', 'Architecture assistant', 'SA-AI'), ('DEMO-QA-AI', 'Quality assistant', 'QA-AI')]:
         member = hub.create(admin, 'members', {'id': key, 'project_id': PROJECT,
             'name': name, 'role': 'agent', 'specialty': specialty})
         if key == 'DEMO-DEV-AI':
@@ -73,6 +73,10 @@ def seed(hub):
     hub.create(admin, 'schedules', {'id': 'DEMO-MAINT-001', 'project_id': PROJECT,
         'title': 'Review docs drift và debt backlog', 'artifact_ids': ids,
         'commit': 'a' * 40, 'interval_seconds': 86400})
+    for role in ['BA-AI','SA-AI','QA-AI']:
+        hub.create(admin, 'role_runs', {'id':'DEMO-'+role+'-RUN','project_id':PROJECT,
+            'title':role+' · Draft handoff workflow','role':role,'commit':'a'*40,'artifact_ids':ids})
+    hub.create(admin,'budgets',{'id':'DEMO-BUDGET','project_id':PROJECT,'limit_tokens':10000000})
     return hub
 
 
@@ -84,7 +88,7 @@ DEMO_JS = r"""'use strict';
   banner.textContent='DEMO · Dữ liệu mô phỏng · Chỉ xem. Chưa chạy model hoặc deploy. Approval, commit và evidence mẫu không dùng cho dự án thật.';
   document.querySelector('header').after(banner);
   document.querySelector('#login').hidden=true;
-  const allowed=new Set(['task','artifact','back','view-members','human-context']);
+  const allowed=new Set(['task','artifact','back','view-members','human-context','role-detail','incident-detail','search']);
   function decorate(){document.querySelectorAll('[data-action]').forEach(button=>{
     if(!allowed.has(button.dataset.action) && !button.disabled){button.disabled=true;button.title='Demo chỉ có quyền xem';}
   });}
@@ -102,6 +106,7 @@ class DemoHandler(Handler):
         if self.path == '/':
             html = (ROOT / 'hub/static/index.html').read_text().replace('</head>',
                 '<link rel="stylesheet" href="/demo.css"><script src="/demo.js" defer></script></head>')
+            html=html.replace('<body>','<body data-demo="true">')
             return self.respond(200, html.encode(), 'text/html; charset=utf-8')
         if self.path in {'/demo.js', '/demo.css'}:
             js = self.path == '/demo.js'

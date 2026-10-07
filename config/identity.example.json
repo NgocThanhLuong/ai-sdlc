@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://idp.example.invalid/realms/team/protocol/openid-connect/token/introspect",
+  "issuer": "https://idp.example.invalid/realms/team",
+  "audience": "ai-sdlc-hub",
+  "client_id": "ai-sdlc-hub",
+  "grants": {
+    "idp-admin-subject": {"subject": "platform-admin", "role": "admin", "project_id": "*"},
+    "idp-reviewer-subject": {"subject": "reviewer-1", "role": "reviewer", "project_id": "PILOT"},
+    "idp-agent-subject": {"subject": "DEV-AI-1", "role": "agent", "project_id": "PILOT"}
+  }
+}

@@ -6,3 +6,5 @@ __pycache__/
 *.sqlite3*
 artifacts/
 node_modules/
+.ci-axe/
+browser-evidence/

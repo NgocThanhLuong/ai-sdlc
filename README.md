@@ -8,7 +8,7 @@ AI SDLC chuẩn hóa và điều phối phát triển phần mềm với AI là 
 
 [Xem bốn góc nhìn: overview, Developer-AI, Hub architecture và tracing/maintenance](docs/overview.md).
 
-## Năng lực v0.2
+## Năng lực v0.3 candidate
 
 | Thành phần | Năng lực |
 |---|---|
@@ -19,6 +19,9 @@ AI SDLC chuẩn hóa và điều phối phát triển phần mềm với AI là 
 | Quality | 12 production gates; common criteria và 6 stack profiles; evidence gắn đúng commit/context |
 | GitHub | Read-only synchronization và signed webhook inbox; observations được review trước khi thành context |
 | Traceability | Incident → release → accepted task revision → context, process và evidence |
+| Role runtime | BA-AI / SA-AI / QA-AI ordered runs; Draft artifacts, QA command evidence và independent acceptance |
+| Governance | Server-fetched CI, PR authorization/checkpoints, conservative model quota và audit chain |
+| Production adapters | PostgreSQL, OIDC introspection/SSO proxy, mounted secrets, encrypted backup và isolated command runner |
 | Maintenance | Schedule tạo task, queue worker nhận việc và debt closure có review |
 
 Stack profiles: Java/Spring, TypeScript/Node.js, Python/FastAPI, C#/ASP.NET Core, Go và Rust. Human PR templates và AI review contracts được sinh từ cùng canonical source. Workflows, skills và tools dành riêng cho AI có hậu tố `AI`.
@@ -66,6 +69,8 @@ Canonical sources nằm tại `.ai-sdlc/`. Sinh các baseline views bằng `pyth
 - [API và model/runner contracts](docs/api.md)
 - [Tracing, incident và maintenance](docs/operations.md)
 - [Trạng thái triển khai và nghiệm thu](docs/implementation-status.md)
+- [Kế hoạch hoàn thiện và dependencies](docs/delivery-plan.md)
+- [Production rollout](docs/production.md)
 - [Kết quả verification](docs/verification.json)
 - [PR Java/Spring](generated/pr/java-spring.md) và [AI review contract](generated/ai/java-spring-AI.json)
 
@@ -74,3 +79,5 @@ Canonical sources nằm tại `.ai-sdlc/`. Sinh các baseline views bằng `pyth
 Phiên bản này là nền tảng pilot có persistence và runner thực thi, chạy loopback hoặc sau TLS reverse proxy. Hub không tự merge PR hoặc deploy Prod. Release registry ghi nhận evidence từ hệ thống bên ngoài. Worker cần workspace/container riêng; file scope không thay thế sandbox hệ điều hành.
 
 Model/provider, CI scanners, GitHub permissions và deployment approvals thuộc cấu hình dự án. SSO, signed CI provenance, multi-replica database, workspace provisioning và kiểm định production được theo dõi trong implementation status. AI assessment cần review độc lập trước khi chấp nhận.
+
+Bản xem tương tác offline: [docs/hub-demo.html](docs/hub-demo.html) — tải file rồi mở trong trình duyệt. Demo chỉ đọc dữ liệu mô phỏng, không kết nối backend. Role runtime: [docs/role-runtime.md](docs/role-runtime.md). Coverage index: [.ai-sdlc/requirements-trace.json](.ai-sdlc/requirements-trace.json).

@@ -1,0 +1,1316 @@
+{
+  "schema_version": "1.0",
+  "scope": "Structural coverage index; requirement acceptance still requires criterion-specific review/evidence",
+  "requirements": [
+    {
+      "id": "ACC-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-10",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-11",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-12",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-13",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "ACC-14",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-10",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-11",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "DOC-12",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02",
+        "D05",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "FLOW-10",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D07",
+        "D08",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "GOV-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D09",
+        "D12",
+        "D13",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "GOV-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D09",
+        "D12",
+        "D13",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "GOV-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D09",
+        "D12",
+        "D13",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "GOV-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D09",
+        "D12",
+        "D13",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "GOV-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D09",
+        "D12",
+        "D13",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "GOV-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D09",
+        "D12",
+        "D13",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "GOV-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D09",
+        "D12",
+        "D13",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "GOV-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D09",
+        "D12",
+        "D13",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "KNOW-10",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D05",
+        "D01"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-10",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-11",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-12",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-13",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MAINT-14",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D20"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MEM-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D05",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MEM-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D05",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MEM-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D05",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MEM-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D05",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MEM-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D05",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MEM-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D05",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MEM-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D05",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "MEM-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D05",
+        "D11"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "POST-10",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D02",
+        "D08",
+        "D11",
+        "D16"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-10",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-11",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "REL-12",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D07",
+        "D08",
+        "D18"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "SA-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D01",
+        "D02"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-01",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-02",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-03",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-04",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-05",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-06",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-07",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-08",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-09",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    },
+    {
+      "id": "TRACE-10",
+      "baseline": "docs/requirements-baseline.md",
+      "delivery_tasks": [
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "acceptance_status": "ReviewRequired",
+      "notes": "Use mapped implementation and tests plus criterion-specific project evidence; not an automatic completion assertion."
+    }
+  ]
+}

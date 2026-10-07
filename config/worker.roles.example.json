@@ -1,0 +1,42 @@
+{
+  "model_adapter_argv": [
+    "python3",
+    "-I",
+    "/opt/ai-sdlc/hub/adapters/chat.py"
+  ],
+  "adapter_env_names": [
+    "MODEL_ENDPOINT",
+    "MODEL_NAME",
+    "MODEL_API_KEY"
+  ],
+  "allowed_paths": [
+    "src",
+    "tests",
+    "docs"
+  ],
+  "qa_allowed_paths": [
+    "tests",
+    "src/test"
+  ],
+  "data_egress_approved": false,
+  "enforce_model_budget": true,
+  "max_completion_tokens": 4096,
+  "commands": {
+    "verify": {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "counts_format": "unittest",
+      "timeout_seconds": 300
+    }
+  },
+  "evidence_directory": "/evidence",
+  "require_sandbox": true,
+  "runner_image": "registry.example.com/approved-runner@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+}

@@ -1,0 +1,70 @@
+# Render through deployment checks. Hub has no host port; TLS and OIDC proxy are required.
+services:
+  ingress:
+    image: ${AI_SDLC_INGRESS_IMAGE:?Set reviewed immutable nginx image digest}
+    user: "10001:10001"
+    command: ["nginx", "-g", "daemon off;"]
+    ports: ["443:8443"]
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ${AI_SDLC_CONFIG_DIRECTORY:?Set reviewed config directory}/nginx.conf:/etc/nginx/nginx.conf:ro
+    secrets: [tls_certificate, tls_private_key]
+    depends_on: [oidc-proxy]
+  oidc-proxy:
+    image: ${AI_SDLC_OIDC_PROXY_IMAGE:?Set reviewed immutable oauth2-proxy image digest}
+    user: "10001:10001"
+    command: ["--config=/run/secrets/oauth2_config"]
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    secrets: [oauth2_config]
+    depends_on: [hub]
+  hub:
+    image: ${AI_SDLC_HUB_IMAGE:?Set reviewed immutable Hub image digest}
+    command: ["python", "-m", "hub.server", "--host", "0.0.0.0", "--port", "8080"]
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 1g
+    environment:
+      AI_SDLC_REQUIRE_IDENTITY: "true"
+      AI_SDLC_IDENTITY_CONFIG: /config/identity.json
+      AI_SDLC_INTEGRATION_POLICY: /config/integrations.json
+      AI_SDLC_DATABASE_URL_FILE: /run/secrets/database_url
+      AI_SDLC_IDP_CLIENT_SECRET_FILE: /run/secrets/idp_client_secret
+      AI_SDLC_AUDIT_KEY_FILE: /run/secrets/audit_key
+      AI_SDLC_EVIDENCE_KEY_FILE: /run/secrets/evidence_key
+      AI_SDLC_GITHUB_TOKEN_FILE: /run/secrets/github_token
+    volumes:
+      - ${AI_SDLC_CONFIG_DIRECTORY:?Set reviewed config directory}:/config:ro
+    secrets: [database_url, idp_client_secret, audit_key, evidence_key, github_token]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+secrets:
+  tls_certificate:
+    file: ${AI_SDLC_SECRET_DIRECTORY}/tls_certificate
+  tls_private_key:
+    file: ${AI_SDLC_SECRET_DIRECTORY}/tls_private_key
+  oauth2_config:
+    file: ${AI_SDLC_SECRET_DIRECTORY}/oauth2_config
+  database_url:
+    file: ${AI_SDLC_SECRET_DIRECTORY:?Set mounted secret directory}/database_url
+  idp_client_secret:
+    file: ${AI_SDLC_SECRET_DIRECTORY}/idp_client_secret
+  audit_key:
+    file: ${AI_SDLC_SECRET_DIRECTORY}/audit_key
+  evidence_key:
+    file: ${AI_SDLC_SECRET_DIRECTORY}/evidence_key
+  github_token:
+    file: ${AI_SDLC_SECRET_DIRECTORY}/github_token

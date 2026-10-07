@@ -1,0 +1,292 @@
+{
+  "schema_version": "1.0",
+  "revision": "1",
+  "roles": [
+    {
+      "id": "BA-AI",
+      "workflow": "Workflow-BA-AI",
+      "human_workflow": "Workflow-BA",
+      "steps": [
+        {
+          "id": "discovery",
+          "kind": "artifact",
+          "depends_on": [],
+          "required_outputs": [
+            "scope",
+            "stakeholders",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "requirements",
+          "kind": "artifact",
+          "depends_on": [
+            "discovery"
+          ],
+          "required_outputs": [
+            "rules",
+            "constraints",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "acceptance",
+          "kind": "artifact",
+          "depends_on": [
+            "requirements"
+          ],
+          "required_outputs": [
+            "acceptance_criteria",
+            "examples",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "handoff",
+          "kind": "artifact",
+          "depends_on": [
+            "acceptance"
+          ],
+          "required_outputs": [
+            "artifact_links",
+            "next_owner",
+            "unknowns"
+          ]
+        }
+      ],
+      "approval": "independent reviewer; outputs remain Draft until artifact approval",
+      "allowed_tools": [
+        "Tool-ModelGateway-AI",
+        "Tool-VerificationRunner-AI"
+      ]
+    },
+    {
+      "id": "SA-AI",
+      "workflow": "Workflow-SA-AI",
+      "human_workflow": "Workflow-SA",
+      "steps": [
+        {
+          "id": "discovery",
+          "kind": "artifact",
+          "depends_on": [],
+          "required_outputs": [
+            "functional_requirements",
+            "nonfunctional_requirements",
+            "constraints",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "solution",
+          "kind": "artifact",
+          "depends_on": [
+            "discovery"
+          ],
+          "required_outputs": [
+            "boundaries",
+            "data_ownership",
+            "options",
+            "tradeoffs",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "adr",
+          "kind": "artifact",
+          "depends_on": [
+            "solution"
+          ],
+          "required_outputs": [
+            "decision",
+            "rationale",
+            "consequences",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "capacity",
+          "kind": "artifact",
+          "depends_on": [
+            "adr"
+          ],
+          "required_outputs": [
+            "assumptions",
+            "workload",
+            "verification_plan",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "risk",
+          "kind": "artifact",
+          "depends_on": [
+            "capacity"
+          ],
+          "required_outputs": [
+            "threats",
+            "failure_modes",
+            "recovery",
+            "residual_risks",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "impact",
+          "kind": "artifact",
+          "depends_on": [
+            "risk"
+          ],
+          "required_outputs": [
+            "compatibility",
+            "migration",
+            "consumers",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "conformance",
+          "kind": "artifact",
+          "depends_on": [
+            "impact"
+          ],
+          "required_outputs": [
+            "findings",
+            "architecture_refs",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "readiness",
+          "kind": "artifact",
+          "depends_on": [
+            "conformance"
+          ],
+          "required_outputs": [
+            "nfr_evidence",
+            "operability",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "evolution",
+          "kind": "artifact",
+          "depends_on": [
+            "readiness"
+          ],
+          "required_outputs": [
+            "debt",
+            "follow_up",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "handoff",
+          "kind": "artifact",
+          "depends_on": [
+            "evolution"
+          ],
+          "required_outputs": [
+            "artifact_links",
+            "next_owner",
+            "unknowns"
+          ]
+        }
+      ],
+      "approval": "independent reviewer; outputs remain Draft until artifact approval",
+      "allowed_tools": [
+        "Tool-ModelGateway-AI",
+        "Tool-VerificationRunner-AI"
+      ]
+    },
+    {
+      "id": "QA-AI",
+      "workflow": "Workflow-QA-AI",
+      "human_workflow": "Workflow-QA",
+      "steps": [
+        {
+          "id": "strategy",
+          "kind": "artifact",
+          "depends_on": [],
+          "required_outputs": [
+            "risk_matrix",
+            "test_levels",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "scenarios",
+          "kind": "artifact",
+          "depends_on": [
+            "strategy"
+          ],
+          "required_outputs": [
+            "acceptance_mapping",
+            "cases",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "fixtures",
+          "kind": "artifact",
+          "depends_on": [
+            "scenarios"
+          ],
+          "required_outputs": [
+            "data_plan",
+            "isolation",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "automate",
+          "kind": "artifact",
+          "depends_on": [
+            "fixtures"
+          ],
+          "required_outputs": [
+            "test_changes",
+            "coverage_mapping",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "verify",
+          "kind": "command",
+          "depends_on": [
+            "automate"
+          ],
+          "required_outputs": []
+        },
+        {
+          "id": "triage",
+          "kind": "artifact",
+          "depends_on": [
+            "verify"
+          ],
+          "required_outputs": [
+            "failures",
+            "regression_findings",
+            "unknowns"
+          ]
+        },
+        {
+          "id": "handoff",
+          "kind": "artifact",
+          "depends_on": [
+            "triage"
+          ],
+          "required_outputs": [
+            "artifact_links",
+            "next_owner",
+            "unknowns"
+          ]
+        }
+      ],
+      "approval": "independent reviewer; outputs remain Draft until artifact approval",
+      "allowed_tools": [
+        "Tool-ModelGateway-AI",
+        "Tool-VerificationRunner-AI"
+      ]
+    }
+  ]
+}

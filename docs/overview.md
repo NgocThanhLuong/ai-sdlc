@@ -1,6 +1,12 @@
 # AI SDLC — tổng quan trực quan
 
-Bốn góc nhìn mô tả cùng architecture baseline v0.2. Đọc overview trước, sau đó theo luồng execution, component architecture và incident tracing. Các hình thể hiện quy trình và trách nhiệm; không phải screenshot giao diện Hub.
+Sơ đồ operating model v0.3 bổ sung role runtime, CI governance và production adapters. Bốn sơ đồ v0.2 giữ góc nhìn chi tiết của core. Đọc overview trước, sau đó theo luồng execution, component architecture và incident tracing. Các hình thể hiện quy trình và trách nhiệm; không phải screenshot giao diện Hub.
+
+## Operating model v0.3
+
+![AI member trong SDLC](diagrams/05-operating-model-v03.svg)
+
+Đọc theo thứ tự BA → SA → Developer → QA/runner → review/release → operations/maintenance. Mỗi lần chuyển vai trò pin approved source; context và workflow gates do Hub quản lý. Xem [role-runtime.md](role-runtime.md) và [production.md](production.md) cho ranh giới triển khai.
 
 ## 1. Bức tranh tổng quan
 

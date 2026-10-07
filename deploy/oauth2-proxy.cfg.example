@@ -1,0 +1,18 @@
+# Reviewed deployment template; replace issuer/client/domain/email allowlist before use.
+provider = "oidc"
+oidc_issuer_url = "https://idp.example.invalid/realms/team"
+client_id = "ai-sdlc-console"
+redirect_url = "https://hub.example.invalid/oauth2/callback"
+email_domains = ["example.invalid"]
+http_address = "0.0.0.0:4180"
+upstreams = ["http://hub:8080/"]
+cookie_secure = true
+cookie_httponly = true
+cookie_samesite = "lax"
+reverse_proxy = true
+pass_host_header = true
+pass_access_token = true
+# Hub introspects the OAuth access token, not the OIDC ID token.
+pass_authorization_header = false
+code_challenge_method = "S256"
+request_logging = false

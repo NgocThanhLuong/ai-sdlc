@@ -1,0 +1,9 @@
+.git
+.hub
+.env
+.env.*
+**/__pycache__
+**/*.sqlite3
+**/*.key
+**/*.pem
+secrets

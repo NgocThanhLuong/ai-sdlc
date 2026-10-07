@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "1",
+  "revision": "2",
   "execution": "definitions-only; adapters/runner enforce actual actions",
   "workflows": [
     {
@@ -2151,6 +2151,351 @@
         "auto_merge": false,
         "auto_deploy": false
       }
+    },
+    {
+      "id": "Workflow-BA",
+      "actor": "human",
+      "purpose": "BA-AI domain handoff and independent acceptance",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-BA-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Exact approved source versions and context hash",
+        "Ordered role contract outputs; unknowns remain explicit",
+        "Draft outputs require independent artifact approval",
+        "Independent role handoff acceptance",
+        "Observed command evidence for applicable QA verification"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-BA-AI",
+      "actor": "ai",
+      "purpose": "BA-AI domain handoff and independent acceptance",
+      "steps": [
+        {
+          "id": "discovery",
+          "depends_on": [],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "requirements",
+          "depends_on": [
+            "discovery"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "acceptance",
+          "depends_on": [
+            "requirements"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "acceptance"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        }
+      ],
+      "evidence_obligations": [
+        "Exact approved source versions and context hash",
+        "Ordered role contract outputs; unknowns remain explicit",
+        "Draft outputs require independent artifact approval",
+        "Independent role handoff acceptance",
+        "Observed command evidence for applicable QA verification"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      },
+      "contract_file": ".ai-sdlc/roles.json"
+    },
+    {
+      "id": "Workflow-SA",
+      "actor": "human",
+      "purpose": "SA-AI domain handoff and independent acceptance",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-SA-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Exact approved source versions and context hash",
+        "Ordered role contract outputs; unknowns remain explicit",
+        "Draft outputs require independent artifact approval",
+        "Independent role handoff acceptance",
+        "Observed command evidence for applicable QA verification"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-SA-AI",
+      "actor": "ai",
+      "purpose": "SA-AI domain handoff and independent acceptance",
+      "steps": [
+        {
+          "id": "discovery",
+          "depends_on": [],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "solution",
+          "depends_on": [
+            "discovery"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "adr",
+          "depends_on": [
+            "solution"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "capacity",
+          "depends_on": [
+            "adr"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "risk",
+          "depends_on": [
+            "capacity"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "impact",
+          "depends_on": [
+            "risk"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "conformance",
+          "depends_on": [
+            "impact"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "readiness",
+          "depends_on": [
+            "conformance"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "evolution",
+          "depends_on": [
+            "readiness"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "evolution"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        }
+      ],
+      "evidence_obligations": [
+        "Exact approved source versions and context hash",
+        "Ordered role contract outputs; unknowns remain explicit",
+        "Draft outputs require independent artifact approval",
+        "Independent role handoff acceptance",
+        "Observed command evidence for applicable QA verification"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      },
+      "contract_file": ".ai-sdlc/roles.json"
+    },
+    {
+      "id": "Workflow-QA",
+      "actor": "human",
+      "purpose": "QA-AI domain handoff and independent acceptance",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-QA-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Exact approved source versions and context hash",
+        "Ordered role contract outputs; unknowns remain explicit",
+        "Draft outputs require independent artifact approval",
+        "Independent role handoff acceptance",
+        "Observed command evidence for applicable QA verification"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-QA-AI",
+      "actor": "ai",
+      "purpose": "QA-AI domain handoff and independent acceptance",
+      "steps": [
+        {
+          "id": "strategy",
+          "depends_on": [],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "scenarios",
+          "depends_on": [
+            "strategy"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "fixtures",
+          "depends_on": [
+            "scenarios"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "automate",
+          "depends_on": [
+            "fixtures"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "automate"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "triage",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "triage"
+          ],
+          "output": "Draft role artifact or observed command evidence"
+        }
+      ],
+      "evidence_obligations": [
+        "Exact approved source versions and context hash",
+        "Ordered role contract outputs; unknowns remain explicit",
+        "Draft outputs require independent artifact approval",
+        "Independent role handoff acceptance",
+        "Observed command evidence for applicable QA verification"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      },
+      "contract_file": ".ai-sdlc/roles.json"
     }
   ],
   "skills": [

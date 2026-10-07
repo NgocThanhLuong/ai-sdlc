@@ -1,0 +1,9 @@
+{
+  "PILOT": {
+    "repository": "example/project",
+    "enforce_acceptance": true,
+    "require_signature": true,
+    "max_age_seconds": 3600,
+    "required_checks": [{"name": "project-quality", "app_id": 0}]
+  }
+}

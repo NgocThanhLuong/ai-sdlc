@@ -1,0 +1,12 @@
+{
+  "hub": "https://hub.example.invalid",
+  "workspace_root": "/workspaces",
+  "max_workers": 2,
+  "poll_seconds": 15,
+  "projects": [{
+    "id": "PILOT", "repository_path": "/repositories/pilot",
+    "worker_config": "/config/worker.pilot.json",
+    "agent_token_file": "/run/secrets/agent_token",
+    "runner_token_file": "/run/secrets/runner_token"
+  }]
+}

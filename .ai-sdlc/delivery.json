@@ -1,0 +1,341 @@
+{
+  "schema_version": "1.0",
+  "revision": "2",
+  "scope": "AI SDLC 0.3 completion plan",
+  "tasks": [
+    {
+      "id": "D01",
+      "title": "BA-AI/SA-AI/QA-AI runtime",
+      "acceptance": "Role snapshot, ordered outputs, lease, independent acceptance",
+      "area": "roles",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        ".ai-sdlc/roles.json",
+        "hub/role_worker.py",
+        "hub/platform.py",
+        "docs/role-runtime.md"
+      ],
+      "verification": [
+        "tests/test_platform.py",
+        "tests/test_extended_execution.py"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "D02",
+      "title": "Executable domain and architecture probes",
+      "acceptance": "Reviewed adapter returns observed case results; zero-test rejects",
+      "area": "contracts",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/contracts.py"
+      ],
+      "verification": [
+        "tests/test_extended_execution.py"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "D03",
+      "title": "Incident/RCA state machine",
+      "acceptance": "Release correlation, hypotheses, mitigation, verified resolution, independent closure",
+      "area": "operations",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/platform.py",
+        "docs/operations.md"
+      ],
+      "verification": [
+        "tests/test_platform.py"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "D04",
+      "title": "Telemetry ingestion",
+      "acceptance": "Scoped redacted span metadata; trace/release/incident lookup",
+      "area": "operations",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/platform.py"
+      ],
+      "verification": [
+        "tests/test_platform.py"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "D05",
+      "title": "Search/retrieval",
+      "acceptance": "Exact IDs first, scoped ranking, version/status/source citations",
+      "area": "knowledge",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/platform.py",
+        "docs/role-runtime.md"
+      ],
+      "verification": [
+        "tests/test_platform.py"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "D06",
+      "title": "GitHub full pagination",
+      "acceptance": "All pages processed in bounded batches; cap failures explicit",
+      "area": "integration",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/connectors/github.py"
+      ],
+      "verification": [
+        "tests/test_extended_execution.py"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "D07",
+      "title": "Approved PR writes",
+      "acceptance": "Accepted exact commit/context; reviewer authorization; durable reservation/recovery",
+      "area": "integration",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/integrations.py",
+        "hub/platform.py"
+      ],
+      "verification": [
+        "tests/test_platform.py"
+      ],
+      "dependencies": [
+        "Project GitHub App credential and already published candidate branch"
+      ]
+    },
+    {
+      "id": "D08",
+      "title": "Trusted CI evidence mapping",
+      "acceptance": "Server-side fetched required checks match exact commit, trusted App and success",
+      "area": "integration",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/integrations.py",
+        "config/integrations.example.json"
+      ],
+      "verification": [
+        "tests/test_platform.py"
+      ],
+      "dependencies": [
+        "Required CI App IDs/check names and integration credentials"
+      ]
+    },
+    {
+      "id": "D09",
+      "title": "Evidence signatures/audit integrity",
+      "acceptance": "Digest/signature verification, chained events and external anchors",
+      "area": "governance",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/provenance.py",
+        "hub/store.py"
+      ],
+      "verification": [
+        "tests/test_platform.py"
+      ],
+      "dependencies": [
+        "Independent external audit anchor store and signing key retention"
+      ]
+    },
+    {
+      "id": "D10",
+      "title": "Provider budget controls",
+      "acceptance": "Atomic reservation, conservative accounting and manual recovery",
+      "area": "governance",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/platform.py",
+        "hub/worker.py",
+        "hub/role_worker.py"
+      ],
+      "verification": [
+        "tests/test_platform.py",
+        "tests/test_extended_execution.py"
+      ],
+      "dependencies": [
+        "Provider usage/billing acceptance; quota is conservative tokens, not money"
+      ]
+    },
+    {
+      "id": "D11",
+      "title": "Workspace provisioning/worker pools",
+      "acceptance": "Detached isolated checkout, fair project selection, bounded parallel workers",
+      "area": "execution",
+      "status": "ImplementedPendingCI",
+      "implementation": [
+        "hub/pool.py",
+        "hub/sandbox.py"
+      ],
+      "verification": [
+        "tests/test_extended_execution.py",
+        "tests/integration_sandbox.py"
+      ],
+      "dependencies": [
+        "Approved immutable runner image and provisioned project repositories"
+      ]
+    },
+    {
+      "id": "D12",
+      "title": "Production identity",
+      "acceptance": "OIDC-provider token introspection, issuer/audience/expiry and explicit grants",
+      "area": "security",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/security.py",
+        "config/identity.example.json"
+      ],
+      "verification": [
+        "tests/test_platform.py"
+      ],
+      "dependencies": [
+        "Target IdP application and explicit identity grants"
+      ]
+    },
+    {
+      "id": "D13",
+      "title": "Secret management/rate limits/TLS",
+      "acceptance": "Mounted secrets, bounded authenticated traffic, TLS ingress config",
+      "area": "security",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/security.py",
+        "deploy/compose.production.yaml",
+        "deploy/nginx.conf.example"
+      ],
+      "verification": [
+        "tests/test_platform.py"
+      ],
+      "dependencies": [
+        "Mounted secret store and target TLS/ingress security acceptance"
+      ]
+    },
+    {
+      "id": "D14",
+      "title": "PostgreSQL/migrations/backups",
+      "acceptance": "Portable transactional store, schema versions, restore/integrity checks and CI integration",
+      "area": "database",
+      "status": "ImplementedPendingCI",
+      "implementation": [
+        "hub/postgres.py",
+        "hub/migrate.py",
+        "hub/backup.py"
+      ],
+      "verification": [
+        "tests/test_postgres.py",
+        "tests/test_migrations.py",
+        "tests/test_platform.py"
+      ],
+      "dependencies": [
+        "Target PostgreSQL capacity, recovery-time/retention/PITR acceptance"
+      ]
+    },
+    {
+      "id": "D15",
+      "title": "Deployment package",
+      "acceptance": "Non-root/read-only containers, isolation policy, manifests and rollback runbook",
+      "area": "deployment",
+      "status": "PackagedPendingTargetAcceptance",
+      "implementation": [
+        "Dockerfile",
+        "deploy/kubernetes.yaml",
+        "deploy/worker-isolation.yaml",
+        "docs/production.md"
+      ],
+      "verification": [
+        ".github/workflows/ci.yml"
+      ],
+      "dependencies": [
+        "Deployment target, immutable images, dependency lock/SBOM/security approval"
+      ]
+    },
+    {
+      "id": "D16",
+      "title": "Visual/responsive/accessibility",
+      "acceptance": "UI role runs/RCA/search/evidence/budgets; keyboard/focus/empty/error states",
+      "area": "hub",
+      "status": "ImplementedPendingCI",
+      "implementation": [
+        "hub/static/app.js",
+        "hub/static/style.css",
+        "docs/hub-demo.html"
+      ],
+      "verification": [
+        "tests/browser_smoke.py"
+      ],
+      "dependencies": [
+        "Manual accessibility/visual acceptance"
+      ]
+    },
+    {
+      "id": "D17",
+      "title": "Live pilot acceptance",
+      "acceptance": "Real business task with configured model/CI/runners and independent acceptance",
+      "area": "external",
+      "status": "BlockedExternal",
+      "implementation": [
+        "docs/production.md"
+      ],
+      "verification": [],
+      "dependencies": [
+        "Real business project, approved provider/model key/data egress, runner commands, independent reviewer"
+      ]
+    },
+    {
+      "id": "D18",
+      "title": "Production protection/verification",
+      "acceptance": "Repository/deployment enforcement, IdP/vault/TLS and security acceptance in target environment",
+      "area": "external",
+      "status": "BlockedExternal",
+      "implementation": [
+        "docs/production.md",
+        "deploy/compose.production.yaml"
+      ],
+      "verification": [],
+      "dependencies": [
+        "IdP/vault/TLS, branch/environment enforcement capability, deployment/security reviewer"
+      ]
+    },
+    {
+      "id": "D19",
+      "title": "Hub direct preview",
+      "acceptance": "Running deployed backend and browser acceptance on reachable URL",
+      "area": "external",
+      "status": "BlockedExternal",
+      "implementation": [
+        ".devcontainer/devcontainer.json",
+        "deploy/compose.demo.yaml",
+        "docs/hub-demo.html"
+      ],
+      "verification": [
+        "tests/browser_smoke.py"
+      ],
+      "dependencies": [
+        "Running hosting target/domain or Codespaces forwarded URL"
+      ]
+    },
+    {
+      "id": "D20",
+      "title": "Debt/docs automatic follow-up",
+      "acceptance": "Scheduled drift/debt discovery linked to remediation and reviewed closure",
+      "area": "operations",
+      "status": "ImplementedFixtureVerified",
+      "implementation": [
+        "hub/platform.py",
+        "hub/pool.py",
+        "docs/operations.md"
+      ],
+      "verification": [
+        "tests/test_platform.py",
+        "tests/test_hub.py"
+      ],
+      "dependencies": []
+    }
+  ]
+}

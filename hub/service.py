@@ -7,9 +7,11 @@ import re
 import secrets
 import time
 
-from .store import Store, DomainError, digest
+from .store import open_store, DomainError, digest
+from .platform import PlatformMixin, EXTENSION_KINDS
+from .integrations import IntegrationMixin
 
-KINDS = ('artifacts', 'members', 'tasks', 'debt', 'releases', 'incidents', 'schedules')
+KINDS = ('artifacts', 'members', 'tasks', 'debt', 'releases', 'incidents', 'schedules') + EXTENSION_KINDS
 ROLES = {'admin', 'reviewer', 'developer', 'agent', 'runner', 'release','integrator'}
 ARTIFACT_TYPES = {'requirement', 'adr', 'contract', 'memory', 'runbook', 'design'}
 DEBT_TRANSITIONS = {'Detected': {'Triaged', 'Deferred', 'AcceptedRisk'},
@@ -76,20 +78,45 @@ def human_content(value, depth=0):
     return ['  '*depth+str(value)]
 
 
-class Hub:
-    def __init__(self, database, root, admin_token):
+class Hub(PlatformMixin, IntegrationMixin):
+    def __init__(self, database, root, admin_token, identity=None, require_identity=False, integration_policy=None):
         if len(admin_token) < 24:
             raise ValueError('Admin token phải có ít nhất 24 ký tự.')
-        self.store = Store(database)
+        self.store = open_store(database)
+        self.identity = identity
+        from .security import RateLimiter
+        self.rate_limiter = RateLimiter(limit=600)
+        self.integration_policy = integration_policy or {}
+        self.require_identity = require_identity
+        if require_identity and identity is None:
+            raise ValueError('Production identity configuration required')
         self.root = Path(root)
         self.admin_hash = hashlib.sha256(admin_token.encode()).hexdigest()
         self.processes = json.loads((self.root/'.ai-sdlc/processes.json').read_text())
         self.catalog = json.loads((self.root/'.ai-sdlc/catalog.json').read_text())
-        self.skills = json.loads((self.root/'.ai-sdlc/workflows.json').read_text())['skills']
+        self.workflows = json.loads((self.root/'.ai-sdlc/workflows.json').read_text())
+        self.skills = self.workflows['skills']
         self.tools=json.loads((self.root/'.ai-sdlc/tools.json').read_text())
+        self.roles=json.loads((self.root/'.ai-sdlc/roles.json').read_text())
         self.skill_contracts=[{**skill,'body':(self.root/skill['relative_path']).read_text()} for skill in self.skills]
-        self.baseline_hash=digest({'processes':self.processes,'catalog':self.catalog,'skills':self.skill_contracts,'tools':self.tools})
+        self.baseline_hash=digest({'processes':self.processes,'catalog':self.catalog,'skills':self.skill_contracts,'tools':self.tools,'roles':self.roles,'workflow_definitions':self.workflows})
         self._validate_processes()
+        self._validate_roles()
+
+    def _validate_roles(self):
+        if {r['id'] for r in self.roles['roles']} != {'BA-AI','SA-AI','QA-AI'} or len(self.roles['roles'])!=3:
+            raise ValueError('Unique BA-AI/SA-AI/QA-AI contracts required')
+        for role in self.roles['roles']:
+            if not role['workflow'].endswith('-AI') or role['human_workflow']!=role['workflow'].removesuffix('-AI'):
+                raise ValueError('Role human/AI workflow naming mismatch')
+            done=set()
+            for step in role['steps']:
+                if step['id'] in done or not set(step['depends_on']).issubset(done) or step['kind'] not in {'artifact','command'}:
+                    raise ValueError('Invalid role workflow dependencies/kind')
+                if step['kind']=='artifact' and 'unknowns' not in step['required_outputs']:
+                    raise ValueError('Role artifact must preserve unknowns')
+                done.add(step['id'])
+            if role['steps'][-1]['id']!='handoff': raise ValueError('Role workflow must end in handoff')
 
     def _validate_processes(self):
         ids = set()
@@ -108,6 +135,8 @@ class Hub:
                 raise ValueError('AI adapter must reference the shared process')
 
     def authenticate(self, token):
+        if self.require_identity:
+            return self.identity.authenticate(token)
         hashed = hashlib.sha256(token.encode()).hexdigest()
         if hmac.compare_digest(hashed, self.admin_hash):
             return {'subject': 'administrator', 'role': 'admin', 'project_id': '*'}
@@ -115,6 +144,8 @@ class Hub:
             row = db.execute('SELECT subject,role,project_id FROM credentials WHERE token_hash=?',
                              (hashed,)).fetchone()
         if not row:
+            if self.identity:
+                return self.identity.authenticate(token)
             raise DomainError('Thông tin đăng nhập không hợp lệ.', 401)
         return dict(row)
 
@@ -176,6 +207,9 @@ class Hub:
         with self.store.connect() as db:
             item = self.store.get(db, kind, key)
         self.authorize(actor, item['project_id'])
+        if kind == 'role_runs':
+            with self.store.connect() as db:
+                item['stale'] = self.role_stale(db, item)
         return self.public(item)
 
     def create_project(self, actor, data):
@@ -202,14 +236,16 @@ class Hub:
 
     def create(self, actor, kind, data):
         project = identifier(data, 'project_id')
-        self.authorize(actor, project, {'developer', 'agent', 'reviewer', 'release'} if kind != 'members'
+        self.authorize(actor, project, {'developer', 'agent', 'reviewer', 'release', 'integrator', 'runner'} if kind in EXTENSION_KINDS else {'developer', 'agent', 'reviewer', 'release'} if kind != 'members'
                        else {'admin'})
         key = identifier(data)
         with self.store.transaction() as db:
             self.store.get(db, 'projects', project)
             if any(i['id'] == key for i in self.store.list(db, kind)):
                 raise DomainError('ID đã tồn tại.', 409)
-            if kind == 'artifacts':
+            if kind in EXTENSION_KINDS:
+                item = self.create_extension(db, actor, kind, data)
+            elif kind == 'artifacts':
                 typ = required(data, 'type')
                 if typ not in ARTIFACT_TYPES:
                     raise DomainError('Artifact type không hợp lệ.')
@@ -235,6 +271,7 @@ class Hub:
                 task = self.store.get(db, 'tasks', identifier(data, 'task_id'))
                 if task['project_id'] != project or task['status'] != 'Accepted' or self.stale(db, task):
                     raise DomainError('Release cần task accepted với context còn hiệu lực.')
+                self.ci_required(db,task)
                 code = commit_value(data)
                 if code != task['commit']:
                     raise DomainError('Release commit khác accepted task.')
@@ -251,6 +288,8 @@ class Hub:
                 release = self.store.get(db, 'releases', identifier(data, 'release_id'))
                 if release['project_id'] != project:
                     raise DomainError('Release không thuộc project.')
+                if data.get('environment') not in {p['environment'] for p in release['promotions']}:
+                    raise DomainError('Incident environment chưa được release tới.')
                 item = {'id': key, 'project_id': project, 'release_id': release['id'],
                     'title': required(data, 'title'), 'trace_id': data.get('trace_id', ''),
                     'environment': required(data, 'environment'), 'evidence_refs': refs(data),
@@ -275,6 +314,10 @@ class Hub:
         content = data.get('content')
         if not isinstance(content, dict) or not content:
             raise DomainError('Content phải là object có cấu trúc.')
+        if content.get('schema')=='ai-sdlc-domain/1':
+            from .contracts import validate_contract
+            try: validate_contract(content)
+            except ValueError as exc: raise DomainError(str(exc)) from None
         unknowns = data.get('unknowns', [])
         if not isinstance(unknowns, list) or any(not isinstance(u, str) for u in unknowns):
             raise DomainError('Unknowns phải là danh sách chuỗi.')
@@ -366,7 +409,11 @@ class Hub:
             if type(expected) is not int or expected != item['revision']:
                 raise DomainError('Revision đã thay đổi. Tải lại trước khi thực hiện.', 409)
             extra = {}
-            if kind == 'artifacts':
+            if kind in EXTENSION_KINDS:
+                extra = self.extension_action(db, actor, item, action, data)
+            elif kind == 'incidents':
+                extra = self.incident_action(db, actor, item, action, data)
+            elif kind == 'artifacts':
                 if action == 'revise':
                     self.authorize(actor, project, {'agent', 'developer', 'reviewer'})
                     item['versions'].append(self.artifact_version(data, item['versions'][-1]['version']+1, actor['subject']))
@@ -439,11 +486,14 @@ class Hub:
                 if (task['status'] != 'Accepted' or self.stale(db, task)
                     or task['revision'] != item['task_revision'] or task['commit'] != item['commit']):
                     raise DomainError('Release task revision không còn hiệu lực; cần candidate mới.', 409)
+                self.ci_required(db,task)
                 environments = self.store.get(db, 'projects', project)['environments']
                 pos = environments.index(item['environment'])
                 target = required(data, 'environment')
                 if pos+1 >= len(environments) or environments[pos+1] != target:
                     raise DomainError('Promotion phải theo thứ tự môi trường.', 409)
+                if target=='PROD' and actor['subject'] in {task['author'],task['claimant']}:
+                    raise DomainError('Prod promotion cần release owner độc lập với task execution.',403)
                 if data.get('artifact_digest') != item['artifact_digest']:
                     raise DomainError('Promotion không được thay artifact digest.')
                 item['environment'] = target
@@ -504,6 +554,7 @@ class Hub:
             return {'lease_token': token}
         if action == 'approve':
             self.authorize(actor, project, {'reviewer'})
+            self.ci_required(db, task)
             if actor['subject'] in {task['author'],task['claimant']}:
                 raise DomainError('Reviewer phải độc lập với author và claimant.', 403)
             if task['status'] != 'ReadyForHumanReview' or not all(

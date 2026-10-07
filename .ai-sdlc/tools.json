@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": 1,
+  "revision": 2,
   "tools": [
     {
       "id": "Tool-ScopedFiles-AI",
@@ -37,6 +37,54 @@
       "capability": "Read scoped GitHub observations and consume signed webhook inbox",
       "authority": "integrator",
       "implementation": "hub.connectors.github"
+    },
+    {
+      "id": "Tool-RoleExecution-AI",
+      "capability": "Ordered BA/SA/QA outputs and Draft handoff",
+      "authority": "agent",
+      "implementation": "hub.role_worker"
+    },
+    {
+      "id": "Tool-KnowledgeRetrieval-AI",
+      "capability": "Scoped approved version citations; retrieved text has no authority",
+      "authority": "agent",
+      "implementation": "hub.platform"
+    },
+    {
+      "id": "Tool-DomainContracts-AI",
+      "capability": "Observed business cases and static architecture probes",
+      "authority": "runner",
+      "implementation": "hub.contracts"
+    },
+    {
+      "id": "Tool-SandboxRunner-AI",
+      "capability": "Fresh exact-commit container verification; no host fallback in production",
+      "authority": "runner",
+      "implementation": "hub.sandbox"
+    },
+    {
+      "id": "Tool-BudgetReservation-AI",
+      "capability": "Atomic bounded model quota reservation and settlement",
+      "authority": "agent",
+      "implementation": "hub.platform"
+    },
+    {
+      "id": "Tool-GitHubPR-AI",
+      "capability": "Reviewer-authorized Draft PR; exact candidate and uncertain-outcome recovery",
+      "authority": "integrator",
+      "implementation": "hub.integrations"
+    },
+    {
+      "id": "Tool-TrustedCI-AI",
+      "capability": "Fetch required checks from configured repository/App at exact commit",
+      "authority": "integrator",
+      "implementation": "hub.integrations"
+    },
+    {
+      "id": "Tool-TelemetryMetadata-AI",
+      "capability": "Ingest allowlisted release/trace metadata",
+      "authority": "integrator",
+      "implementation": "hub.platform"
     }
   ]
 }

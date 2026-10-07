@@ -56,3 +56,32 @@ Input: `protocol`, `step`, `task`, `context`, `workspace`, `allowed_paths`, `dat
 Output: `summary`, `evidence_refs`, optional `changes: [{path,content}]`, `criteria_results`, `model_metadata`, hoặc `blocked_reason`.
 
 Chỉ implementation step có file changes. Worker kiểm tra path, clean baseline, local commit và real runner output. Adapter không được push/merge/deploy. Worker lưu model/usage metadata khi adapter cung cấp; đây là thông tin quan sát, không cấp quyền.
+
+## API mở rộng 0.3
+
+Tất cả endpoint trừ health/static yêu cầu identity và project scope. Mutation dùng JSON; actions trên record có `expected_revision`. Chi tiết required fields xem implementation và tests, không gửi object Pass tùy ý.
+
+| Endpoint | Quyền/thực thi |
+|---|---|
+| `GET /api/catalog` | Baseline hash, roles, runtime sandbox/budget controls |
+| `POST /api/role_runs` | Developer/reviewer; approved artifact IDs, full commit, BA-AI/SA-AI/QA-AI |
+| `GET /api/role_runs/{id}/context` | Human Markdown và AI snapshot cùng source hash |
+| `POST /api/role_runs/{id}/{action}` | Claim/heartbeat/block/bind-commit/begin-verification/complete/approve; ordered contracts, lease và independent review |
+| `GET /api/search?project=P&q=ID` | Exact ID/lexical scoped approved sources và citations |
+| `POST /api/retrieve` | project_id, query, limit; approved content và version/hash |
+| `GET /api/contracts/export?artifact=ID` | Approved domain/architecture contract projection |
+| `POST /api/telemetry` | Integrator; allowlisted release/trace metadata, không raw logs |
+| `GET /api/incidents/{id}/trace` | Release → task/artifact snapshots → telemetry/history |
+| `POST /api/incidents/{id}/transition` | Investigating/Mitigating/Resolved/Closed; verified remediation và independent closure |
+| `POST /api/budgets` | Admin cấu hình quota project |
+| `POST /api/budgets/reserve` | Claim-bound reservation; project_id, call_id, entity_kind/entity_id, max_tokens |
+| `POST /api/budgets/settle` | Conservative accounting; recovery cần reviewer/admin reason |
+| `POST /api/authorizations` | Reviewer authorize Accepted exact task/head/base, bounded TTL |
+| `POST /api/integrations/github/ci` | Integrator; server fetch required trusted check/App at commit |
+| `POST /api/integrations/github/pr` | Integrator; consume authorization, durable operation reservation, Draft PR |
+| `POST /api/integrations/github/reconcile-pr` | Read reconciliation, exact branch/marker/candidate, không retry write tự động |
+| `POST /api/pr_operations/{id}/recover` | Reviewer recovery của reservation treo; reason/evidence refs |
+| `POST /api/maintenance/discover` | Runner/integrator; deduplicated drift/unknown debt findings |
+| `GET /api/audit/integrity?head=HASH` | Global admin; chained/signature/external-anchor validation |
+
+GitHub PR adapter không publish branch, merge PR hoặc deploy. Branch phải có exact accepted commit từ pipeline publish đã được team authorize. Promotion trong Hub ghi policy/evidence, không tự thực hiện rollout hạ tầng. Telemetry ingestion nhận metadata đã redacted qua integrator; chưa có OTLP receiver hoặc collector agent native.

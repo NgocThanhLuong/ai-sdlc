@@ -1,0 +1,69 @@
+# Baseline manifest; replace image digest/config and validate ingress/egress in the target cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ai-sdlc-hub}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: ai-sdlc-hub}}
+  template:
+    metadata: {labels: {app: ai-sdlc-hub}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001}
+      containers:
+        - name: hub
+          image: HUB_IMAGE_DIGEST_REQUIRED
+          ports: [{containerPort: 8080}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          env:
+            - {name: AI_SDLC_REQUIRE_IDENTITY, value: "true"}
+            - {name: AI_SDLC_IDENTITY_CONFIG, value: /config/identity.json}
+            - {name: AI_SDLC_INTEGRATION_POLICY, value: /config/integrations.json}
+            - {name: AI_SDLC_DATABASE_URL_FILE, value: /run/secrets/database_url}
+            - {name: AI_SDLC_IDP_CLIENT_SECRET_FILE, value: /run/secrets/idp_client_secret}
+            - {name: AI_SDLC_AUDIT_KEY_FILE, value: /run/secrets/audit_key}
+            - {name: AI_SDLC_EVIDENCE_KEY_FILE, value: /run/secrets/evidence_key}
+            - {name: AI_SDLC_GITHUB_TOKEN_FILE, value: /run/secrets/github_token}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: secrets, mountPath: /run/secrets, readOnly: true}
+            - {name: temporary, mountPath: /tmp}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, initialDelaySeconds: 3}
+          livenessProbe: {httpGet: {path: /healthz, port: 8080}, initialDelaySeconds: 10}
+      volumes:
+        - {name: config, configMap: {name: ai-sdlc-config}}
+        - {name: secrets, secret: {secretName: ai-sdlc-runtime}}
+        - {name: temporary, emptyDir: {sizeLimit: 64Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: ai-sdlc-hub}
+spec:
+  selector: {app: ai-sdlc-hub}
+  ports: [{port: 8080, targetPort: 8080}]
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ai-sdlc-hub-ingress}
+spec:
+  podSelector: {matchLabels: {app: ai-sdlc-hub}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: ai-sdlc-oidc-proxy}}
+        - podSelector: {matchLabels: {app: ai-sdlc-worker}}
+      ports: [{protocol: TCP, port: 8080}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: ai-sdlc-hub}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: ai-sdlc-hub}}

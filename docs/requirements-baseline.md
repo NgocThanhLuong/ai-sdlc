@@ -1,6 +1,6 @@
 # TÀI LIỆU YÊU CẦU — AI SDLC
 ## Quy trình phát triển phần mềm với AI là lực lượng triển khai chủ lực
-Phiên bản 1.3 · Ngày 07/10/2026 · Trạng thái Architecture baseline
+Phiên bản 1.4 · Ngày 07/10/2026 · Trạng thái Architecture baseline
 
 Phạm vi: bộ quy chuẩn repository và nền tảng Hub điều phối phát triển phần mềm với AI. Quy chuẩn được version hóa; policy của từng dự án phải được owner phê duyệt trước khi áp dụng.
 
@@ -511,3 +511,10 @@ Các nguồn dùng để chuẩn hóa thuật ngữ và các khuyến nghị k�
 - https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
 - https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
 
+
+
+## 20. Phạm vi hoàn thiện nền tảng 0.3
+
+Các công việc D01–D20 được quản lý tại [delivery plan](delivery-plan.md) và `.ai-sdlc/delivery.json`. BA-AI, SA-AI và QA-AI phải có runtime thực thi, không chỉ role definitions. Production adapters phải có scoped identity, provenance, quota, sandbox và failure recovery. Search/retrieval phải trả exact source versions; contract probes kiểm chứng hành vi quan sát được. Incident closure phải có RCA, remediation acceptance và reviewer độc lập.
+
+Bản triển khai phân biệt ba mức: code/configuration đã có; kiểm chứng bằng fixtures hoặc CI; nghiệm thu trong môi trường dự án thực tế. Live model, IdP, GitHub permissions/protection, TLS/domain, scanners, telemetry collector và deployment target phải được cấu hình trước nghiệm thu. Không coi synthetic demo hoặc việc model trả đủ JSON fields là bằng chứng hoàn tất nghiệp vụ hay production readiness.

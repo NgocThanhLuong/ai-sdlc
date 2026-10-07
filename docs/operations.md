@@ -34,3 +34,11 @@ Application rollback khác database rollback. Expand/contract, forward fix, feat
 ## Data operations
 
 SQLite persistence giữ record revisions và append-only audit API; đây không phải tamper-evident audit store. Backup bằng SQLite backup API, kiểm thử restore và giới hạn filesystem access. Evidence retention/redaction, logs storage và secrets thuộc runbook/policy. Không ghi credentials hoặc dữ liệu nhạy cảm vào memory artifacts.
+
+## RCA và maintenance 0.3
+
+Incident gắn release đã promote vào đúng environment. Integrator nhập telemetry metadata gồm trace ID, service, method/status/error type và duration; không nhập payload giao dịch hoặc secret. Hypothesis có trạng thái Unproven/Supported/Refuted và evidence refs; không dùng confidence thay bằng chứng.
+
+Chuyển Resolved cần root cause, accepted remediation task và verification refs. Chuyển Closed cần reviewer độc lập với resolution actor, learning và preventive actions. Reopen giữ lịch sử. Trace dùng immutable release/task/artifact snapshot để điều tra đúng hành vi tại thời điểm deploy, thay vì chỉ đọc tài liệu mới nhất.
+
+Worker pool gọi discovery/tick: stale task context, unknown artifact và deferred-risk review đến hạn tạo Detected debt có fingerprint; không tạo trùng mỗi vòng và không tự đóng debt. Owner chọn/remediate bằng maintenance task; Closed cần Accepted task và evidence. AI được giao xử lý backlog trong phạm vi approved plan, không đảm bảo technical debt bằng 0 hoặc tự chấp nhận rủi ro.

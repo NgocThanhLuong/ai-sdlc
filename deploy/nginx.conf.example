@@ -1,0 +1,27 @@
+# Mount reviewed TLS material and route only through oauth2-proxy.
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+events {}
+http {
+  client_body_temp_path /tmp/client-body;
+  proxy_temp_path /tmp/proxy;
+  limit_req_zone $binary_remote_addr zone=hub:10m rate=10r/s;
+  server {
+    listen 8443 ssl;
+    server_name hub.example.invalid;
+    ssl_certificate /run/secrets/tls_certificate;
+    ssl_certificate_key /run/secrets/tls_private_key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    client_max_body_size 1m;
+    access_log off;
+    location / {
+      limit_req zone=hub burst=30 nodelay;
+      proxy_pass http://oauth2-proxy:4180;
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header X-Forwarded-Access-Token "";
+      proxy_set_header X-Forwarded-For $remote_addr;
+    }
+  }
+}
