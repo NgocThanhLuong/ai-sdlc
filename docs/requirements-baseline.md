@@ -1,6 +1,6 @@
 # TÀI LIỆU YÊU CẦU — AI SDLC
 ## Quy trình phát triển phần mềm với AI là lực lượng triển khai chủ lực
-Phiên bản 1.2 · Ngày 07/10/2026 · Trạng thái Architecture baseline
+Phiên bản 1.3 · Ngày 07/10/2026 · Trạng thái Architecture baseline
 
 Phạm vi: bộ quy chuẩn repository và nền tảng Hub điều phối phát triển phần mềm với AI. Quy chuẩn được version hóa; policy của từng dự án phải được owner phê duyệt trước khi áp dụng.
 
@@ -199,8 +199,8 @@ Code quality; meaningful logging; DI; validation; external config; REST/API comp
 ### 10.5 Chính sách kiểm tra theo ngữ cảnh
 | Phạm vi kiểm tra | Chính sách áp dụng |
 |---|---|
-| Mọi POST/PUT/PATCH/DELETE idempotent | PUT/DELETE giữ HTTP semantics; POST/PATCH cần mô tả duplicate/retry behavior và idempotency khi nghiệp vụ yêu cầu |
-| Mọi external call có Retry/CircuitBreaker | External call có timeout/deadline; retry chỉ khi an toàn, bounded và đúng lỗi; circuit breaker theo failure mode/impact |
+| Duplicate behavior của write APIs | PUT/DELETE giữ HTTP semantics; POST/PATCH cần mô tả duplicate/retry behavior và idempotency khi nghiệp vụ yêu cầu |
+| Retry/CircuitBreaker cho external calls | External call có timeout/deadline; retry chỉ khi an toàn, bounded và đúng lỗi; circuit breaker theo failure mode/impact |
 | Rollback scripts cho mọi changeset | Có recovery strategy; rollback nếu an toàn/khả thi, forward-fix khi rollback gây mất dữ liệu hoặc không hỗ trợ |
 | Tất cả scripts thêm IF EXISTS/IF NOT EXISTS/ON CONFLICT DO NOTHING | Có preconditions, expected schema/data state, verification và fail policy; không che schema drift hoặc duplicate data sai |
 | Không manual new cho Spring beans | Không tự tạo managed dependencies để bypass container; DTO/value objects và plain objects không bị cấm new |
@@ -295,17 +295,17 @@ Chưa đặt phần trăm giảm effort hay zero bugs. Baseline cần đo trên 
 - Không gọi model/provider hoặc external account bằng credentials chưa được cung cấp.
 - Đóng gói dùng local/offline, có đường mở rộng CI/IDE/Hub.
 
-### 15.2 Phạm vi mở rộng nền tảng
-- Central authenticated multi-project portal/API, workflow executor durable và live artifact graph.
-- Live connectors tới ticket/docs/Git/CI/telemetry và permissions enforcement server.
-- Model gateway, agent runtime tự implement feature, Prod deploy hoặc debt agent tự chạy lịch.
-- Auto determination đúng nghiệp vụ từ bất kỳ docs nào.
-Bộ chuẩn là phần cấu trúc, templates và validation có thể dùng ngay; workflow definitions không tự chứng minh actions đã chạy. Adapter/CI integrations phải được triển khai và thử riêng.
+### 15.2 Phạm vi runtime và Hub v0.2
+- Authenticated multi-project console/API; versioned artifacts, membership/readiness và durable workflow state.
+- Ordered steps, optimistic revisions, leases, command reservations, checkpoint/recovery và independent review.
+- Model adapter protocol, scoped patch/local commit và project-configured unit/integration/build/security runner.
+- Read-only GitHub observations, signed webhook inbox và import dưới trạng thái Draft.
+- Release registry giữ accepted task revision; sequential promotion theo immutable digest; incident/debt references.
+- Maintenance schedules và queue worker; remediation closure theo evidence và review.
+Các năng lực này được triển khai cho pilot. Runtime kiểm soát quyền/trạng thái/structure; trusted CI, semantic review và project-specific integration kiểm chứng hành vi thực tế. Prod deploy, SSO, multi-replica persistence và telemetry automation thuộc backlog mở rộng.
 
-### 15.3 Đề xuất kỹ thuật để thực hiện starter
-Python 3 standard library cho tooling local nhằm không phụ thuộc framework agent cụ thể; JSON canonical sources; Markdown human views; JSON AI contracts; semantic IDs và content hashes.
-Đây là lựa chọn implementation của bộ chuẩn, không phải quyết định backend của Hub sẽ viết bằng Python. Hub có thể dùng Java/Spring hoặc stack được SA chọn sau.
-Project-specific commands/owners/thresholds cấu hình trong repo; không hard-code giá trị giả làm policy thật.
+### 15.3 Quyết định kỹ thuật v0.2
+Python 3.11+ standard library, SQLite WAL, JSON canonical sources, Markdown human views và JSON AI contracts. Worker là process riêng; model adapter nhận/trả JSON; secrets không đưa vào repository. Hub mặc định loopback, production ingress cần TLS và controls cấp tổ chức. Project-specific commands/owners/thresholds được review và cấu hình riêng.
 
 ## 16. Nghiệm thu khởi đầu và mở rộng
 | ID | Acceptance scenario | Expected |
@@ -325,12 +325,12 @@ Project-specific commands/owners/thresholds cấu hình trong repo; không hard-
 | ACC-13 | Chạy tooling bằng Python standard library | Không cần model key hay external service |
 | ACC-14 | README phân biệt validator với kiểm thử thực tế | Không tuyên bố form evidence chứng minh code đã đúng |
 
-Tiếp theo: pilot 1 team/1 feature; tích hợp CI required checks; IDE agents dùng skills/context; live trace/release registry; central Hub; risk-based debt automation. Mỗi bước có evidence và owner.
+Nghiệm thu pilot theo một team và một feature: cấu hình live provider/runner, kiểm tra UI, đối chiếu CI provenance và review độc lập. Mở rộng theo `implementation-status.md`; mỗi work item có acceptance và owner.
 Mỗi thay đổi implementation phải tham chiếu requirement baseline có phiên bản. Trước kết nối/ghi vào dự án thật, cần có repo, stack versions, commands, owners, environments và permissions cụ thể.
 
 ## 17. Những thông tin dự án cần cấu hình
 Repo/provider; supported language/framework/runtime versions; build/test/scan commands; domain owners/reviewers; approval tiers; environment mapping; deployment tooling/artifact store; migration strategy; telemetry/retention; model/provider/data policy; autonomy levels và budgets.
-Các mục này không cản tạo starter có thể cấu hình, nhưng cản khẳng định đã tích hợp vào hệ thống thật.
+Các giá trị này cần được xác nhận trước khi vận hành một dự án thực tế.
 
 ## 18. Điều kiện hoàn thành cho một thay đổi
 Requirement/design đủ rõ và đúng version; scope có lý do; implementation/test/docs liên kết; applicable checks chạy trên đúng revision; blocking findings xử lý/exception đúng policy; human/CI approvals theo risk; release/recovery có owner; post-release evidence khi đã phát hành; debt phát sinh có disposition.
@@ -444,9 +444,9 @@ Việc handoff giữa BA-AI, SA-AI, Developer-AI và QA-AI có thể được h�
 
 ## 23 Nghiệm thu mô hình AI member và thứ tự triển khai
 
-Repo starter v0.1 cung cấp catalog, templates, skills, workflow definitions và validator offline. Các thành phần này là baseline để mở rộng; chưa có identity/membership service, durable runtime, live connectors hoặc tự nhận task. Phần bổ sung này mô tả yêu cầu cho các thành phần đó trước khi triển khai.
+Baseline repository cung cấp catalog, templates, skills và validator. Hub v0.2 bổ sung membership/readiness, durable task runtime, GitHub observations và queue worker. Readiness là reviewer attestation có evidence; capability evaluation và chất lượng model cần được kiểm chứng trong project pilot. Trạng thái triển khai chi tiết được quản lý tại `implementation-status.md`.
 
-Thứ tự đề xuất: hoàn thiện process gốc và onboarding contracts; tích hợp một repo/stack thật với runner và CI; thí điểm một Developer-AI thực hiện task có scope; đo quality/effort; bổ sung handoff roles, incident/maintenance; sau đó mở rộng quản trị nhiều team. Runtime có thể chạy cạnh repo trước khi đưa lên Hub trung tâm.
+Thứ tự nghiệm thu: một repo/stack thật với model adapter, runner và CI; một Developer-AI thực hiện scoped task; independent review và đo quality/effort; kiểm chứng incident/maintenance; sau đó mở rộng nhiều team và production controls.
 
 Technical debt được quản lý thành công việc có priority, scope và acceptance. AI đảm nhiệm phát hiện/phân tích/remediation theo policy; giữ lịch sử quyết định và accepted trade-offs. Mục tiêu là giảm việc theo dõi thủ công và debt bị bỏ quên, không bảo đảm mọi debt được xóa hoặc mọi quyết định kiến trúc được AI tự sửa.
 

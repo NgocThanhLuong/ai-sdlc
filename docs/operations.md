@@ -1,33 +1,36 @@
-# SA, tracing và maintenance
-## SA
-Solution Architect owns significant boundary, contract, NFR, capacity/security and architecture decisions.
-AI drafts alternatives/ADR/impact/conformance reports; humans select trade-offs and review exceptions.
-Accepted ADRs keep historical context; a new decision supersedes rather than rewrites the old rationale.
-Small changes compliant with accepted blueprints do not automatically require a new SA gate.
+# Tracing, incident và maintenance
 
-## Trace links
-Runtime: incident/error → trace/span + service/version + environment → release.
-Release: artifact digest + code commit + config/migration refs → PR.
-Development: PR → task/workflow run → exact context/requirement/ADR + skill/model/tool versions → evidence.
-Capture actions/tool output and artifacts, not hidden reasoning. Preserve redaction/access/retention policy.
-MQ/background jobs require appropriate propagation/links; sampling/retention gaps may prevent full reconstruction.
-OpenTelemetry correlation provides runtime linkage; release/spec mapping needs the project's registry.
+## Hợp đồng truy vết
 
-## Incident workflow
-Resolve exact failing release/config first; compare changes and telemetry; list hypotheses with evidence.
-Reproduce safely in controlled environment using scrubbed data. Record unknowns and sampling gaps.
-Then choose mitigation, bugfix or authorized hotfix; verify causal fix and update regression/runbook/debt.
+Runtime correlation sử dụng incident/error, trace/span, service/version và environment để xác định release. Release registry giữ artifact digest, commit, config/migration references và accepted task revision. Task snapshot giữ requirement/ADR/contract versions, process/baseline hash, actor, tool/model metadata và evidence.
 
-## Debt ledger
-Detected → Triaged → Planned → Remediating → Verifying → Reviewed → Closed.
-Deferred/AcceptedRisk has reason and review date. Closed has acceptance evidence and independent reviewer.
-Include source, affected artifacts, owner, risk, priority and scope.
-Accepted trade-offs are not automatic defects. Keep remediation separate from unrelated feature/hotfix work.
-AI may create scoped tasks/patches/PRs under configured permissions; automation budgets/retries/stop conditions apply.
-This starter validates records; it does not run a scheduled agent or close debt autonomously.
+`GET /api/tasks/{id}/trace` trả current task, historical accepted snapshots của releases, incidents, debt và audit events. `GET /api/tasks/{id}/history` cung cấp revisions; historical context không bị mất khi refresh task. Human view và AI JSON context được lấy từ cùng snapshot. Capture actions và observable outputs, không lưu hidden reasoning.
 
-## Promotion record
-Source/target environment; candidate/release; artifact digest; commit; config and migration refs; previous-env evidence; sign-offs; rollout/recovery; monitor owner.
-No rebuild simply to switch environment. Changed code needs new candidate verification.
-App rollback is not DB rollback; expand/contract and forward-fix where appropriate.
+Hub hỗ trợ lưu trace references; instrumenting OpenTelemetry, sampling, propagation cho HTTP/MQ/jobs và telemetry ingestion thuộc ứng dụng. Thiếu retention hoặc propagation có thể làm incident không tái dựng đầy đủ; ghi rõ unknowns trong RCA.
 
+## Incident workflow và Incident-AI
+
+1. Incident Owner ghi severity, exact release/environment, trace references và phạm vi ảnh hưởng.
+2. Incident-AI đọc historical context/evidence của release, so sánh changes và lập hypotheses có references.
+3. Tái hiện trong môi trường kiểm soát bằng dữ liệu đã làm sạch. Phân biệt causal evidence với giả thuyết.
+4. Owner chọn mitigation, rollback, bugfix hoặc hotfix theo authority của team.
+5. Task thực hiện regression/impact và review. Release Owner ghi deployment/recovery evidence.
+6. Xác minh metrics và nghiệp vụ sau phát hành; cập nhật RCA, runbook, regression và debt follow-up.
+
+v0.2 lưu incident cùng hypotheses ban đầu và liên kết release. Incident triage/state transitions, auto telemetry ingestion và RCA automation chưa được triển khai đầy đủ; không suy diễn incident đã resolved từ trạng thái task.
+
+## Maintenance và Maintenance-AI
+
+Schedule có interval, context references và baseline commit. Trusted runner hoặc project worker kiểm tra đến hạn, tạo tối đa một active task cho mỗi schedule. Worker nhận task theo readiness, process, scope và commit. Approval của maintenance task cập nhật schedule baseline sang accepted commit. Schedule không thay thế OS/service supervision; nếu worker không chạy, task không tự thực thi.
+
+Debt ledger dùng trạng thái Detected → Triaged → Planned → Remediating → Verifying → Reviewed → Closed. Deferred/AcceptedRisk cần reason và review date. Closure cần accepted remediation task và review evidence. Hub không tự chọn priority/risk hoặc sửa accepted architectural trade-offs.
+
+## Release và recovery
+
+Release Owner đăng ký candidate từ accepted task revision. Promotion giữ artifact digest, code commit, config/migration references, previous-environment evidence và actor. Thay accepted task revision làm candidate cũ không đủ điều kiện promotion; historical snapshot vẫn phục vụ tracing.
+
+Application rollback khác database rollback. Expand/contract, forward fix, feature flags và recovery rehearsal được chọn theo project migration strategy. Hub ghi registry; deployment adapter bên ngoài thực thi và trả evidence. Prod approval phải đúng identity và candidate revision.
+
+## Data operations
+
+SQLite persistence giữ record revisions và append-only audit API; đây không phải tamper-evident audit store. Backup bằng SQLite backup API, kiểm thử restore và giới hạn filesystem access. Evidence retention/redaction, logs storage và secrets thuộc runbook/policy. Không ghi credentials hoặc dữ liệu nhạy cảm vào memory artifacts.

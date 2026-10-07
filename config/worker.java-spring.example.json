@@ -1,0 +1,12 @@
+{
+  "model_adapter_argv": ["your-reviewed-agent-adapter"],
+  "adapter_env_names": ["MODEL_API_KEY"],
+  "allowed_paths": ["src/main", "src/test", "docs"],
+  "commands": {
+    "unit": {"argv": ["./mvnw", "clean", "test"], "counts_format": "junit", "reports": "target/surefire-reports/TEST-*.xml", "timeout_seconds": 600},
+    "integration": {"argv": ["./mvnw", "verify", "-Pintegration"], "timeout_seconds": 900},
+    "build": {"argv": ["./mvnw", "package", "-DskipTests"], "timeout_seconds": 600},
+    "security": {"argv": ["./mvnw", "verify", "-Psecurity"], "timeout_seconds": 900}
+  },
+  "evidence_directory": ".hub/evidence"
+}

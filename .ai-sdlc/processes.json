@@ -1,0 +1,576 @@
+{
+  "schema_version": "1.0",
+  "revision": 1,
+  "processes": [
+    {
+      "id": "Workflow-CR",
+      "revision": 1,
+      "task_type": "cr",
+      "actor_adapters": {
+        "human": "Workflow-CR",
+        "ai": "Workflow-CR-AI"
+      },
+      "steps": [
+        {
+          "id": "analysis",
+          "kind": "artifact",
+          "output": "Change request, approved business delta và acceptance criteria",
+          "depends_on": []
+        },
+        {
+          "id": "plan",
+          "kind": "artifact",
+          "output": "Impact tới baseline/consumers; approval và ADR theo risk",
+          "depends_on": [
+            "analysis"
+          ]
+        },
+        {
+          "id": "implement",
+          "kind": "artifact",
+          "output": "Code patch trong phạm vi",
+          "depends_on": [
+            "plan"
+          ]
+        },
+        {
+          "id": "impact",
+          "kind": "artifact",
+          "output": "Impact report trên diff cuối",
+          "depends_on": [
+            "implement"
+          ]
+        },
+        {
+          "id": "unit",
+          "kind": "command",
+          "output": "Unit và regression evidence",
+          "depends_on": [
+            "impact"
+          ]
+        },
+        {
+          "id": "integration",
+          "kind": "command",
+          "output": "Integration/contract evidence theo applicability",
+          "depends_on": [
+            "unit"
+          ]
+        },
+        {
+          "id": "build",
+          "kind": "command",
+          "output": "Build evidence",
+          "depends_on": [
+            "integration"
+          ]
+        },
+        {
+          "id": "security",
+          "kind": "command",
+          "output": "Security scan evidence",
+          "depends_on": [
+            "build"
+          ]
+        },
+        {
+          "id": "production-assessment",
+          "kind": "artifact",
+          "output": "AI assessment theo common và stack criteria",
+          "depends_on": [
+            "security"
+          ]
+        },
+        {
+          "id": "production-review",
+          "kind": "review",
+          "output": "12 quality gates và review độc lập",
+          "depends_on": [
+            "production-assessment"
+          ]
+        },
+        {
+          "id": "alignment",
+          "kind": "artifact",
+          "output": "Requirement-code-test mapping",
+          "depends_on": [
+            "production-review"
+          ]
+        },
+        {
+          "id": "documentation",
+          "kind": "artifact",
+          "output": "Docs, runbook, debt và memory updates",
+          "depends_on": [
+            "alignment"
+          ]
+        },
+        {
+          "id": "handoff",
+          "kind": "artifact",
+          "output": "PR summary, residual risks và next owner",
+          "depends_on": [
+            "documentation"
+          ]
+        }
+      ],
+      "policy_ref": "docs/process-policy.md#cr"
+    },
+    {
+      "id": "Workflow-Enhance",
+      "revision": 1,
+      "task_type": "enhance",
+      "actor_adapters": {
+        "human": "Workflow-Enhance",
+        "ai": "Workflow-Enhance-AI"
+      },
+      "steps": [
+        {
+          "id": "analysis",
+          "kind": "artifact",
+          "output": "Feature scope, UI/UX states và acceptance criteria",
+          "depends_on": []
+        },
+        {
+          "id": "plan",
+          "kind": "artifact",
+          "output": "Phân rã tính năng; compatibility và test plan",
+          "depends_on": [
+            "analysis"
+          ]
+        },
+        {
+          "id": "implement",
+          "kind": "artifact",
+          "output": "Code patch trong phạm vi",
+          "depends_on": [
+            "plan"
+          ]
+        },
+        {
+          "id": "impact",
+          "kind": "artifact",
+          "output": "Impact report trên diff cuối",
+          "depends_on": [
+            "implement"
+          ]
+        },
+        {
+          "id": "unit",
+          "kind": "command",
+          "output": "Unit và regression evidence",
+          "depends_on": [
+            "impact"
+          ]
+        },
+        {
+          "id": "integration",
+          "kind": "command",
+          "output": "Integration/contract evidence theo applicability",
+          "depends_on": [
+            "unit"
+          ]
+        },
+        {
+          "id": "build",
+          "kind": "command",
+          "output": "Build evidence",
+          "depends_on": [
+            "integration"
+          ]
+        },
+        {
+          "id": "security",
+          "kind": "command",
+          "output": "Security scan evidence",
+          "depends_on": [
+            "build"
+          ]
+        },
+        {
+          "id": "production-assessment",
+          "kind": "artifact",
+          "output": "AI assessment theo common và stack criteria",
+          "depends_on": [
+            "security"
+          ]
+        },
+        {
+          "id": "production-review",
+          "kind": "review",
+          "output": "12 quality gates và review độc lập",
+          "depends_on": [
+            "production-assessment"
+          ]
+        },
+        {
+          "id": "alignment",
+          "kind": "artifact",
+          "output": "Requirement-code-test mapping",
+          "depends_on": [
+            "production-review"
+          ]
+        },
+        {
+          "id": "documentation",
+          "kind": "artifact",
+          "output": "Docs, runbook, debt và memory updates",
+          "depends_on": [
+            "alignment"
+          ]
+        },
+        {
+          "id": "handoff",
+          "kind": "artifact",
+          "output": "PR summary, residual risks và next owner",
+          "depends_on": [
+            "documentation"
+          ]
+        }
+      ],
+      "policy_ref": "docs/process-policy.md#enhance"
+    },
+    {
+      "id": "Workflow-Bugfix",
+      "revision": 1,
+      "task_type": "bugfix",
+      "actor_adapters": {
+        "human": "Workflow-Bugfix",
+        "ai": "Workflow-Bugfix-AI"
+      },
+      "steps": [
+        {
+          "id": "analysis",
+          "kind": "artifact",
+          "output": "Exact release/env, expected/actual, reproduction và root-cause evidence",
+          "depends_on": []
+        },
+        {
+          "id": "plan",
+          "kind": "artifact",
+          "output": "Minimal causal fix; regression chứng minh lỗi và sửa",
+          "depends_on": [
+            "analysis"
+          ]
+        },
+        {
+          "id": "implement",
+          "kind": "artifact",
+          "output": "Code patch trong phạm vi",
+          "depends_on": [
+            "plan"
+          ]
+        },
+        {
+          "id": "impact",
+          "kind": "artifact",
+          "output": "Impact report trên diff cuối",
+          "depends_on": [
+            "implement"
+          ]
+        },
+        {
+          "id": "unit",
+          "kind": "command",
+          "output": "Unit và regression evidence",
+          "depends_on": [
+            "impact"
+          ]
+        },
+        {
+          "id": "integration",
+          "kind": "command",
+          "output": "Integration/contract evidence theo applicability",
+          "depends_on": [
+            "unit"
+          ]
+        },
+        {
+          "id": "build",
+          "kind": "command",
+          "output": "Build evidence",
+          "depends_on": [
+            "integration"
+          ]
+        },
+        {
+          "id": "security",
+          "kind": "command",
+          "output": "Security scan evidence",
+          "depends_on": [
+            "build"
+          ]
+        },
+        {
+          "id": "production-assessment",
+          "kind": "artifact",
+          "output": "AI assessment theo common và stack criteria",
+          "depends_on": [
+            "security"
+          ]
+        },
+        {
+          "id": "production-review",
+          "kind": "review",
+          "output": "12 quality gates và review độc lập",
+          "depends_on": [
+            "production-assessment"
+          ]
+        },
+        {
+          "id": "alignment",
+          "kind": "artifact",
+          "output": "Requirement-code-test mapping",
+          "depends_on": [
+            "production-review"
+          ]
+        },
+        {
+          "id": "documentation",
+          "kind": "artifact",
+          "output": "Docs, runbook, debt và memory updates",
+          "depends_on": [
+            "alignment"
+          ]
+        },
+        {
+          "id": "handoff",
+          "kind": "artifact",
+          "output": "PR summary, residual risks và next owner",
+          "depends_on": [
+            "documentation"
+          ]
+        }
+      ],
+      "policy_ref": "docs/process-policy.md#bugfix"
+    },
+    {
+      "id": "Workflow-Hotfix",
+      "revision": 1,
+      "task_type": "hotfix",
+      "actor_adapters": {
+        "human": "Workflow-Hotfix",
+        "ai": "Workflow-Hotfix-AI"
+      },
+      "steps": [
+        {
+          "id": "analysis",
+          "kind": "artifact",
+          "output": "Incident severity, exact Prod commit, mitigation và recovery owner",
+          "depends_on": []
+        },
+        {
+          "id": "plan",
+          "kind": "artifact",
+          "output": "Minimal emergency patch; backport và post-release follow-up",
+          "depends_on": [
+            "analysis"
+          ]
+        },
+        {
+          "id": "implement",
+          "kind": "artifact",
+          "output": "Code patch trong phạm vi",
+          "depends_on": [
+            "plan"
+          ]
+        },
+        {
+          "id": "impact",
+          "kind": "artifact",
+          "output": "Impact report trên diff cuối",
+          "depends_on": [
+            "implement"
+          ]
+        },
+        {
+          "id": "unit",
+          "kind": "command",
+          "output": "Unit và regression evidence",
+          "depends_on": [
+            "impact"
+          ]
+        },
+        {
+          "id": "integration",
+          "kind": "command",
+          "output": "Integration/contract evidence theo applicability",
+          "depends_on": [
+            "unit"
+          ]
+        },
+        {
+          "id": "build",
+          "kind": "command",
+          "output": "Build evidence",
+          "depends_on": [
+            "integration"
+          ]
+        },
+        {
+          "id": "security",
+          "kind": "command",
+          "output": "Security scan evidence",
+          "depends_on": [
+            "build"
+          ]
+        },
+        {
+          "id": "production-assessment",
+          "kind": "artifact",
+          "output": "AI assessment theo common và stack criteria",
+          "depends_on": [
+            "security"
+          ]
+        },
+        {
+          "id": "production-review",
+          "kind": "review",
+          "output": "12 quality gates và review độc lập",
+          "depends_on": [
+            "production-assessment"
+          ]
+        },
+        {
+          "id": "alignment",
+          "kind": "artifact",
+          "output": "Requirement-code-test mapping",
+          "depends_on": [
+            "production-review"
+          ]
+        },
+        {
+          "id": "documentation",
+          "kind": "artifact",
+          "output": "Docs, runbook, debt và memory updates",
+          "depends_on": [
+            "alignment"
+          ]
+        },
+        {
+          "id": "handoff",
+          "kind": "artifact",
+          "output": "PR summary, residual risks và next owner",
+          "depends_on": [
+            "documentation"
+          ]
+        }
+      ],
+      "policy_ref": "docs/process-policy.md#hotfix"
+    },
+    {
+      "id": "Workflow-Maintenance",
+      "revision": 1,
+      "task_type": "maintenance",
+      "actor_adapters": {
+        "human": "Workflow-Maintenance",
+        "ai": "Workflow-Maintenance-AI"
+      },
+      "steps": [
+        {
+          "id": "analysis",
+          "kind": "artifact",
+          "output": "Debt finding hoặc maintenance objective có owner và acceptance",
+          "depends_on": []
+        },
+        {
+          "id": "plan",
+          "kind": "artifact",
+          "output": "Remediation scope; không thay accepted trade-offs ngoài quyền",
+          "depends_on": [
+            "analysis"
+          ]
+        },
+        {
+          "id": "implement",
+          "kind": "artifact",
+          "output": "Code patch trong phạm vi",
+          "depends_on": [
+            "plan"
+          ]
+        },
+        {
+          "id": "impact",
+          "kind": "artifact",
+          "output": "Impact report trên diff cuối",
+          "depends_on": [
+            "implement"
+          ]
+        },
+        {
+          "id": "unit",
+          "kind": "command",
+          "output": "Unit và regression evidence",
+          "depends_on": [
+            "impact"
+          ]
+        },
+        {
+          "id": "integration",
+          "kind": "command",
+          "output": "Integration/contract evidence theo applicability",
+          "depends_on": [
+            "unit"
+          ]
+        },
+        {
+          "id": "build",
+          "kind": "command",
+          "output": "Build evidence",
+          "depends_on": [
+            "integration"
+          ]
+        },
+        {
+          "id": "security",
+          "kind": "command",
+          "output": "Security scan evidence",
+          "depends_on": [
+            "build"
+          ]
+        },
+        {
+          "id": "production-assessment",
+          "kind": "artifact",
+          "output": "AI assessment theo common và stack criteria",
+          "depends_on": [
+            "security"
+          ]
+        },
+        {
+          "id": "production-review",
+          "kind": "review",
+          "output": "12 quality gates và review độc lập",
+          "depends_on": [
+            "production-assessment"
+          ]
+        },
+        {
+          "id": "alignment",
+          "kind": "artifact",
+          "output": "Requirement-code-test mapping",
+          "depends_on": [
+            "production-review"
+          ]
+        },
+        {
+          "id": "documentation",
+          "kind": "artifact",
+          "output": "Docs, runbook, debt và memory updates",
+          "depends_on": [
+            "alignment"
+          ]
+        },
+        {
+          "id": "handoff",
+          "kind": "artifact",
+          "output": "PR summary, residual risks và next owner",
+          "depends_on": [
+            "documentation"
+          ]
+        }
+      ],
+      "policy_ref": "docs/process-policy.md#maintenance"
+    }
+  ]
+}

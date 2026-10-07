@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "revision": 1,
+  "tools": [
+    {
+      "id": "Tool-ScopedFiles-AI",
+      "capability": "Read and edit approved workspace paths",
+      "authority": "agent",
+      "implementation": "hub.worker"
+    },
+    {
+      "id": "Tool-GitCommit-AI",
+      "capability": "Commit scoped patch; no remote push",
+      "authority": "agent",
+      "implementation": "hub.worker"
+    },
+    {
+      "id": "Tool-VerificationRunner-AI",
+      "capability": "Observed argv execution and test counts",
+      "authority": "runner",
+      "implementation": "hub.worker"
+    },
+    {
+      "id": "Tool-ModelGateway-AI",
+      "capability": "Configured model adapter with bounded context",
+      "authority": "agent",
+      "implementation": "hub.adapters.chat"
+    },
+    {
+      "id": "Tool-MaintenanceQueue-AI",
+      "capability": "Enqueue due maintenance tasks once",
+      "authority": "runner",
+      "implementation": "hub.service"
+    },
+    {
+      "id": "Tool-GitHubSync-AI",
+      "capability": "Read scoped GitHub observations and consume signed webhook inbox",
+      "authority": "integrator",
+      "implementation": "hub.connectors.github"
+    }
+  ]
+}

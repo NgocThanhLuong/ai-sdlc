@@ -1,0 +1,12 @@
+{
+  "model_adapter_argv": ["python3", "/path/to/ai-sdlc/hub/adapters/chat.py"],
+  "adapter_env_names": ["MODEL_ENDPOINT", "MODEL_NAME", "MODEL_API_KEY"],
+  "data_egress_approved": false,
+  "allowed_paths": ["src", "tests", "docs"],
+  "commands": {
+    "unit": {"argv": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"], "counts_format": "unittest", "timeout_seconds": 300},
+    "build": {"argv": ["python3", "-m", "compileall", "-q", "src"], "timeout_seconds": 120},
+    "security": {"argv": ["your-approved-security-scanner"], "timeout_seconds": 300}
+  },
+  "evidence_directory": ".hub/evidence"
+}

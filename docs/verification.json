@@ -1,33 +1,157 @@
 {
-  "date": "2026-10-06",
-  "scope": "Offline repository starter; no live project/model/CI integration",
-  "unit_tests": 26,
+  "date": "2026-10-07T02:01:19.748641+00:00",
+  "version": "0.2.0",
+  "scope": "Hub pilot, local HTTP/subprocess/Git verification, mock model protocol; no live model or production deployment",
+  "unit_tests": 58,
   "all_checks_passed": true,
   "checks": [
     {
-      "name": "unittest",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
       "exit_code": 0,
-      "output": "test_always_na_rejected (test_sdlc.StarterTests.test_always_na_rejected) ... ok\ntest_applicable_na_rejected (test_sdlc.StarterTests.test_applicable_na_rejected) ... ok\ntest_blocking_finding_rejected (test_sdlc.StarterTests.test_blocking_finding_rejected) ... ok\ntest_closed_debt_needs_evidence_and_reviewer (test_sdlc.StarterTests.test_closed_debt_needs_evidence_and_reviewer) ... ok\ntest_commit_revision_hash_mismatch (test_sdlc.StarterTests.test_commit_revision_hash_mismatch) ... ok\ntest_conditional_na_reason_required (test_sdlc.StarterTests.test_conditional_na_reason_required) ... ok\ntest_context_approved_with_unknowns_rejected (test_sdlc.StarterTests.test_context_approved_with_unknowns_rejected) ... ok\ntest_deferred_debt_needs_date (test_sdlc.StarterTests.test_deferred_debt_needs_date) ... ok\ntest_demo_cannot_pass_live_validation (test_sdlc.StarterTests.test_demo_cannot_pass_live_validation) ... ok\ntest_evidence_missing_or_wrong_commit (test_sdlc.StarterTests.test_evidence_missing_or_wrong_commit) ... ok\ntest_fail_notrun_and_invalid_status_rejected (test_sdlc.StarterTests.test_fail_notrun_and_invalid_status_rejected) ... ok\ntest_generate_and_check (test_sdlc.StarterTests.test_generate_and_check) ... ok\ntest_live_draft_and_unconfigured_rejected (test_sdlc.StarterTests.test_live_draft_and_unconfigured_rejected) ... ok\ntest_manual_projection_edit_rejected (test_sdlc.StarterTests.test_manual_projection_edit_rejected) ... ok\ntest_multiple_profiles_union (test_sdlc.StarterTests.test_multiple_profiles_union) ... ok\ntest_obsolete_generated_profile_rejected (test_sdlc.StarterTests.test_obsolete_generated_profile_rejected) ... ok\ntest_omitted_and_duplicate_criteria_rejected (test_sdlc.StarterTests.test_omitted_and_duplicate_criteria_rejected) ... ok\ntest_same_criterion_ids_for_human_and_ai (test_sdlc.StarterTests.test_same_criterion_ids_for_human_and_ai) ... ok\ntest_skill_frontmatter_mismatch (test_sdlc.StarterTests.test_skill_frontmatter_mismatch) ... ok\ntest_skill_suffix_and_missing_skill_file (test_sdlc.StarterTests.test_skill_suffix_and_missing_skill_file) ... ok\ntest_skips_need_reason (test_sdlc.StarterTests.test_skips_need_reason) ... ok\ntest_stale_source_rejected (test_sdlc.StarterTests.test_stale_source_rejected) ... ok\ntest_suffix_cycle_missing_dependency_and_child (test_sdlc.StarterTests.test_suffix_cycle_missing_dependency_and_child) ... ok\ntest_unsafe_profile_path_rejected (test_sdlc.StarterTests.test_unsafe_profile_path_rejected) ... ok\ntest_valid_demo_report (test_sdlc.StarterTests.test_valid_demo_report) ... ok\ntest_zero_tests_and_failed_command_rejected (test_sdlc.StarterTests.test_zero_tests_and_failed_command_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 26 tests in 0.178s\n\nOK\n"
+      "output": "test_context_scope_and_actual_http_protocol (test_chat_adapter.AdapterTests.test_context_scope_and_actual_http_protocol) ... ok\ntest_import_is_draft_idempotent_and_scoped (test_github_connector.GitHubTests.test_import_is_draft_idempotent_and_scoped) ... ok\ntest_repository_canonical_validation (test_github_connector.GitHubTests.test_repository_canonical_validation) ... ok\ntest_webhook_signature_replay_and_consume (test_github_connector.GitHubTests.test_webhook_signature_replay_and_consume) ... ok\ntest_accepted_maintenance_advances_schedule_baseline (test_hub.HubTests.test_accepted_maintenance_advances_schedule_baseline) ... ok\ntest_ai_cannot_forge_runner_evidence (test_hub.HubTests.test_ai_cannot_forge_runner_evidence) ... ok\ntest_concurrent_claim_one_winner (test_hub.HubTests.test_concurrent_claim_one_winner) ... ok\ntest_context_change_invalidates_and_retains_history (test_hub.HubTests.test_context_change_invalidates_and_retains_history) ... ok\ntest_credential_hash_and_revocation (test_hub.HubTests.test_credential_hash_and_revocation) ... ok\ntest_debt_closure_requires_accepted_task (test_hub.HubTests.test_debt_closure_requires_accepted_task) ... ok\ntest_dependencies_and_lease (test_hub.HubTests.test_dependencies_and_lease) ... ok\ntest_draft_unknowns_block_execution (test_hub.HubTests.test_draft_unknowns_block_execution) ... ok\ntest_duplicate_id_and_revision_conflict (test_hub.HubTests.test_duplicate_id_and_revision_conflict) ... ok\ntest_expired_lease_and_restart (test_hub.HubTests.test_expired_lease_and_restart) ... ok\ntest_failure_stops_dependencies (test_hub.HubTests.test_failure_stops_dependencies) ... ok\ntest_handoff_then_independent_acceptance (test_hub.HubTests.test_handoff_then_independent_acceptance) ... ok\ntest_http_boundary (test_hub.HubTests.test_http_boundary) ... ok\ntest_human_and_ai_context_share_source_with_distinct_views (test_hub.HubTests.test_human_and_ai_context_share_source_with_distinct_views) ... ok\ntest_interrupted_verification_requires_explicit_recovery (test_hub.HubTests.test_interrupted_verification_requires_explicit_recovery) ... ok\ntest_maintenance_deduplicates (test_hub.HubTests.test_maintenance_deduplicates) ... ok\ntest_observed_test_counts (test_hub.HubTests.test_observed_test_counts) ... ok\ntest_patch_scope_and_validation_before_write (test_hub.HubTests.test_patch_scope_and_validation_before_write) ... ok\ntest_production_review_all_gates_and_independent_human (test_hub.HubTests.test_production_review_all_gates_and_independent_human) ... ok\ntest_promotion_rejects_reaccepted_different_task_revision (test_hub.HubTests.test_promotion_rejects_reaccepted_different_task_revision) ... ok\ntest_refresh_resets_evidence (test_hub.HubTests.test_refresh_resets_evidence) ... ok\ntest_release_promotion_and_historical_trace (test_hub.HubTests.test_release_promotion_and_historical_trace) ... ok\ntest_scope_and_role_enforced (test_hub.HubTests.test_scope_and_role_enforced) ... ok\ntest_verification_requires_running_unexpired_claim (test_hub.HubTests.test_verification_requires_running_unexpired_claim) ... ok\ntest_zero_tests_commit_mismatch_na_skips (test_hub.HubTests.test_zero_tests_commit_mismatch_na_skips) ... ok\ntest_always_na_rejected (test_sdlc.StarterTests.test_always_na_rejected) ... ok\ntest_applicable_na_rejected (test_sdlc.StarterTests.test_applicable_na_rejected) ... ok\ntest_blocking_finding_rejected (test_sdlc.StarterTests.test_blocking_finding_rejected) ... ok\ntest_closed_debt_needs_evidence_and_reviewer (test_sdlc.StarterTests.test_closed_debt_needs_evidence_and_reviewer) ... ok\ntest_commit_revision_hash_mismatch (test_sdlc.StarterTests.test_commit_revision_hash_mismatch) ... ok\ntest_conditional_na_reason_required (test_sdlc.StarterTests.test_conditional_na_reason_required) ... ok\ntest_context_approved_with_unknowns_rejected (test_sdlc.StarterTests.test_context_approved_with_unknowns_rejected) ... ok\ntest_deferred_debt_needs_date (test_sdlc.StarterTests.test_deferred_debt_needs_date) ... ok\ntest_demo_cannot_pass_live_validation (test_sdlc.StarterTests.test_demo_cannot_pass_live_validation) ... ok\ntest_evidence_missing_or_wrong_commit (test_sdlc.StarterTests.test_evidence_missing_or_wrong_commit) ... ok\ntest_fail_notrun_and_invalid_status_rejected (test_sdlc.StarterTests.test_fail_notrun_and_invalid_status_rejected) ... ok\ntest_generate_and_check (test_sdlc.StarterTests.test_generate_and_check) ... ok\ntest_live_draft_and_unconfigured_rejected (test_sdlc.StarterTests.test_live_draft_and_unconfigured_rejected) ... ok\ntest_manual_projection_edit_rejected (test_sdlc.StarterTests.test_manual_projection_edit_rejected) ... ok\ntest_multiple_profiles_union (test_sdlc.StarterTests.test_multiple_profiles_union) ... ok\ntest_obsolete_generated_profile_rejected (test_sdlc.StarterTests.test_obsolete_generated_profile_rejected) ... ok\ntest_omitted_and_duplicate_criteria_rejected (test_sdlc.StarterTests.test_omitted_and_duplicate_criteria_rejected) ... ok\ntest_same_criterion_ids_for_human_and_ai (test_sdlc.StarterTests.test_same_criterion_ids_for_human_and_ai) ... ok\ntest_skill_frontmatter_mismatch (test_sdlc.StarterTests.test_skill_frontmatter_mismatch) ... ok\ntest_skill_suffix_and_missing_skill_file (test_sdlc.StarterTests.test_skill_suffix_and_missing_skill_file) ... ok\ntest_skips_need_reason (test_sdlc.StarterTests.test_skips_need_reason) ... ok\ntest_stale_source_rejected (test_sdlc.StarterTests.test_stale_source_rejected) ... ok\ntest_suffix_cycle_missing_dependency_and_child (test_sdlc.StarterTests.test_suffix_cycle_missing_dependency_and_child) ... ok\ntest_unsafe_profile_path_rejected (test_sdlc.StarterTests.test_unsafe_profile_path_rejected) ... ok\ntest_valid_demo_report (test_sdlc.StarterTests.test_valid_demo_report) ... ok\ntest_zero_tests_and_failed_command_rejected (test_sdlc.StarterTests.test_zero_tests_and_failed_command_rejected) ... ok\ntest_child_environment_excludes_hub_credentials (test_worker_integration.WorkerIntegrationTests.test_child_environment_excludes_hub_credentials) ... ok\ntest_real_patch_commit_tests_review_and_resume (test_worker_integration.WorkerIntegrationTests.test_real_patch_commit_tests_review_and_resume) ... ok\ntest_timeout_stops_child_process (test_worker_integration.WorkerIntegrationTests.test_timeout_stops_child_process) ... ok\n\n----------------------------------------------------------------------\nRan 58 tests in 3.599s\n\nOK\n"
     },
     {
-      "name": "definition-check",
+      "command": [
+        "python3",
+        "scripts/sdlc.py",
+        "check-definitions"
+      ],
       "exit_code": 0,
       "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\n"
     },
     {
-      "name": "projection-check",
+      "command": [
+        "python3",
+        "scripts/sdlc.py",
+        "check"
+      ],
       "exit_code": 0,
       "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\n"
     },
     {
-      "name": "debt-record-check",
+      "command": [
+        "python3",
+        "scripts/security_check.py"
+      ],
       "exit_code": 0,
-      "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\n"
+      "output": "Security baseline: 0 findings; project CI must also run approved SAST/dependency/secret tools.\n"
     },
     {
-      "name": "example-report-demo",
+      "command": [
+        "python3",
+        "-m",
+        "compileall",
+        "-q",
+        "hub",
+        "scripts"
+      ],
       "exit_code": 0,
-      "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\n"
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "hub/static/app.js"
+      ],
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "output": ""
     }
-  ]
+  ],
+  "limitations": [
+    "Visual browser QA blocked: remote browser cannot access localhost.",
+    "Live model quality and project-specific runners not evaluated.",
+    "Security baseline supplements approved SAST, dependency and secret scanners.",
+    "GitHub Actions execution and required checks must be verified at repository."
+  ],
+  "validated_files": {
+    ".ai-sdlc/catalog.json": "6c20e284ffcadf63b7e664135ec68f1717c3eefefad8fec527022bed86c72b68",
+    ".ai-sdlc/context.json": "a68df18dcf9e2a837d24476e13b74df1161bbe93054f52c677ae3f535050358d",
+    ".ai-sdlc/debt.json": "8b1e1ccf3eff4871b568974542a730c43e48e797e4ea7c601302ff5482b2db8b",
+    ".ai-sdlc/processes.json": "87afa85fa10e00802a91387f2e426fbb305155240b9367a0115d3bc1242c1491",
+    ".ai-sdlc/project.json": "0db7a39e0e7782e91e03f328327df76edd84804043c247a3321e5a82e5f88afc",
+    ".ai-sdlc/skills/architecture-conformance-ai/SKILL.md": "4366810e4f929dde7a0e9fb4a4dfd812567865b8d0f73de9fefed212997ffbdc",
+    ".ai-sdlc/skills/architecture-design-ai/SKILL.md": "25797637bd9a302dd4daf80bf7c81924af895c783b8daeb7e52e80735f90d184",
+    ".ai-sdlc/skills/debt-discovery-ai/SKILL.md": "5832fbc05e6be4769aff7101e6ce1f38e88f1f7bc4810d195b792dde223fb704",
+    ".ai-sdlc/skills/debt-remediation-ai/SKILL.md": "cd967f493fe074213f105f4b6e04a4e4a238d5ae58a41a185a94da3d7055db75",
+    ".ai-sdlc/skills/impact-analysis-ai/SKILL.md": "11ed491c6dda8a8d65b6dd7646e0b7857acfda47f4a1c409a39f7ed50e1ba05a",
+    ".ai-sdlc/skills/incident-investigation-ai/SKILL.md": "440e0c4272b280bbc98307a0440a9261bbc2ecca79bd731600f8dfc923754b48",
+    ".ai-sdlc/skills/maintenance-review-ai/SKILL.md": "48ae75550ead17bbe13b53766df149490d156c7227ae18813004fab969d54d54",
+    ".ai-sdlc/skills/minimal-change-ai/SKILL.md": "56990c635a07ac02828bde385a767d71469f6c3cabcfc9edd2973473b057c661",
+    ".ai-sdlc/skills/pr-handoff-ai/SKILL.md": "ed73a1f7f1109633a6aad4cec2770807a63d53f6fe82f4852945bb83d4794e36",
+    ".ai-sdlc/skills/prod-readiness-ai/SKILL.md": "6201a9378cb25683f596a2fb3bdfe692974c9031c53a0c993669ca47d4710766",
+    ".ai-sdlc/skills/spec-code-test-alignment-ai/SKILL.md": "46f62950356b7b2b80aeb28089520bf29990291695157d3d799ecd10c6a64438",
+    ".ai-sdlc/skills/test-verification-ai/SKILL.md": "00a2c23a242aff011df3baa0bce0d145b53064736be9dfa0c1f21793cd1edeba",
+    ".ai-sdlc/tools.json": "687c0fb3bf3e140734ab913fbd3121bc87e6283c3dcc99a800f5ea05a3004ad1",
+    ".ai-sdlc/workflows.json": "a876f971e23e4d5926d5efc6a55517d57b6b42ef33d50c648209278aa320c7e4",
+    ".github/pull_request_template.md": "5a2aeadf1a8c44bd73e3326b8d59994f85733ae017c8984410d2a34eb47b710e",
+    ".github/workflows/ci.yml": "b52c8100db2896157384cdb2de9f9fb79c697a0a8afbd9151829beb1b7efdac6",
+    ".gitignore": "6304bd572a4f06db350cfb713c1c1f2780b2d902f21fe2203a0b402323ceeb4b",
+    "AGENTS.md": "07ec1767ecc4693b4fc0d5fa541e5f8fcd28d794e587d47954c86da5a9c2944c",
+    "README.md": "e939482e00f3d474ee924251e585df2eb275c71fcd5635d89ef84b910c16d667",
+    "VERSION": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9",
+    "config/worker.chat.example.json": "d297e2038115f7cdb2db4e0002f51573c7456fb65ea9783508cf99a5e0ef04e1",
+    "config/worker.example.json": "c354f471ef6f17a3938326f5077b8cc2769fe53791beb683a21e384127f143ce",
+    "config/worker.java-spring.example.json": "e0e0a2988e2bcf099be914a1285148b70a28fd01187d3143905a018b01399e9d",
+    "docs/api.md": "77bca23f6a9c81d55a02d7ea47eb1496da3463500f06844af831fc3441990056",
+    "docs/architecture.md": "5b9f0e3a541803d5549413ef8beaf0692d560661892cfc95bd7d6abe4b18a49f",
+    "docs/implementation-status.md": "a1ef08ee1ce4018bf5f9186ec3a955986a2bc2580bb006436147f23bce754a1e",
+    "docs/operations.md": "4534e5fc6fdb308feaa381ba418902628ee54d97830e5e1338d7dc44a88da533",
+    "docs/process-policy.md": "3a511db6336bc130ed5b001525192399a4a6f62b20ab1bdc8e8bf5f55130b022",
+    "docs/requirements-baseline.md": "e1a1c0ab8f4a39bae34776165be63a14744cbdd2ae292503c96732359d81ca67",
+    "docs/runbook.md": "9fae1dd6e6cf58bd6780ba1d7d93ea38c869893c285d1f49372688ce32464a3c",
+    "examples/review-java-spring-AI.json": "801e26ee8044b3d6e7411d21649a41a438ff70dd7d5640c9e8ad8c031fe6c6fd",
+    "generated/ai/csharp-aspnet-AI.json": "9f9e8b82ef1991cf625984f047a3bc6f868d12f4024f48ff79ce2f23e7dc6bc9",
+    "generated/ai/go-AI.json": "4682d49f14e5a84e8c177787ed8f5b496f20681904826b75d717dc2d18dff401",
+    "generated/ai/java-spring-AI.json": "ca466aaf8bc8a03756da587de92a30afad5fc59f1e3ffc147720b9eea10a4db2",
+    "generated/ai/python-fastapi-AI.json": "751db586dc3a0eae45b6d955a75cddc86316197c33b30439113826119b29672a",
+    "generated/ai/rust-AI.json": "80903d1cc36285da5296248844bbc04cd1ad785bec198846458c02e5cbc24afc",
+    "generated/ai/typescript-node-AI.json": "f1f8dca015166f9634bafae9c836f7684beeaac2fac9d153436c6ba557ad8f96",
+    "generated/context/context-AI.json": "2ec52a0cc06930ac71a4291af7b5d4d77e0b41908f404e9c863db1cf669c7dae",
+    "generated/context/overview.md": "9c0c9d27f8a1dacda878fc61ecd18b9b57d8620a3b9aed14e9c4ecf210831366",
+    "generated/manifest.json": "c71b44a6eed24f031633e4b763c4110040bbe5ddcae5b9b71566341ccee7b458",
+    "generated/pr/csharp-aspnet.md": "3ed8ec288b28a0c58146b6937d7cd64258a7876c3bd6c857d0ec995cfc9615a6",
+    "generated/pr/go.md": "65f8b40bac1e87e61987325a3ba9b89fb84ad77495ade6f59037b3bc0e9a78c7",
+    "generated/pr/java-spring.md": "8b70638265d2768a3278a8bd691551732a8854b2e7e3e07029ebc72897e1a74f",
+    "generated/pr/python-fastapi.md": "43d20c875f3b85db7f00aba86ef3c7dedb8be6f1335b30f53d648bb8b31d2f09",
+    "generated/pr/rust.md": "ccaf19d389b4f4c5ecd290e4b4044efd2bcdd490a321645c11d61bba01d6d8be",
+    "generated/pr/typescript-node.md": "347e994e8a656a22846389c9725a9325ad889cdf0ddf2cdc8807055bdebf2e7f",
+    "hub/__init__.py": "ad92bfe01e2297e1d59880367abd2e4b7fa390ad637dfe4ea2a91a97bc10922d",
+    "hub/adapters/__init__.py": "41890b5a667298106bc0282a5448cea9e9af497cc80a3e0feb9487cb8658c875",
+    "hub/adapters/chat.py": "b8bf0cdf3deabf0b0568cf360d9408ac301aec257eb984ff2ef67a3fb45b74dd",
+    "hub/connectors/__init__.py": "6ca83b7d7c2e4b7bd1596e7ed60f46e1abbf15cdd6edb2098e52bc52a84d8392",
+    "hub/connectors/github.py": "e211915a718cdfb73cb31e911904e4c7804b550f22a33c05b7d04c2cac1fff44",
+    "hub/server.py": "0afec9f7b493e3b0fbaee3fca5c24bb90836f2e6a18021ffd6dc401186807e46",
+    "hub/service.py": "93ab65e08e1ba5202392e00e220b45e78214557e6a1099bff0f3ff340e9ebbe0",
+    "hub/static/app.js": "69113c1f6123b460ef32a961912c4650a05aed053b7bbc2fc2e3188d6be0d1e9",
+    "hub/static/index.html": "7257a2939cde53887e742c50aba3b505660c9bf21ded9df3080e10c4450a3e95",
+    "hub/static/style.css": "5c41f80627994a448947416e1d19f00202a950510e22f842f144c84318e52ddb",
+    "hub/store.py": "5b742f665bee1f03a2d00d504c1ba4a0272532f128216d3b1ff04fe2ddb276a8",
+    "hub/worker.py": "0966608673f39fd12f6bd45d940bf9b5863832c3b5d025fa5f89a9db472b2932",
+    "schemas/review-report.schema.json": "0d706305175a151a8b3dc95dd06758c6fd44faf7e75f7811f4f763610610aa3e",
+    "scripts/sdlc.py": "241edf2d680a77e52432393dd21080146c0c43460473763729d0ca6750ef00e7",
+    "scripts/security_check.py": "450a1b163ee8b65fbfa32d54626dacf99b82ad0122fb8f69115a14251e2bc8c9",
+    "tests/test_chat_adapter.py": "acbfb64d4606e863b68037ca3515c9aaf56577e12deb572dedfa24f3a8216428",
+    "tests/test_github_connector.py": "9833d728df5e16eff3e7bd07b3c6f52ce51aeaafc405b094298fc825ddc36f9f",
+    "tests/test_hub.py": "508e04ecf4c6cd596f125ee9339a1bfbb323f322900140409682e99cc15436a4",
+    "tests/test_sdlc.py": "faeed05f34ace83e5cf66b3530161ae1232acf986e1860626d6170c4a8a11157",
+    "tests/test_worker_integration.py": "c854ce92203b13dbc5483467ee9a717c8838efad73e631fbf7739083b2ec4f1d"
+  }
 }

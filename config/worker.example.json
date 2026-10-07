@@ -1,0 +1,12 @@
+{
+  "model_adapter_argv": ["your-reviewed-agent-adapter"],
+  "adapter_env_names": ["MODEL_API_KEY"],
+  "allowed_paths": ["src", "tests", "docs"],
+  "commands": {
+    "unit": {"argv": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"], "counts_format": "unittest", "timeout_seconds": 300},
+    "build": {"argv": ["python3", "-m", "compileall", "-q", "hub", "scripts"], "timeout_seconds": 120},
+    "security": {"argv": ["python3", "scripts/security_check.py"], "timeout_seconds": 120}
+  },
+  "integration_na_reason": "Configure real integration command when external contracts, DB or API behavior is affected.",
+  "evidence_directory": ".hub/evidence"
+}
