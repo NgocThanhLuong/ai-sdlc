@@ -61,8 +61,12 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: npm install --prefix .ci-axe --no-save 'axe-core@4'
       - run: python tests/browser_smoke.py
+      - name: Preserve synthetic preview evidence in CI log
+        if: always()
+        run: python scripts/browser_evidence.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
+        continue-on-error: true
         with:
           name: hub-browser-evidence
           path: browser-evidence/
