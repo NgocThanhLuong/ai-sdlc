@@ -1,5 +1,11 @@
 # Hướng dẫn triển khai và vận hành
 
+## Demo chỉ đọc
+
+Chạy `python3 -m hub.demo --port 8080` và mở `http://127.0.0.1:8080` trên cùng máy. Không cần token hoặc model key. Console dùng API thật và database tạm được seed bằng dữ liệu mô phỏng; context, member readiness và commit mẫu đều được đánh dấu demo. Không có test Pass, accepted task hoặc release giả.
+
+Mọi POST, bao gồm GitHub webhook, bị từ chối tại HTTP gateway. Dữ liệu mất khi tắt tiến trình; không trỏ demo vào database vận hành. `--host` mặc định là loopback. Chế độ này dành cho xem giao diện và luồng dữ liệu, chưa thay thế visual/responsive/accessibility acceptance hoặc kiểm chứng live model.
+
 ## Khởi động Hub
 
 Yêu cầu Python 3.11+, Git và trình duyệt. Hub không cần model key để quản lý dự án và quy trình.

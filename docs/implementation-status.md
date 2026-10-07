@@ -7,6 +7,7 @@ Phiên bản 0.2 · Ngày 07/10/2026 · Phạm vi: operational pilot
 | Requirement area | Implementation | Verification |
 |---|---|---|
 | Central Hub | Authenticated API; project console; knowledge/members/tasks/debt/releases/incidents/schedules | HTTP boundary và project scope tests |
+| Read-only demo | Console dùng API thật và database tạm với synthetic context/tasks/debt; mọi POST và webhook bị chặn | HTTP read/write boundary, operational authentication isolation và no-fabricated-evidence tests |
 | Canonical human/AI docs | Catalog, generated stack templates/contracts, task context projections | Hash/revision và stale projection tests |
 | Member onboarding | Reviewer attestation, capabilities/evidence, context/process readiness | Unknowns/readiness/permission tests |
 | Developer workflow AI | Scoped patch, local commit, durable task state, ordered dependencies, review handoff | Real HTTP + subprocess + Git fixture workflow |
@@ -36,6 +37,7 @@ Java/Spring và các stack templates đã có, nhưng runner commands/JUnit repo
 | P1 | PostgreSQL/schema migrations và multi-replica operations | Migrate/restore/concurrency/load tests với retention policy |
 | P1 | Incident state machine, telemetry ingestion và RCA workflow | Exact release correlation, hypothesis evidence và verified resolution |
 | P1 | Structured domain contracts và automated scope/AC/architecture probes | Kiểm tra business rules bằng executable contracts; SA approval theo risk |
+| P1 | BA-AI, SA-AI và QA-AI orchestration chuyên biệt | Worker thực thi từng role contract, handoff có version và quality gates; role definitions không thay thế runtime |
 | P2 | Evidence signatures, tamper-evident audit, search/RAG và budget controls | Provenance, redaction, freshness, provider budgets và replay protection |
 
 Các mục trên là backlog có acceptance, không được xem là đã đáp ứng production chỉ vì schema hoặc narrative có đủ fields.

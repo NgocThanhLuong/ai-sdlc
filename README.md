@@ -27,6 +27,16 @@ Stack profiles: Java/Spring, TypeScript/Node.js, Python/FastAPI, C#/ASP.NET Core
 
 Yêu cầu Python 3.11+, Git và trình duyệt; không cần cài dependencies ngoài standard library.
 
+### Xem demo
+
+```bash
+python3 -m hub.demo --port 8080
+```
+
+Mở `http://127.0.0.1:8080` trên máy chạy lệnh. Console tự kết nối với dữ liệu mô phỏng về context, onboarding, bugfix/enhancement/CR, debt và maintenance. Demo sử dụng API Hub thật, chỉ cho phép xem và tạo database tạm riêng cho mỗi lần chạy. Tắt tiến trình để xóa dữ liệu demo. Các trạng thái approval/readiness và commit mẫu không phải evidence của dự án thực tế; demo không chạy model, worker hoặc deployment.
+
+### Workspace vận hành
+
 ```bash
 export AI_SDLC_ADMIN_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
 python3 -m hub.server --database .hub/hub.sqlite3 --port 8080
