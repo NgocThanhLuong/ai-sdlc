@@ -2,6 +2,12 @@
 
 AI SDLC chuẩn hóa và điều phối phát triển phần mềm với AI là lực lượng triển khai chủ lực. Thành viên AI nhận task, sử dụng context có phiên bản và thực thi process chung của team. Con người quản trị nghiệp vụ, UI/UX, kiến trúc, review và quyết định rủi ro.
 
+## Bức tranh tổng quan
+
+![AI SDLC overview](docs/diagrams/01-overview.svg)
+
+[Xem bốn góc nhìn: overview, Developer-AI, Hub architecture và tracing/maintenance](docs/overview.md).
+
 ## Năng lực v0.2
 
 | Thành phần | Năng lực |
