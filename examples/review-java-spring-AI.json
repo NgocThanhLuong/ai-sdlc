@@ -1,0 +1,244 @@
+{
+  "schema_version": "1.0",
+  "example": true,
+  "commit": "example-commit",
+  "context_revision": "1",
+  "source_hash": "ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a",
+  "profiles": [
+    "java-spring"
+  ],
+  "impacts": [],
+  "results": [
+    {
+      "id": "G01.01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G01.01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G01.02",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G01.02"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G02.01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G02.01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G03.01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G03.01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G03.02",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G03.02"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G03.03",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G03.03"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G04.01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G04.01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G04.02",
+      "status": "N/A",
+      "reason": "Example scope does not affect integration"
+    },
+    {
+      "id": "G04.03",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G04.03"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G05.01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G05.01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G05.02",
+      "status": "N/A",
+      "reason": "Example scope does not affect api"
+    },
+    {
+      "id": "G06.01",
+      "status": "N/A",
+      "reason": "Example scope does not affect db"
+    },
+    {
+      "id": "G06.02",
+      "status": "N/A",
+      "reason": "Example scope does not affect migration"
+    },
+    {
+      "id": "G06.03",
+      "status": "N/A",
+      "reason": "Example scope does not affect migration"
+    },
+    {
+      "id": "G07.01",
+      "status": "N/A",
+      "reason": "Example scope does not affect api"
+    },
+    {
+      "id": "G07.02",
+      "status": "N/A",
+      "reason": "Example scope does not affect events"
+    },
+    {
+      "id": "G08.01",
+      "status": "N/A",
+      "reason": "Example scope does not affect performance"
+    },
+    {
+      "id": "G09.01",
+      "status": "N/A",
+      "reason": "Example scope does not affect external"
+    },
+    {
+      "id": "G09.02",
+      "status": "N/A",
+      "reason": "Example scope does not affect writes"
+    },
+    {
+      "id": "G09.03",
+      "status": "N/A",
+      "reason": "Example scope does not affect external"
+    },
+    {
+      "id": "G10.01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G10.01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G10.02",
+      "status": "N/A",
+      "reason": "Example scope does not affect operations"
+    },
+    {
+      "id": "G11.01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G11.01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G11.02",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G11.02"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G11.03",
+      "status": "N/A",
+      "reason": "Example scope does not affect operations"
+    },
+    {
+      "id": "G12.01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/G12.01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "G12.02",
+      "status": "N/A",
+      "reason": "Example scope does not affect release"
+    },
+    {
+      "id": "J01",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/J01"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "J02",
+      "status": "N/A",
+      "reason": "Example scope does not affect api"
+    },
+    {
+      "id": "J03",
+      "status": "N/A",
+      "reason": "Example scope does not affect db"
+    },
+    {
+      "id": "J04",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/J04"
+      ],
+      "evidence_commit": "example-commit"
+    },
+    {
+      "id": "J05",
+      "status": "Pass",
+      "evidence_refs": [
+        "example://review/J05"
+      ],
+      "evidence_commit": "example-commit"
+    }
+  ],
+  "findings": [],
+  "verification_runs": [
+    {
+      "kind": "build",
+      "command": "EXAMPLE build",
+      "commit": "example-commit",
+      "status": "Pass",
+      "exit_code": 0,
+      "evidence_ref": "example://build"
+    },
+    {
+      "kind": "unit",
+      "command": "EXAMPLE unit",
+      "commit": "example-commit",
+      "status": "Pass",
+      "exit_code": 0,
+      "evidence_ref": "example://unit",
+      "discovered": 1,
+      "executed": 1,
+      "skipped": 0,
+      "failed": 0
+    }
+  ]
+}

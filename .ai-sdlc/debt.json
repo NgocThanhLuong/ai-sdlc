@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "items": [
+    {
+      "id": "DEBT-EXAMPLE-01",
+      "status": "Detected",
+      "title": "Ví dụ: thiếu kiểm thử cạnh tranh khi hủy đơn",
+      "owner": "unassigned",
+      "source_refs": [
+        "REQ-EXAMPLE-042"
+      ],
+      "risk": "unknown",
+      "acceptance": "Có regression chứng minh invariant theo rule đã duyệt.",
+      "closure_evidence": [],
+      "reviewed_by": null,
+      "example": true
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "source_hash": "ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a",
+  "files": {
+    "ai/csharp-aspnet-AI.json": "9f9e8b82ef1991cf625984f047a3bc6f868d12f4024f48ff79ce2f23e7dc6bc9",
+    "ai/go-AI.json": "4682d49f14e5a84e8c177787ed8f5b496f20681904826b75d717dc2d18dff401",
+    "ai/java-spring-AI.json": "ca466aaf8bc8a03756da587de92a30afad5fc59f1e3ffc147720b9eea10a4db2",
+    "ai/python-fastapi-AI.json": "751db586dc3a0eae45b6d955a75cddc86316197c33b30439113826119b29672a",
+    "ai/rust-AI.json": "80903d1cc36285da5296248844bbc04cd1ad785bec198846458c02e5cbc24afc",
+    "ai/typescript-node-AI.json": "f1f8dca015166f9634bafae9c836f7684beeaac2fac9d153436c6ba557ad8f96",
+    "context/context-AI.json": "2ec52a0cc06930ac71a4291af7b5d4d77e0b41908f404e9c863db1cf669c7dae",
+    "context/overview.md": "9c0c9d27f8a1dacda878fc61ecd18b9b57d8620a3b9aed14e9c4ecf210831366",
+    "pr/csharp-aspnet.md": "3ed8ec288b28a0c58146b6937d7cd64258a7876c3bd6c857d0ec995cfc9615a6",
+    "pr/go.md": "65f8b40bac1e87e61987325a3ba9b89fb84ad77495ade6f59037b3bc0e9a78c7",
+    "pr/java-spring.md": "8b70638265d2768a3278a8bd691551732a8854b2e7e3e07029ebc72897e1a74f",
+    "pr/python-fastapi.md": "43d20c875f3b85db7f00aba86ef3c7dedb8be6f1335b30f53d648bb8b31d2f09",
+    "pr/rust.md": "ccaf19d389b4f4c5ecd290e4b4044efd2bcdd490a321645c11d61bba01d6d8be",
+    "pr/typescript-node.md": "347e994e8a656a22846389c9725a9325ad889cdf0ddf2cdc8807055bdebf2e7f"
+  }
+}

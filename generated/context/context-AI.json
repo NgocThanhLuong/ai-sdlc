@@ -1,0 +1,43 @@
+{
+  "source_hash": "ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a",
+  "context": {
+    "schema_version": "1.0",
+    "artifact_id": "REQ-EXAMPLE-042",
+    "revision": "1",
+    "status": "draft",
+    "approval": null,
+    "title": "Hủy đơn hàng — ví dụ minh họa",
+    "purpose": "Example only; not an approved business requirement",
+    "rules": [
+      {
+        "id": "BR-EXAMPLE-01",
+        "text": "Chỉ hủy đơn PENDING.",
+        "allowed_state": "PENDING",
+        "forbidden_state": "COMPLETED",
+        "atomicity": "Check and update must preserve accepted state invariant.",
+        "error_contract": null
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "AC-EXAMPLE-01",
+        "rule": "BR-EXAMPLE-01",
+        "expected": "PENDING chuyển CANCELED"
+      },
+      {
+        "id": "AC-EXAMPLE-02",
+        "rule": "BR-EXAMPLE-01",
+        "expected": "COMPLETED bị từ chối; dữ liệu không đổi"
+      }
+    ],
+    "unknowns": [
+      "HTTP status/error code",
+      "Duplicate request semantics",
+      "Concurrent state transition strategy"
+    ],
+    "architecture_refs": [],
+    "implementation_links": [],
+    "test_evidence": []
+  },
+  "ready_for_implementation": false
+}

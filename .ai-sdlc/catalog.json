@@ -1,0 +1,513 @@
+{
+  "schema_version": "1.0",
+  "revision": "1",
+  "status": "proposed",
+  "impact_types": [
+    "api",
+    "db",
+    "migration",
+    "events",
+    "performance",
+    "external",
+    "writes",
+    "operations",
+    "release",
+    "integration"
+  ],
+  "common": [
+    {
+      "id": "G01.01",
+      "gate": "G01",
+      "title": "Traceability",
+      "requirement": "Requirement, business rules và AC có ID/version và nguồn được duyệt.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G01.02",
+      "gate": "G01",
+      "title": "AC mapping",
+      "requirement": "Đối chiếu AC → code/API → tests → evidence đúng revision.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G02.01",
+      "gate": "G02",
+      "title": "Correctness",
+      "requirement": "Expected behavior, boundaries, invalid input và errors được xác minh.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G03.01",
+      "gate": "G03",
+      "title": "Code quality",
+      "requirement": "Code rõ ràng, conventions; không unused/commented-out code hoặc duplication vô lý.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G03.02",
+      "gate": "G03",
+      "title": "Minimal necessary scope",
+      "requirement": "Các nhóm diff có lý do; refactor ngoài scope tách task.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G03.03",
+      "gate": "G03",
+      "title": "Architecture",
+      "requirement": "Boundary/ADR được tuân thủ; thay đổi quan trọng có architecture review.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G04.01",
+      "gate": "G04",
+      "title": "Behavioral tests",
+      "requirement": "Unit/regression kiểm tra rule; không sửa assertions để che lỗi.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G04.02",
+      "gate": "G04",
+      "title": "Integration tests",
+      "requirement": "Integration/contract/API E2E theo impact; dùng backing services phù hợp.",
+      "when": "integration",
+      "evidence_required": true
+    },
+    {
+      "id": "G04.03",
+      "gate": "G04",
+      "title": "Test evidence",
+      "requirement": "Trusted CI đúng commit; test counts/skip/coverage gaps rõ; zero/unrun không Pass.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G05.01",
+      "gate": "G05",
+      "title": "Secrets and privacy",
+      "requirement": "Không secrets/PII ngoài policy trong code, logs và evidence.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G05.02",
+      "gate": "G05",
+      "title": "Auth and input safety",
+      "requirement": "Authn/authz, tenant isolation và runtime validation theo endpoint/workload.",
+      "when": "api",
+      "evidence_required": true
+    },
+    {
+      "id": "G06.01",
+      "gate": "G06",
+      "title": "Data correctness",
+      "requirement": "Transaction, constraints, locking và concurrent writes phù hợp invariants.",
+      "when": "db",
+      "evidence_required": true
+    },
+    {
+      "id": "G06.02",
+      "gate": "G06",
+      "title": "Migration immutability",
+      "requirement": "DB changes có migration mới, unique IDs; migration đã phát hành không chỉnh lịch sử tùy ý.",
+      "when": "migration",
+      "evidence_required": true
+    },
+    {
+      "id": "G06.03",
+      "gate": "G06",
+      "title": "Migration recovery",
+      "requirement": "Compatibility, preconditions, verification và rollback/forward-fix được review; không che drift.",
+      "when": "migration",
+      "evidence_required": true
+    },
+    {
+      "id": "G07.01",
+      "gate": "G07",
+      "title": "API contracts",
+      "requirement": "HTTP/error semantics, compatibility, OpenAPI/deprecation và consumers cập nhật.",
+      "when": "api",
+      "evidence_required": true
+    },
+    {
+      "id": "G07.02",
+      "gate": "G07",
+      "title": "Event contracts",
+      "requirement": "Schema/event consumers và delivery/ordering/duplicate semantics được kiểm tra.",
+      "when": "events",
+      "evidence_required": true
+    },
+    {
+      "id": "G08.01",
+      "gate": "G08",
+      "title": "Performance",
+      "requirement": "Query/index/N+1, resource/pool/capacity impact được đánh giá; benchmark theo risk.",
+      "when": "performance",
+      "evidence_required": true
+    },
+    {
+      "id": "G09.01",
+      "gate": "G09",
+      "title": "Timeout and retry",
+      "requirement": "External call có deadline; retry bounded chỉ cho errors/operations an toàn; breaker theo nhu cầu.",
+      "when": "external",
+      "evidence_required": true
+    },
+    {
+      "id": "G09.02",
+      "gate": "G09",
+      "title": "Duplicate effects",
+      "requirement": "PUT/DELETE giữ semantics; POST/PATCH/events có duplicate policy; idempotency theo rule.",
+      "when": "writes",
+      "evidence_required": true
+    },
+    {
+      "id": "G09.03",
+      "gate": "G09",
+      "title": "Failure handling",
+      "requirement": "Backoff, budgets, fallback/rate limit/DLQ khi cần; không retry vô hạn hoặc amplify failure.",
+      "when": "external",
+      "evidence_required": true
+    },
+    {
+      "id": "G10.01",
+      "gate": "G10",
+      "title": "Logging",
+      "requirement": "Meaningful levels, không excessive/sensitive logs; error/correlation phù hợp.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G10.02",
+      "gate": "G10",
+      "title": "Runtime observability",
+      "requirement": "Metrics/traces/health, service+release correlation và runbook theo operational impact.",
+      "when": "operations",
+      "evidence_required": true
+    },
+    {
+      "id": "G11.01",
+      "gate": "G11",
+      "title": "Build and dependencies",
+      "requirement": "Build repeatable; dependencies/versions cần thiết, theo runtime/lock policy.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G11.02",
+      "gate": "G11",
+      "title": "Configuration",
+      "requirement": "External config; secret references và env validation; không hard-code deployment values.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G11.03",
+      "gate": "G11",
+      "title": "Lifecycle",
+      "requirement": "Startup/shutdown/state/scale/Twelve-Factor applicability theo runtime.",
+      "when": "operations",
+      "evidence_required": true
+    },
+    {
+      "id": "G12.01",
+      "gate": "G12",
+      "title": "Documentation and debt",
+      "requirement": "Docs/contract/runbook và debt ledger cập nhật; notes không thay closure evidence.",
+      "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G12.02",
+      "gate": "G12",
+      "title": "Release and recovery",
+      "requirement": "Candidate/config/migration versions, rollout/recovery và monitor owner rõ.",
+      "when": "release",
+      "evidence_required": true
+    }
+  ],
+  "profiles": [
+    {
+      "id": "java-spring",
+      "title": "Java / Spring",
+      "criteria": [
+        {
+          "id": "J01",
+          "gate": "G03",
+          "title": "Spring DI",
+          "requirement": "Managed dependencies qua container, injection/lifecycle đúng; new DTO/value objects được phép.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "J02",
+          "gate": "G05",
+          "title": "Bean Validation",
+          "requirement": "@Valid/constraints và validation/error mapping ở đúng boundary.",
+          "when": "api",
+          "evidence_required": true
+        },
+        {
+          "id": "J03",
+          "gate": "G06",
+          "title": "Spring transactions",
+          "requirement": "Transaction/proxy boundaries, isolation/rollback và self-invocation được review khi liên quan.",
+          "when": "db",
+          "evidence_required": true
+        },
+        {
+          "id": "J04",
+          "gate": "G04",
+          "title": "JUnit and Spring tests",
+          "requirement": "JUnit version theo project; mock/unit khác Spring/DB integration; Testcontainers khi phù hợp.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "J05",
+          "gate": "G11",
+          "title": "JVM and build",
+          "requirement": "Maven/Gradle/JDK versions và dependency alignment theo repo; resource lifecycle/pools theo impact.",
+          "when": "always",
+          "evidence_required": true
+        }
+      ]
+    },
+    {
+      "id": "typescript-node",
+      "title": "TypeScript / Node.js",
+      "criteria": [
+        {
+          "id": "T01",
+          "gate": "G05",
+          "title": "Runtime validation",
+          "requirement": "TypeScript types không thay runtime validation; validate payload với schema/framework đã chọn.",
+          "when": "api",
+          "evidence_required": true
+        },
+        {
+          "id": "T02",
+          "gate": "G03",
+          "title": "DI and composition",
+          "requirement": "Provider/module lifetimes nếu dùng NestJS; explicit wiring cũng hợp lệ cho Express/Node.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "T03",
+          "gate": "G09",
+          "title": "Async and cleanup",
+          "requirement": "Promises/errors/cancellation và cleanup; không blocking event loop; deadline theo I/O.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "T04",
+          "gate": "G04",
+          "title": "Node tests",
+          "requirement": "node:test/Jest/Vitest theo repo; HTTP/integration runner khi liên quan.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "T05",
+          "gate": "G11",
+          "title": "Node and lockfile",
+          "requirement": "Node/package manager pinned; lockfile, typecheck/lint/build scripts đã cấu hình và chạy.",
+          "when": "always",
+          "evidence_required": true
+        }
+      ]
+    },
+    {
+      "id": "python-fastapi",
+      "title": "Python / FastAPI",
+      "criteria": [
+        {
+          "id": "P01",
+          "gate": "G05",
+          "title": "Pydantic validation",
+          "requirement": "Models/constraints và response serialization theo contract; không lộ sensitive fields.",
+          "when": "api",
+          "evidence_required": true
+        },
+        {
+          "id": "P02",
+          "gate": "G03",
+          "title": "FastAPI dependencies",
+          "requirement": "Dependency lifecycle/cleanup đúng; session/resource ownership và DI theo project.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "P03",
+          "gate": "G09",
+          "title": "Sync and async",
+          "requirement": "Không blocking async handlers; cancellation/timeouts và external client cleanup.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "P04",
+          "gate": "G04",
+          "title": "Python tests",
+          "requirement": "pytest/unittest theo repo; TestClient/async client và DB integration theo impact.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "P05",
+          "gate": "G11",
+          "title": "Python environment",
+          "requirement": "Interpreter/dependency locking, typing/lint/format theo policy và build repeatable.",
+          "when": "always",
+          "evidence_required": true
+        }
+      ]
+    },
+    {
+      "id": "csharp-aspnet",
+      "title": "C# / ASP.NET Core",
+      "criteria": [
+        {
+          "id": "C01",
+          "gate": "G03",
+          "title": "DI lifetimes",
+          "requirement": "Singleton/scoped/transient đúng; không capture scoped dependency sai lifetime.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "C02",
+          "gate": "G05",
+          "title": "Model validation",
+          "requirement": "Validation, binding/error contract và authorization policies theo API.",
+          "when": "api",
+          "evidence_required": true
+        },
+        {
+          "id": "C03",
+          "gate": "G09",
+          "title": "Async and cancellation",
+          "requirement": "CancellationToken/deadline đi qua I/O; avoid blocking async; dispose resources đúng.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "C04",
+          "gate": "G06",
+          "title": "EF Core/data access",
+          "requirement": "DbContext/transaction lifetimes, concurrency và migrations nếu dùng EF Core; ORM không bắt buộc.",
+          "when": "db",
+          "evidence_required": true
+        },
+        {
+          "id": "C05",
+          "gate": "G04",
+          "title": "dotnet tests",
+          "requirement": "xUnit/NUnit/MSTest đã chọn; HTTP/data integration theo risk; dotnet build/test evidence.",
+          "when": "always",
+          "evidence_required": true
+        }
+      ]
+    },
+    {
+      "id": "go",
+      "title": "Go",
+      "criteria": [
+        {
+          "id": "GO01",
+          "gate": "G03",
+          "title": "Wiring and errors",
+          "requirement": "Explicit dependency wiring, error wrapping/handling rõ; không swallow errors.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "GO02",
+          "gate": "G05",
+          "title": "Input validation",
+          "requirement": "Decode/validate request và response/error mapping; struct type chưa đủ validation.",
+          "when": "api",
+          "evidence_required": true
+        },
+        {
+          "id": "GO03",
+          "gate": "G09",
+          "title": "context and goroutines",
+          "requirement": "context cancellation/deadline, goroutine/channel lifecycle và cleanup được review.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "GO04",
+          "gate": "G06",
+          "title": "Data access",
+          "requirement": "database/sql hoặc ORM transactions, scan/error handling và concurrent writes theo invariants.",
+          "when": "db",
+          "evidence_required": true
+        },
+        {
+          "id": "GO05",
+          "gate": "G04",
+          "title": "Go verification",
+          "requirement": "testing/httptest, table-driven cases; race detection khi áp dụng; gofmt/vet/module policy.",
+          "when": "always",
+          "evidence_required": true
+        }
+      ]
+    },
+    {
+      "id": "rust",
+      "title": "Rust",
+      "criteria": [
+        {
+          "id": "R01",
+          "gate": "G03",
+          "title": "Ownership and errors",
+          "requirement": "Ownership/lifetimes và Result errors rõ; avoid unjustified unwrap/panic on production paths.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "R02",
+          "gate": "G05",
+          "title": "Input validation",
+          "requirement": "Serde/deserialization không thay domain validation; errors mapped theo contract.",
+          "when": "api",
+          "evidence_required": true
+        },
+        {
+          "id": "R03",
+          "gate": "G09",
+          "title": "Async/resources",
+          "requirement": "Runtime/cancellation/shared state/cleanup theo framework; không blocking async executor.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "R04",
+          "gate": "G04",
+          "title": "Rust tests",
+          "requirement": "cargo test/unit/integration/doc tests phù hợp; async tests theo runtime đã chọn.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "R05",
+          "gate": "G11",
+          "title": "Cargo verification",
+          "requirement": "Cargo features/lock policy, fmt/clippy/check và dependencies theo project.",
+          "when": "always",
+          "evidence_required": true
+        }
+      ]
+    }
+  ]
+}
