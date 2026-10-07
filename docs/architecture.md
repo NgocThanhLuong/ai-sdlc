@@ -4,7 +4,7 @@
 
 Hub quản lý trạng thái chính thức của dự án, artifacts, thành viên, task, evidence, approvals và release. Repository lưu process catalog, stack profiles và skills có phiên bản. Agent thực thi trong workspace riêng; Hub không thực thi shell command nhận từ trình duyệt.
 
-MVP dùng Python 3.11+, SQLite WAL và HTTP API với giao diện web cùng origin. Lựa chọn này duy trì khả năng chạy độc lập, không yêu cầu model provider và cho phép kiểm chứng domain invariants trước khi mở rộng sang cơ sở dữ liệu tập trung hoặc dịch vụ Java/Spring. Worker là process riêng, sử dụng runner configuration được kiểm soát trong repository. Model adapter nhận JSON qua stdin và trả JSON; credentials được quản lý tại adapter.
+Core dùng Python 3.11+ và HTTP API cùng origin. SQLite WAL dành cho single-instance pilot; PostgreSQL adapter cung cấp shared durable storage với advisory lock serialize writers. Phiên bản 0.3 bổ sung role workers, fair pool, CI/PR operations, retrieval, RCA, quota và production adapters. Worker là process riêng, sử dụng runner configuration được kiểm soát trong repository. Model adapter nhận JSON qua stdin và trả JSON; credentials được quản lý tại adapter.
 
 ## Các thành phần
 
@@ -38,3 +38,7 @@ MVP phục vụ pilot có kiểm soát, trên loopback hoặc sau reverse proxy 
 Model adapter có thể sử dụng IDE agent hoặc provider bất kỳ; khả năng thực tế phụ thuộc adapter, tools và context. Hub quản lý quy trình và quyền; không suy diễn nghiệp vụ còn thiếu.
 
 GitHub connector nhập read-only issue/PR/check observations và signed webhook inbox. Imports là Draft artifacts; không chuyển trực tiếp thành quality gate Pass. CI evidence authenticity cần tích hợp provenance của trusted provider. Chi tiết boundaries và backlog nằm tại `implementation-status.md`.
+
+## Runtime và vận hành 0.3
+
+Role contracts và toàn bộ workflow/skill bodies tham gia baseline hash. Mỗi role/run và developer task pin approved sources và commit. Human/AI context là hai projections từ một source snapshot. Quota, CI evidence, authorizations, PR operations và telemetry metadata là scoped records có revision/audit. Xem [role-runtime.md](role-runtime.md), [production.md](production.md) và [ci-evidence.json](ci-evidence.json).

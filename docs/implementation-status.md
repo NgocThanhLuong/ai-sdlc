@@ -17,7 +17,7 @@ Phiên bản 0.3 · Xem [delivery-plan.md](delivery-plan.md) cho toàn bộ 20 t
 
 ## Phạm vi kiểm chứng
 
-Tests dùng temporary repositories và synthetic records. Developer/role integration tests thực sự chạy HTTP, Git, subprocess và command verification; model responses là local mock adapter. Identity/GitHub write tests kiểm tra protocol/state guards với mocked remote services. GitHub CI bổ sung real PostgreSQL, Chromium desktop/mobile và Docker sandbox fixtures. Không suy diễn các kết quả này thành live business/model hoặc target deployment acceptance.
+Tests dùng temporary repositories và synthetic records. Developer/role integration tests thực sự chạy HTTP, Git, subprocess và command verification; model responses là local mock adapter. Identity/GitHub write tests kiểm tra protocol/state guards với mocked remote services. GitHub CI đã chạy thành công real PostgreSQL (25 tests), Chromium desktop/mobile/offline, Docker sandbox và packaged Hub non-root/read-only. Quality suite chạy 86 tests trên Python 3.11 và 3.12, skip 25 PostgreSQL tests tại job không có database; không cộng đôi tests giữa matrix. Bằng chứng tại `docs/ci-evidence.json`. Không suy diễn các kết quả này thành live business/model hoặc target deployment acceptance.
 
 ## Điều kiện còn phụ thuộc môi trường
 

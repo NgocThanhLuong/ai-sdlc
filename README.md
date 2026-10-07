@@ -81,3 +81,5 @@ Phiên bản này là nền tảng pilot có persistence và runner thực thi, 
 Model/provider, CI scanners, GitHub permissions và deployment approvals thuộc cấu hình dự án. SSO, signed CI provenance, multi-replica database, workspace provisioning và kiểm định production được theo dõi trong implementation status. AI assessment cần review độc lập trước khi chấp nhận.
 
 Bản xem tương tác offline: [docs/hub-demo.html](docs/hub-demo.html) — tải file rồi mở trong trình duyệt. Demo chỉ đọc dữ liệu mô phỏng, không kết nối backend. Role runtime: [docs/role-runtime.md](docs/role-runtime.md). Coverage index: [.ai-sdlc/requirements-trace.json](.ai-sdlc/requirements-trace.json).
+
+CI evidence: [docs/ci-evidence.json](docs/ci-evidence.json). Quality 3.11/3.12, PostgreSQL, browser, sandbox và packaged Hub đã đạt; live pilot/target production/direct URL giữ trạng thái BlockedExternal trong delivery ledger.

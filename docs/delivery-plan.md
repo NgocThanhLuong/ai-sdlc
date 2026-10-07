@@ -1,6 +1,6 @@
 # Kế hoạch và trạng thái hoàn thiện AI SDLC
 
-Phiên bản 0.3 · Ledger chính thức: `.ai-sdlc/delivery.json`. Implementation, verification và live acceptance được theo dõi riêng. FixtureVerified xác nhận hành vi kiểm thử, không xác nhận tích hợp production. PendingCI được cập nhật sau khi GitHub-hosted jobs hoàn tất.
+Phiên bản 0.3 · Ledger chính thức: `.ai-sdlc/delivery.json`. Implementation, verification và live acceptance được theo dõi riêng. FixtureVerified xác nhận hành vi kiểm thử, không xác nhận tích hợp production. GitHub-hosted quality, PostgreSQL, browser, sandbox và packaged Hub đã đạt tại candidate `977d382083e81356ed2edf5c0b6e93009e998adc`; bằng chứng tại `docs/ci-evidence.json`.
 
 | ID | Công việc | Trạng thái | Implementation / verification |
 |---|---|---|---|
@@ -14,12 +14,12 @@ Phiên bản 0.3 · Ledger chính thức: `.ai-sdlc/delivery.json`. Implementati
 | D08 | Trusted CI evidence mapping | ImplementedFixtureVerified | `hub/integrations.py`, `config/integrations.example.json`, `tests/test_platform.py` |
 | D09 | Evidence signatures/audit integrity | ImplementedFixtureVerified | `hub/provenance.py`, `hub/store.py`, `tests/test_platform.py` |
 | D10 | Provider budget controls | ImplementedFixtureVerified | `hub/platform.py`, `hub/worker.py`, `hub/role_worker.py`, `tests/test_platform.py`, `tests/test_extended_execution.py` |
-| D11 | Workspace provisioning/worker pools | ImplementedPendingCI | `hub/pool.py`, `hub/sandbox.py`, `tests/test_extended_execution.py`, `tests/integration_sandbox.py` |
+| D11 | Workspace provisioning/worker pools | ImplementedCIVerified | `hub/pool.py`, `hub/sandbox.py`, `tests/test_extended_execution.py`, `tests/integration_sandbox.py`, `docs/ci-evidence.json` |
 | D12 | Production identity | ImplementedFixtureVerified | `hub/security.py`, `config/identity.example.json`, `tests/test_platform.py` |
 | D13 | Secret management/rate limits/TLS | ImplementedFixtureVerified | `hub/security.py`, `deploy/compose.production.yaml`, `deploy/nginx.conf.example`, `tests/test_platform.py` |
-| D14 | PostgreSQL/migrations/backups | ImplementedPendingCI | `hub/postgres.py`, `hub/migrate.py`, `hub/backup.py`, `tests/test_postgres.py`, `tests/test_migrations.py`, `tests/test_platform.py` |
-| D15 | Deployment package | PackagedPendingTargetAcceptance | `Dockerfile`, `deploy/kubernetes.yaml`, `deploy/worker-isolation.yaml`, `docs/production.md`, `.github/workflows/ci.yml` |
-| D16 | Visual/responsive/accessibility | ImplementedPendingCI | `hub/static/app.js`, `hub/static/style.css`, `docs/hub-demo.html`, `tests/browser_smoke.py` |
+| D14 | PostgreSQL/migrations/backups | ImplementedCIVerified | `hub/postgres.py`, `hub/migrate.py`, `hub/backup.py`, `tests/test_postgres.py`, `tests/test_migrations.py`, `tests/test_platform.py`, `docs/ci-evidence.json` |
+| D15 | Deployment package | PackagedCIVerifiedPendingTargetAcceptance | `Dockerfile`, `deploy/kubernetes.yaml`, `deploy/worker-isolation.yaml`, `docs/production.md`, `tests/integration_deployment.py`, `docs/ci-evidence.json` |
+| D16 | Visual/responsive/accessibility | ImplementedCIVerified | `hub/static/app.js`, `hub/static/style.css`, `docs/hub-demo.html`, `tests/browser_smoke.py`, `docs/ci-evidence.json` |
 | D17 | Live pilot acceptance | BlockedExternal | `docs/production.md` |
 | D18 | Production protection/verification | BlockedExternal | `docs/production.md`, `deploy/compose.production.yaml` |
 | D19 | Hub direct preview | BlockedExternal | `.devcontainer/devcontainer.json`, `deploy/compose.demo.yaml`, `docs/hub-demo.html`, `tests/browser_smoke.py` |

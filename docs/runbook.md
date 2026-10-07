@@ -94,3 +94,11 @@ Bind loopback mặc định. Đưa dịch vụ sau TLS reverse proxy khi phục 
 Sao lưu SQLite bằng SQLite backup API; không sao chép file database đang ghi mà bỏ qua WAL. Audit retention và redaction cần policy tổ chức. Evidence logs dùng directory riêng và quyền file hạn chế; review dữ liệu đầu ra trước khi đưa vào hệ thống chia sẻ.
 
 Production rollout cần SSO/OIDC, database migration strategy, PostgreSQL khi cần nhiều replica, vault/KMS, signed CI provenance, worker/container provisioning, rate limits, retention và load/security testing. Required checks và branch/deployment protection cần cấu hình tại GitHub theo khả năng tài khoản. Không đổi visibility để mở tính năng quản trị.
+
+## Gói vận hành 0.3 và kiểm chứng
+
+Chạy demo đóng gói bằng `docker compose -f deploy/compose.demo.yaml up --build`; mở port 8080 trên cùng máy. Production sử dụng [production.md](production.md), immutable images, PostgreSQL, identity/policy và mounted secrets. Worker roles/pool dùng [role-runtime.md](role-runtime.md).
+
+GitHub CI đã thực thi packaged Hub non-root/read-only, real PostgreSQL, fresh Docker sandbox và Chromium desktop/mobile. Xem [ci-evidence.json](ci-evidence.json); screenshots là synthetic demo, không chứa credentials hay nghiệp vụ thật. Do artifact storage quota hiện hết, kết quả/ảnh được lưu trong CI logs; upload artifact là optional.
+
+Bản tương tác [hub-demo.html](hub-demo.html) mở offline sau khi tải; không chạy mutation/backend. Direct deployed URL và production acceptance vẫn cần môi trường đích.

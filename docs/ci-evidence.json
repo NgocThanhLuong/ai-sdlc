@@ -1,0 +1,112 @@
+{
+  "candidate_commit": "977d382083e81356ed2edf5c0b6e93009e998adc",
+  "run_id": 37573904374,
+  "url": "https://github.com/NgocThanhLuong/ai-sdlc/actions/runs/37573904374",
+  "scope": "GitHub-hosted actual PostgreSQL, Chromium, Docker sandbox and packaged Hub fixtures; no live provider or production acceptance",
+  "jobs": [
+    {
+      "id": 112638404569,
+      "name": "quality (3.11)",
+      "conclusion": "success"
+    },
+    {
+      "id": 112638404658,
+      "name": "postgres",
+      "conclusion": "success"
+    },
+    {
+      "id": 112638404685,
+      "name": "quality (3.12)",
+      "conclusion": "success"
+    },
+    {
+      "id": 112638404716,
+      "name": "browser",
+      "conclusion": "success"
+    },
+    {
+      "id": 112638404735,
+      "name": "package",
+      "conclusion": "success"
+    },
+    {
+      "id": 112638404819,
+      "name": "sandbox",
+      "conclusion": "success"
+    }
+  ],
+  "limitations": [
+    "GitHub artifact storage quota exhausted; bounded synthetic screenshots and results preserved in CI logs instead.",
+    "Automated WCAG checks cover governance view and keyboard/modal navigation; manual accessibility acceptance remains required."
+  ],
+  "postgres_summary": "Ran 25 tests in 9.497s",
+  "sandbox": {
+    "commit": "8f53e27b8433d2689d55ac813557da009ce6d1e8",
+    "tests": {
+      "executed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "isolation": {
+      "secrets": false,
+      "docker_socket": false,
+      "network_route": false
+    },
+    "runner_image": "python@sha256:05cda9777409a9c3ffddd94a4c476b79f0769a0b4857f0c7ed9226b6800b0d6f"
+  },
+  "package": {
+    "packaged_hub": "Pass",
+    "role_runs": 3,
+    "uid": "10001",
+    "read_only": true,
+    "data_scope": "synthetic demo"
+  },
+  "browser": {
+    "scope": "synthetic read-only demo; automated browser/WCAG checks, not full manual accessibility acceptance",
+    "results": [
+      {
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "navigation": "Pass",
+        "task_context": "Pass",
+        "role_details": "Pass",
+        "search": "Pass",
+        "keyboard_escape": "Pass",
+        "wcag_automated_violations": 0,
+        "page_errors": []
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "navigation": "Pass",
+        "task_context": "Pass",
+        "role_details": "Pass",
+        "search": "Pass",
+        "keyboard_escape": "Pass",
+        "wcag_automated_violations": 0,
+        "page_errors": []
+      },
+      {
+        "scope": "offline synthetic snapshot",
+        "bootstrap": "Pass",
+        "approved_search": "Pass"
+      }
+    ]
+  },
+  "screenshots": [
+    {
+      "path": "docs/screenshots/hub-overview-1280.png",
+      "bytes": 125370,
+      "sha256": "9ee2e3face5719ba2e0a5d51427f16da42ea8f24a1f57e6b16017fa5343928d3"
+    },
+    {
+      "path": "docs/screenshots/hub-overview-390.png",
+      "bytes": 102202,
+      "sha256": "fd94ac2271b26705f13b8643f48c6832478462b2dce4b3c351fb46ee9e0c9565"
+    }
+  ]
+}

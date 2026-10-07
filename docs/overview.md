@@ -44,3 +44,9 @@ Incident liên kết release, commit/digest, accepted task revision và versione
 | Tracing/maintenance | [04-tracing-maintenance.png](diagrams/04-tracing-maintenance.png) | [04-tracing-maintenance.svg](diagrams/04-tracing-maintenance.svg) |
 
 Nguồn: [architecture](architecture.md), [process policy](process-policy.md), [API contract](api.md), [runbook](runbook.md), [implementation status](implementation-status.md) và `.ai-sdlc/processes.json`.
+
+## Hub đã chạy qua browser CI
+
+![Hub desktop](screenshots/hub-overview-1280.png)
+
+[Ảnh mobile 390px](screenshots/hub-overview-390.png) · [Bản tương tác offline](hub-demo.html) · [CI evidence](ci-evidence.json). Dữ liệu mô phỏng chỉ đọc; screenshots lấy từ actual Chromium session của CI.

@@ -1,7 +1,7 @@
 {
   "date": "2026-10-07T04:51:31.105296+00:00",
   "version": "0.3.0",
-  "scope": "Local actual HTTP/Git/subprocess/encrypted-backup fixtures; mocked remote model/identity/GitHub. PostgreSQL/browser/Docker awaiting GitHub CI. No live business acceptance or deployed public URL.",
+  "scope": "Local HTTP/Git/subprocess/backup fixtures at initial source checkpoint; remote model/identity/GitHub mocked. GitHub-hosted PostgreSQL/browser/Docker/package verification recorded separately. No live business or production acceptance.",
   "discovered_tests": 111,
   "executed_tests": 86,
   "skipped_tests": 25,
@@ -205,5 +205,10 @@
     "tests/test_hub.py": "508e04ecf4c6cd596f125ee9339a1bfbb323f322900140409682e99cc15436a4",
     "tests/test_sdlc.py": "faeed05f34ace83e5cf66b3530161ae1232acf986e1860626d6170c4a8a11157",
     "tests/test_worker_integration.py": "c854ce92203b13dbc5483467ee9a717c8838efad73e631fbf7739083b2ec4f1d"
-  }
+  },
+  "local_source_candidate_commit": "4d851660d01488853a2fd85e04a9e0170479a1d3",
+  "ci_verified_candidate_commit": "977d382083e81356ed2edf5c0b6e93009e998adc",
+  "ci_evidence_file": "docs/ci-evidence.json",
+  "all_ci_jobs_passed": true,
+  "hash_scope": "source_sha256 records the initial local checkpoint; subsequent CSS, CI helpers and evidence additions are covered by candidate-linked GitHub CI."
 }

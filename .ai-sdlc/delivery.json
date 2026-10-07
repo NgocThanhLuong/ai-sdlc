@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "2",
+  "revision": "3",
   "scope": "AI SDLC 0.3 completion plan",
   "tasks": [
     {
@@ -168,14 +168,15 @@
       "title": "Workspace provisioning/worker pools",
       "acceptance": "Detached isolated checkout, fair project selection, bounded parallel workers",
       "area": "execution",
-      "status": "ImplementedPendingCI",
+      "status": "ImplementedCIVerified",
       "implementation": [
         "hub/pool.py",
         "hub/sandbox.py"
       ],
       "verification": [
         "tests/test_extended_execution.py",
-        "tests/integration_sandbox.py"
+        "tests/integration_sandbox.py",
+        "docs/ci-evidence.json"
       ],
       "dependencies": [
         "Approved immutable runner image and provisioned project repositories"
@@ -221,7 +222,7 @@
       "title": "PostgreSQL/migrations/backups",
       "acceptance": "Portable transactional store, schema versions, restore/integrity checks and CI integration",
       "area": "database",
-      "status": "ImplementedPendingCI",
+      "status": "ImplementedCIVerified",
       "implementation": [
         "hub/postgres.py",
         "hub/migrate.py",
@@ -230,7 +231,8 @@
       "verification": [
         "tests/test_postgres.py",
         "tests/test_migrations.py",
-        "tests/test_platform.py"
+        "tests/test_platform.py",
+        "docs/ci-evidence.json"
       ],
       "dependencies": [
         "Target PostgreSQL capacity, recovery-time/retention/PITR acceptance"
@@ -241,7 +243,7 @@
       "title": "Deployment package",
       "acceptance": "Non-root/read-only containers, isolation policy, manifests and rollback runbook",
       "area": "deployment",
-      "status": "PackagedPendingTargetAcceptance",
+      "status": "PackagedCIVerifiedPendingTargetAcceptance",
       "implementation": [
         "Dockerfile",
         "deploy/kubernetes.yaml",
@@ -249,7 +251,8 @@
         "docs/production.md"
       ],
       "verification": [
-        ".github/workflows/ci.yml"
+        "tests/integration_deployment.py",
+        "docs/ci-evidence.json"
       ],
       "dependencies": [
         "Deployment target, immutable images, dependency lock/SBOM/security approval"
@@ -260,14 +263,15 @@
       "title": "Visual/responsive/accessibility",
       "acceptance": "UI role runs/RCA/search/evidence/budgets; keyboard/focus/empty/error states",
       "area": "hub",
-      "status": "ImplementedPendingCI",
+      "status": "ImplementedCIVerified",
       "implementation": [
         "hub/static/app.js",
         "hub/static/style.css",
         "docs/hub-demo.html"
       ],
       "verification": [
-        "tests/browser_smoke.py"
+        "tests/browser_smoke.py",
+        "docs/ci-evidence.json"
       ],
       "dependencies": [
         "Manual accessibility/visual acceptance"
