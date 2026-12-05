@@ -29,6 +29,7 @@ Danh sách theo hiểu biết tới khoảng giữa năm 2026; mảng này thay 
 | Thư viện skill | obra/superpowers | Chuỗi brainstorm → plan → TDD → review | Tham khảo cho bước 7–8 (test trước, implement) và skills trong engine |
 | Agent tự chạy | OpenHands, SWE-agent, Codex, Devin | Tự thực thi task trong sandbox | Phải chịu lớp chặn CI + CODEOWNERS (mục 6, 7); Codex là một trong năm tool |
 | Điều phối | LangGraph, CrewAI, AutoGen, MCP | Nhiều agent, state, kết nối tool | MCP là kênh chung tùy chọn (mục 8); framework điều phối liên quan tới Hub và run state (M7), ngoài phạm vi starter |
+| Cải tiến harness | Google Harness² (nghiên cứu, không phải sản phẩm chính thức) | Tự đề xuất và thử chỉnh sửa prompt, skill, sub-agent… mà không đổi model | Đề xuất cải tiến từ phản ánh của người dùng; ai-sdlc chấm bằng golden task ([ai-sdlc-feedback.md](ai-sdlc-feedback.md) mục 6) |
 
 **Khoảng trống chung:** phần lớn công cụ lo nửa đầu (spec, plan, sinh code). Rất ít công cụ lo nửa sau: bằng chứng kiểm chứng được, giới hạn phạm vi, review độc lập, truy vết tới release.
 
@@ -106,7 +107,7 @@ Có một **Constitution** áp cho mọi bước. Trong repo, Constitution tươ
 | M2 | Work order | Mỗi task có ID, AC, profiles, impacts, đường dẫn được phép sửa, ngân sách retry. Lệnh `diff-scope` so `git diff` với phạm vi | P2 |
 | M3 | Test trước, người duyệt test | Test sinh từ AC, review test trước khi code; log red→green là evidence | Bước 7 |
 | M4 | Evidence do runner ghi | `run-evidence` chạy lệnh trong `project.json`, ghi commit, exit code, số test, hash output. Báo cáo chỉ tham chiếu evidence ID | P3 |
-| M5 | Tác giả không tự review | Reviewer cùng model nhưng chạy trong context riêng, chỉ nhận diff, AI contract và evidence; chấm G01–G12 | P4 |
+| M5 | Tác giả không tự review | Reviewer cùng model nhưng chạy trong context riêng, chỉ nhận diff, AI contract và evidence; chấm G01–G12. Thiết kế sub-agent: [ai-sdlc-subagents.md](ai-sdlc-subagents.md) | P4 |
 | M6 | Chặn bằng hook thay vì lời dặn | Chặn sửa `generated/`, migration cũ, `.env`; cảnh báo khi sửa test đã khóa (CI mới chặn, PORT-02). Không cho kết thúc `ReadyForHumanReview` khi `check` chưa pass | P5 |
 | M7 | Workflow run có trạng thái | Run ID, bước hiện tại, revision input, output, checkpoint; chạy tiếp được khi bị ngắt | Truy vết |
 | M8 | Đo chính workflow | Bộ golden tasks đo rework, lỗi lọt, thời gian review; quyền tự chủ tăng theo mức L0→L4 dựa trên số liệu | GOV-08 |
@@ -206,6 +207,18 @@ Kiro có quy trình spec riêng (`requirements.md`, `design.md`, `tasks.md`), tr
 | B. Spec của Kiro là gốc | `ai-sdlc` đọc `.kiro/specs/` và bổ sung bản duyệt, khóa test, evidence, converge, G01–G12 | Mượt trong Kiro, nhưng lõi bị phụ thuộc định dạng của một tool |
 
 ## 10. Trải nghiệm sử dụng
+
+Chi tiết ở các tài liệu con:
+
+| Tài liệu | Nội dung |
+|---|---|
+| [ai-sdlc-install.md](ai-sdlc-install.md) | Cài đặt vào một project |
+| [ai-sdlc-subagents.md](ai-sdlc-subagents.md) | Sub-agent, mức chuẩn và nâng cao |
+| [ai-sdlc-secrets.md](ai-sdlc-secrets.md) | Credential trong hội thoại: lưu mã hóa, nhắc lại bằng tên |
+| [ai-sdlc-feedback.md](ai-sdlc-feedback.md) | Ghi nhận phản ánh của người dùng để cải tiến |
+| [ai-sdlc-skill-rules.md](ai-sdlc-skill-rules.md) | Luật dùng skill cho tài liệu, thiết kế FE/BE/UI-UX, kiểm tra coverage và secret trong code |
+| [ai-sdlc-optimize.md](ai-sdlc-optimize.md) | Tối ưu context, token, output và quan sát prompt (telemetry) |
+| [ai-sdlc-codebase-cowork.md](ai-sdlc-codebase-cowork.md) | Codebase lớn (repo map, code graph), memory, làm việc chung giữa người, agent và tool |
 
 **Cài một lần:** cài CLI từ PyPI hoặc trực tiếp từ git (`pipx install ...` hoặc `uvx ...`). Với Claude Code có thể cài thêm plugin.
 
