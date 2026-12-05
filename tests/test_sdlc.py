@@ -58,7 +58,7 @@ class StarterTests(unittest.TestCase):
         sdlc.generate(self.root)
         for profile in self.sources['catalog']['profiles']:
             pid = profile['id']
-            human = (self.root / 'generated/pr' / (pid + '.md')).read_text()
+            human = (self.root / 'generated/pr' / (pid + '.md')).read_text(encoding='utf-8')
             ai = sdlc.read_json(self.root / 'generated/ai' / (pid + '-AI.json'))
             self.assertTrue(all('| ' + c['id'] + ' |' in human for c in ai['criteria']))
             self.assertIn(ai['source_hash'], human)
@@ -73,7 +73,7 @@ class StarterTests(unittest.TestCase):
     def test_manual_projection_edit_rejected(self):
         sdlc.generate(self.root)
         p = self.root / 'generated/pr/go.md'
-        p.write_text(p.read_text() + 'manual edit')
+        p.write_text(p.read_text(encoding='utf-8') + 'manual edit', encoding='utf-8')
         self.assertTrue(sdlc.check_projections(self.root))
 
     def test_obsolete_generated_profile_rejected(self):
