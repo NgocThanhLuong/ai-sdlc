@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "1",
+  "revision": "2",
   "status": "proposed",
   "ignore_patterns": [
     "node_modules/**",
@@ -10,6 +10,12 @@
     ".gradle/**",
     ".venv/**",
     ".ai-sdlc/runs/**",
+    ".ai-sdlc/learning/**",
+    "**/.env",
+    "**/.env.local",
+    "**/.env.production"
+  ],
+  "retired_ignore_patterns": [
     ".env",
     ".env.local",
     ".env.production"
@@ -20,7 +26,7 @@
       "kind": "builtin",
       "title": "Loại file sinh ra và file bí mật khỏi context",
       "saves": "Agent không đọc nhầm node_modules, build, dist, log, .env",
-      "tradeoff": "Cần xem file trong các thư mục này thì phải gỡ luật hoặc dùng lệnh shell",
+      "tradeoff": "Chặn công cụ đọc file, không chặn hết cách đọc qua lệnh shell; cần xem file trong các thư mục này thì phải gỡ luật",
       "recommended": true,
       "detect": [],
       "install": null,
@@ -32,12 +38,12 @@
       "kind": "builtin",
       "title": "Rút gọn output lệnh build/test",
       "saves": "Lệnh thành công chỉ trả vài dòng cuối; log đầy đủ nằm trên đĩa kèm sha256",
-      "tradeoff": "Cảnh báo ở giữa log của lệnh thành công không hiện ra; phải mở file log",
+      "tradeoff": "Chỉ dùng được khi đã khai lệnh trong project.json; cảnh báo ở giữa log của lệnh thành công không hiện ra",
       "recommended": true,
       "detect": [],
       "install": null,
       "license": null,
-      "instruction": "Chạy build/test bằng `python3 scripts/sdlc.py run -- <lệnh>`; chỉ mở file log đầy đủ khi phần tóm tắt chưa đủ."
+      "instruction": "Chạy build/test bằng `python3 scripts/sdlc.py run <tên>` với lệnh đã khai trong `.ai-sdlc/project.json` (`unit`, `build`, `unit.backend`…); chỉ mở file log đầy đủ khi phần tóm tắt chưa đủ."
     },
     {
       "id": "scoped-review",

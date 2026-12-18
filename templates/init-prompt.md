@@ -19,8 +19,9 @@ Init AI SDLC cho project này. Bạn chuẩn bị cấu hình nháp; người ph
 Có `.ai-sdlc/install.json` thì chạy `python3 scripts/sdlc.py status` rồi sang bước 2. Chưa có thì:
 
 1. Hỏi tôi stack của project (project đã có code thì nêu stack lệnh phát hiện được để tôi xác nhận).
-2. Chạy `python3 <AI_SDLC>/scripts/sdlc.py init . --profiles <stack> --dry-run`, cho tôi xem thay đổi, rồi chạy lại không có `--dry-run`.
-3. Lệnh báo xung đột thì dừng và hỏi tôi từng file. Không tự chọn `keep` hay `replace`, không chép file bằng tay.
+2. Hỏi tôi dùng công cụ AI nào (Claude, Codex, Copilot), mức harness (`core` hay `all`) và có bật tự học không.
+3. Chạy `python3 <AI_SDLC>/scripts/sdlc.py init . --profiles <stack> --providers <công cụ> --harness <mức> --learning <on|off> --dry-run`, cho tôi xem thay đổi, rồi chạy lại không có `--dry-run`.
+4. Lệnh báo xung đột thì dừng và hỏi tôi từng file. Không tự chọn `keep` hay `replace`, không chép file bằng tay.
 
 ## Bước 2: chọn công cụ tiết kiệm token
 

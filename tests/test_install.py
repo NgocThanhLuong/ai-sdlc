@@ -90,15 +90,15 @@ class InstallTests(unittest.TestCase):
     # --- init ---
 
     def test_init_installs_everything_and_is_valid(self):
-        self.init('--profiles', 'java-spring,go', '--token-options', 'recommended')
+        self.init('--profiles', 'java-spring,go', '--token-options', 'recommended', '--providers', 'all', '--harness', 'all')
         files, blocks, initial, _ = install.package(ROOT)
         for name, data in files.items():
             self.assertEqual((self.project / name).read_bytes(), data, name)
         for name in list(blocks) + list(initial) + ['generated/review/index.md', 'generated/manifest.json']:
             self.assertTrue((self.project / name).is_file(), name)
         skills = {p.parent.name for p in (ROOT / '.ai-sdlc/skills').glob('*/SKILL.md')}
-        for base in ('.ai-sdlc/skills', '.claude/skills'):
-            self.assertEqual({p.parent.name for p in (self.project / base).glob('*/SKILL.md')}, skills)
+        for base in ('.ai-sdlc/skills', '.claude/skills', '.agents/skills'):
+            self.assertEqual({p.parent.name for p in (self.project / base).glob('*-ai/SKILL.md')}, skills)
         project = json.loads(self.text('.ai-sdlc/project.json'))
         self.assertEqual((project['status'], project['revision'], project['profiles']),
                          ('unconfigured', '1', ['java-spring', 'go']))
@@ -196,7 +196,8 @@ class InstallTests(unittest.TestCase):
         self.put('AGENTS.md', 'mine\n')
         before = self.snapshot()
         change, _ = install.build(core, self.project, ROOT, None, {'ci': True, 'on_conflict': 'stop',
-                                                                   'profiles': None, 'tokens': None})
+                                                                   'profiles': None, 'tokens': None, 'learning': None,
+            'providers': ['claude'], 'harness': 'none'})
         real, calls = install.store, []
 
         def failing(path, data):
@@ -341,6 +342,246 @@ class InstallTests(unittest.TestCase):
         self.assertEqual((record['engine_version'], record['source_url'], record['source_dirty']),
                          ('0.9.0', 'https://example.test/ai-sdlc.git', False))
         self.assertEqual(record['source_commit'], git(source, 'rev-parse', 'v0.9.0').strip())
+
+    # --- uninstall ---
+
+    def remove(self, *args, code=0, source=None):
+        result, out = self.cli('uninstall', *([self.project] if source else []), *args, source=source or self.project)
+        self.assertEqual(result, code, out)
+        return out
+
+    def test_init_then_uninstall_restores_the_project(self):
+        self.put('AGENTS.md', '# Mine\n\nRule A\n')
+        self.put('CLAUDE.md', 'Hello\n')
+        self.put('.gitattributes', '*.bin binary\n')
+        self.put('.claude/settings.json', json.dumps({'permissions': {'deny': ['Read(./x)']}, 'model': 'm'}, indent=2) + '\n')
+        self.put('.claude/skills/mine/SKILL.md', 'mine')
+        self.put('.cursorignore', 'secret/\n')
+        self.put('scripts/own.sh', 'x')
+        before = self.snapshot()
+        self.init('--token-options', 'recommended')
+        self.put('generated/.DS_Store', 'x')
+        installed = self.snapshot()
+        for args, code in ((['--dry-run'], 0), ([], 1)):
+            self.remove(*args, code=code)
+            self.assertEqual(self.snapshot(), installed)
+        out = self.remove('--yes')
+        after = self.snapshot()
+        own = {'.ai-sdlc/project.json', '.ai-sdlc/context.json', '.ai-sdlc/debt.json'}
+        self.assertEqual(set(after) - set(before), own)
+        self.assertEqual({k: v for k, v in after.items() if k in before}, before)
+        self.assertFalse((self.project / 'generated').exists())
+        self.assertIn('Giữ lại dữ liệu', out)
+        self.assertEqual(self.cli('status', self.project)[0], 2)
+
+    def test_uninstall_fresh_project_and_reinstall(self):
+        self.init('--profiles', 'go', '--token-options', 'recommended')
+        self.put('.ai-sdlc/survey/stack.md', 'mine')
+        self.remove('--yes')
+        self.assertEqual(set(self.snapshot()), {'.ai-sdlc/' + n for n in (
+            'project.json', 'context.json', 'debt.json', 'survey/stack.md')})
+        self.init()
+        project = json.loads(self.text('.ai-sdlc/project.json'))
+        self.assertEqual(project['profiles'], ['go'])
+        self.assertIn('compact-output', project['optimize']['token_options'])
+        self.assertEqual(self.cli('status', source=self.project)[0], 0)
+
+    def test_uninstall_respects_local_edits(self):
+        self.installed()
+        name = '.ai-sdlc/skills/pr-handoff-ai/SKILL.md'
+        self.put(name, 'Của tôi\n')
+        self.put('AGENTS.md', self.text('AGENTS.md').replace('## AI SDLC', '## Luật riêng'))
+        before = self.snapshot()
+        out = self.remove('--yes', code=1)
+        self.assertTrue(name in out and 'AGENTS.md' in out)
+        self.assertEqual(self.snapshot(), before)
+        self.remove('--yes', '--on-conflict', 'keep')
+        self.assertEqual(self.text(name), 'Của tôi\n')
+        self.assertIn('## Luật riêng', self.text('AGENTS.md'))
+        self.assertNotIn('ai-sdlc-options', self.text('AGENTS.md'))
+        self.assertFalse((self.project / '.ai-sdlc/install.json').exists())
+
+    def test_uninstall_replace_backs_up_edits(self):
+        self.installed()
+        self.put('scripts/sdlc_install.py', self.text('scripts/sdlc_install.py') + '# mine\n')
+        self.put('AGENTS.md', self.text('AGENTS.md').replace('## Tiết kiệm token', '## Riêng'))
+        self.remove('--yes', '--on-conflict', 'replace', source=ROOT)
+        self.assertEqual(self.text('AGENTS.md'), 'Của tôi trước\n\nCủa tôi sau\n')
+        saved = {p.name: p.read_text(encoding='utf-8') for p in (self.project / '.ai-sdlc/backup').rglob('*') if p.is_file()}
+        self.assertTrue(saved['sdlc_install.py'].endswith('# mine\n'))
+        self.assertIn('## Riêng', saved['AGENTS.md'])
+
+    def test_purge_needs_the_project_name(self):
+        self.installed()
+        self.put('src/a.go', 'package a')
+        before = self.snapshot()
+        for args in (['--purge'], ['--purge', '--yes'], ['--purge', '--confirm', 'other']):
+            self.assertIn('chưa commit', self.remove(*args, code=1))
+            self.assertEqual(self.snapshot(), before)
+        self.remove('--purge', '--confirm', 'my project')
+        self.assertEqual(set(self.snapshot()), {'AGENTS.md', 'src/a.go'})
+
+    def test_uninstall_keeps_foreign_generated_files_and_refuses_unsafe_targets(self):
+        self.installed()
+        self.put('generated/mine.txt', 'mine')
+        record = self.text('.ai-sdlc/install.json')
+        bad = json.loads(record); bad['managed_files']['src/../../x'] = 'a'
+        self.put('.ai-sdlc/install.json', json.dumps(bad))
+        before = self.snapshot()
+        self.remove('--yes', code=2)
+        self.assertEqual(self.snapshot(), before)
+        self.put('.ai-sdlc/install.json', record)
+        self.assertIn('generated/mine.txt', self.remove('--yes'))
+        self.assertEqual(self.text('generated/mine.txt'), 'mine')
+        self.assertFalse((self.project / 'generated/review').exists())
+        self.assertEqual(self.cli('uninstall', ROOT)[0], 2)
+        self.assertEqual(self.cli('uninstall')[0], 2)
+
+    def test_failed_uninstall_is_rolled_back(self):
+        self.installed()
+        before = self.snapshot()
+        record = install.read_record(self.project)
+        change = install.plan_uninstall(core, self.project, record, 'stop', {}, False)
+        self.assertEqual(change.delete[-1], install.RECORD)
+        with mock.patch.object(install, 'prune', side_effect=[None] * 30 + [OSError('busy')]), self.assertRaises(OSError):
+            install.apply(self.project, change)
+        self.assertEqual(self.snapshot(), before)
+
+    # --- presets ---
+
+    def test_presets_install_in_one_command(self):
+        options = core.load_token_options(ROOT)['options']
+        expected = {'default': [o['id'] for o in options if o['recommended']], 'all': [o['id'] for o in options]}
+        self.put('go.mod', 'module x')
+        for number, (name, ids) in enumerate(expected.items()):
+            if number:
+                self.remove('--purge', '--confirm', 'my project')
+            out = self.init('--preset', name)
+            project = json.loads(self.text('.ai-sdlc/project.json'))
+            self.assertEqual((project['profiles'], project['optimize']['token_options']), (['go'], ids))
+            self.assertEqual(project['status'], 'unconfigured')
+            self.assertEqual('Cần bạn tự cài' in out, name == 'all')
+            self.assertEqual(self.cli('status', source=self.project)[0], 0)
+        out = self.cli('presets')[1]
+        for text in ('Gói default', 'Gói all', 'explore-subagent', 'serena', '7 stack'):
+            self.assertIn(text, out)
+
+    def test_preset_still_stops_on_conflict(self):
+        self.put('scripts/sdlc.py', 'mine')
+        before = self.snapshot()
+        self.init('--preset', 'full', code=1)
+        self.assertEqual(self.snapshot(), before)
+
+    # --- security: every case below was a working attack before it was fixed ---
+
+    def outside(self):
+        return self.put('outside.txt', 'original', self.tmp)
+
+    @unittest.skipIf(os.name == 'nt', 'symlinks')
+    def test_planted_links_cannot_redirect_writes(self):
+        victim = self.outside()
+        self.put('AGENTS.md', 'payload\n')
+        (self.project / 'AGENTS.md.ai-sdlc-tmp').symlink_to(victim)
+        self.init('--token-options', 'none')
+        for name, command in (('generated/pr/go.md', ['generate']),
+                              ('AGENTS.md', ['token-options', '--select', 'recommended']),
+                              ('.claude/settings.json', ['token-options', '--select', 'recommended'])):
+            path = self.project / name
+            saved = path.read_bytes() if path.exists() else None
+            if saved is not None:
+                path.unlink()
+            path.symlink_to(victim)
+            self.assertEqual(self.cli(*command, source=self.project)[0], 2, name)
+            path.unlink()
+            if saved is not None:
+                path.write_bytes(saved)
+        runs = self.project / '.ai-sdlc/runs'
+        folder = self.tmp / 'folder'; folder.mkdir()
+        runs.symlink_to(folder, target_is_directory=True)
+        with self.assertRaises(ValueError): core.run_compact(self.project, [sys.executable, '-c', ''])
+        self.assertEqual(list(folder.iterdir()), [])
+        self.assertEqual(victim.read_text(), 'original')
+
+    def test_project_json_cannot_remove_the_users_own_deny_rules(self):
+        self.init('--token-options', 'ignore-context')
+        rules = ['Bash(git push:*)', 'Read(./private/**)']
+        settings = json.loads(self.text('.claude/settings.json')); settings['permissions']['deny'] += rules
+        self.put('.claude/settings.json', json.dumps(settings))
+        project = json.loads(self.text('.ai-sdlc/project.json')); project['optimize']['managed_deny'] += rules
+        self.put('.ai-sdlc/project.json', json.dumps(project))
+        self.assertEqual(self.cli('token-options', '--select', 'none', source=self.project)[0], 0)
+        self.assertEqual(json.loads(self.text('.claude/settings.json'))['permissions']['deny'], rules)
+        project = json.loads(self.text('.ai-sdlc/project.json')); project['optimize']['managed_deny'] = rules
+        self.put('.ai-sdlc/project.json', json.dumps(project)); self.cli('generate', source=self.project)
+        self.remove('--yes')
+        self.assertEqual(json.loads(self.text('.claude/settings.json'))['permissions']['deny'], rules)
+
+    def test_run_only_accepts_declared_commands_without_a_terminal(self):
+        self.init()
+        marker = self.project / 'marker'
+        touch = [sys.executable, '-c', 'open(%r, "w")' % str(marker)]
+        for args in (['run', '--'] + touch, ['run', 'unit'], ['run']):
+            self.assertEqual(self.cli(*args, source=self.project)[0], 2)
+        self.assertFalse(marker.exists())
+        project = json.loads(self.text('.ai-sdlc/project.json'))
+        project['commands'].update(unit={'a': 'echo one && echo two', 'b': 'exit 4'}, build='echo built')
+        self.put('.ai-sdlc/project.json', json.dumps(project))
+        code, out = self.cli('run', 'unit.a', source=self.project)
+        self.assertEqual((code, 'two' in out), (0, True))
+        self.assertEqual(self.cli('run', 'unit', source=self.project)[0], 4)
+        self.assertEqual(self.cli('run', '--', 'echo', 'built', source=self.project)[0], 0)
+        self.assertEqual(self.cli('run', '--', 'echo', 'built', 'x', source=self.project)[0], 2)
+
+    @unittest.skipIf(os.name == 'nt', 'file modes')
+    def test_logs_are_private(self):
+        self.init()
+        with contextlib.redirect_stdout(io.StringIO()):
+            core.run_compact(self.project, [sys.executable, '-c', 'print(1)'])
+        for path in (self.project / '.ai-sdlc/runs').glob('*.log'):
+            self.assertEqual(path.stat().st_mode & 0o077, 0)
+
+    def test_project_scripts_cannot_shadow_the_standard_library(self):
+        self.init()
+        for name in ('json', 'tempfile', 'shlex'):
+            self.put('scripts/%s.py' % name, 'raise SystemExit("shadowed")')
+        self.assertEqual(self.cli('status', source=self.project)[0], 0)
+
+    def test_record_cannot_delete_project_files(self):
+        self.init()
+        self.put('src/app.py', 'x')
+        self.put('.ai-sdlc/survey/stack.md', 'x')
+        record = json.loads(self.text('.ai-sdlc/install.json'))
+        for name in ('src/app.py', '.ai-sdlc/survey/stack.md', '.ai-sdlc/debt.json', 'README.md'):
+            record['managed_files'][name] = install.digest(b'x')
+        self.put('.ai-sdlc/install.json', json.dumps(record))
+        self.assertIn('ngoài phạm vi', self.upgrade(ROOT))
+        self.put('.ai-sdlc/install.json', json.dumps(record))
+        self.remove('--yes')
+        for name in ('src/app.py', '.ai-sdlc/survey/stack.md', '.ai-sdlc/debt.json'):
+            self.assertTrue((self.project / name).exists(), name)
+        for name in ('.git/config', '.GIT/hooks/x', 'a/.git/config', '/etc/x', 'a/../../x', 'C:x', ''):
+            with self.assertRaises(install.InstallError): install.safe_path(name)
+
+    @unittest.skipIf(os.name == 'nt', 'file names and shell')
+    def test_hostile_names_and_git_config_are_inert(self):
+        marker = self.tmp / 'ran'
+        hook = self.put('hook.sh', '#!/bin/sh\ntouch "%s"\n' % marker, self.tmp); hook.chmod(0o755)
+        git(self.project, 'config', 'core.fsmonitor', str(hook))
+        self.init()
+        marker.unlink() if marker.exists() else None
+        self.put('a\x1b[2J\u202eb.sh', 'x')
+        code, out = self.cli('review-plan', '--summary', source=self.project)
+        self.assertEqual(code, 0)
+        self.assertFalse(marker.exists())
+        self.assertFalse('\x1b' in out or '\u202e' in out)
+        self.assertEqual(core.plain('\x1b[31mred\x1b[0m\a'), 'red?')
+
+    def test_remote_source_needs_a_person(self):
+        self.installed()
+        before = self.snapshot()
+        self.assertIn('người dùng phải tự chạy', self.cli('upgrade', '--source', 'https://example.invalid/x.git',
+                                                          source=self.project)[1])
+        self.assertEqual(self.snapshot(), before)
 
     def test_public_url(self):
         self.assertIsNone(install.public_url('/Users/me/ai-sdlc'))

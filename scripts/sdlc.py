@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """Offline definitions, projections and evidence-format validation. No AI execution."""
+import os
+import sys
+if __name__ == '__main__' and sys.path and os.path.realpath(sys.path[0] or '.') == os.path.dirname(os.path.realpath(__file__)):
+    del sys.path[0]  # a project file such as scripts/json.py must not replace the standard library
 import argparse
 import datetime
 import hashlib
+import importlib.util
 import json
-import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
-import sys
 import time
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_NAMES = ('catalog', 'workflows', 'project', 'context', 'review-checks')
 SEVERITIES = ('critical', 'high', 'medium', 'low')
 # Documentation and generated views describe code; they must not trigger code categories.
-PLAN_IGNORED = re.compile(r'(?i)(^generated/|^\.ai-sdlc/|^\.claude/skills/|^scripts/sdlc(_install)?\.py$|\.(md|mdx|rst|adoc|svg|png|jpe?g|gif|webp|pdf|csv)$)')
+PLAN_IGNORED = re.compile(r'(?i)(^generated/|^\.ai-sdlc/|^\.claude/(skills|agents)/|^\.agents/skills/|^\.codex/|^\.github/(agents|skills|references)/|^vendor/harness/|^scripts/sdlc(_install|_learn)?\.py$|\.(md|mdx|rst|adoc|svg|png|jpe?g|gif|webp|pdf|csv)$)')
 PLAN_PATH_ONLY = re.compile(r'(?i)((^|/)\.env(\.(?!example$)[^/]*)?$|\.lock$|package-lock\.json$|go\.sum$)')
 PLAN_MAX_BYTES = 1000000
 
@@ -229,8 +233,14 @@ def selected_criteria(sources, profile_ids):
     return result
 
 
+def plain(text):
+    """Drop terminal escapes and control/bidi characters from text we did not write."""
+    text = re.sub(r'\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|.)', '', str(text))
+    return re.sub('[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]', '?', text)
+
+
 def table_cell(text):
-    return str(text).replace('|', '\\|').replace('\n', '<br>')
+    return plain(text).replace('|', '\\|').replace('\n', '<br>')
 
 
 def check_rows(checks):
@@ -353,9 +363,7 @@ def projection_files(sources):
 def generate(root):
     files = projection_files(load_sources(root))
     for rel, body in files.items():
-        target = Path(root) / 'generated' / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(body, encoding='utf-8')
+        write_text(root, 'generated/' + rel, body)
     return len(files)
 
 
@@ -377,7 +385,7 @@ def check_projections(root):
 
 
 def git(repo, *args):
-    result = subprocess.run(['git', '-C', str(repo), '-c', 'core.quotepath=false'] + list(args),
+    result = subprocess.run(['git', '-C', str(repo), '-c', 'core.quotepath=false', '-c', 'core.fsmonitor=false'] + list(args),
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.returncode:
         raise ValueError('git %s failed: %s' % (args[0], result.stderr.decode('utf-8', 'replace').strip()))
@@ -738,6 +746,8 @@ def parse_selection(data, text):
         return [o['id'] for o in data['options'] if o['recommended']]
     if text in ('0', 'none'):
         return []
+    if text == 'all':
+        return ids
     chosen = set()
     for part in re.split(r'[,\s]+', text):
         if part.isdigit() and 1 <= int(part) <= len(ids):
@@ -749,16 +759,18 @@ def parse_selection(data, text):
     return [i for i in ids if i in chosen]
 
 
-def write_text(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + '.ai-sdlc-tmp')
-    temp.write_text(text, encoding='utf-8')
-    if path.exists():
-        shutil.copymode(str(path), str(temp))
-    os.replace(str(temp), str(path))
+def write_text(root, name, text):
+    install = installer()
+    install.store(install.target_path(root, name), text.encode('utf-8'))
 
 
-def replace_block(path, begin, end, body):
+def known_deny_rules(data):
+    """Only these rules may be removed again; project.json cannot widen the list."""
+    return {'Read(./%s)' % p for p in data.get('ignore_patterns', []) + data.get('retired_ignore_patterns', [])}
+
+
+def replace_block(root, name, begin, end, body):
+    path = installer().target_path(root, name)
     text = path.read_text(encoding='utf-8') if path.is_file() else ''
     if text.count(begin) != text.count(end) or text.count(begin) > 1:
         raise ValueError('Damaged managed block in ' + path.name)
@@ -772,46 +784,50 @@ def replace_block(path, begin, end, body):
         text = text.rstrip('\n') + ('\n\n' if text.strip() else '') + block + '\n'
     else:
         return False
-    write_text(path, text)
+    write_text(root, name, text)
     return True
+
+
+def token_block(data, selected):
+    chosen = [o['instruction'] for o in data['options'] if o['id'] in selected]
+    return '\n'.join(['## Tiết kiệm token', ''] + ['- ' + text for text in chosen]) if chosen else ''
 
 
 def apply_token_options(root, selected):
     """Record the user's choice and apply built-in options. Never installs external tools."""
     root = Path(root)
     data = load_token_options(root)
-    project_path = root / '.ai-sdlc/project.json'
+    project_path = installer().target_path(root, '.ai-sdlc/project.json')
     project = read_json(project_path)
     previous = project.get('optimize', {}).get('token_options', [])
     # Parse every file first so a malformed one stops the command before anything is written.
-    settings_path = root / '.claude/settings.json'
+    settings_path = installer().target_path(root, '.claude/settings.json')
     settings = read_json(settings_path) if settings_path.is_file() else {}
     if not isinstance(settings, dict) or not isinstance(settings.get('permissions', {}), dict) or not isinstance(
             settings.get('permissions', {}).get('deny', []), list):
         raise ValueError('.claude/settings.json has an unexpected shape')
     changed = ['.ai-sdlc/project.json']
     by_id = {o['id']: o for o in data['options']}
-    body = '\n'.join(['## Tiết kiệm token', ''] + ['- ' + by_id[i]['instruction'] for i in selected]) if selected else ''
-    if replace_block(root / 'AGENTS.md', OPTIONS_BEGIN, OPTIONS_END, body):
+    if replace_block(root, 'AGENTS.md', OPTIONS_BEGIN, OPTIONS_END, token_block(data, selected)):
         changed.append('AGENTS.md')
     rules = ['Read(./%s)' % p for p in data['ignore_patterns']]
     deny = settings.get('permissions', {}).get('deny', [])
-    added = project.get('optimize', {}).get('managed_deny', [])
+    added = known_deny_rules(data) & set(project.get('optimize', {}).get('managed_deny', []))
     wanted = 'ignore-context' in selected
     kept = [rule for rule in deny if rule not in added]
     managed = [rule for rule in rules if rule not in kept] if wanted else []
     if kept + managed != deny:
         settings.setdefault('permissions', {})['deny'] = kept + managed
-        write_text(settings_path, json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
+        write_text(root, '.claude/settings.json', json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
         changed.append('.claude/settings.json')
     if (root / '.cursor').is_dir() or (root / '.cursorignore').is_file():
-        if replace_block(root / '.cursorignore', '# ai-sdlc-options:begin', '# ai-sdlc-options:end',
+        if replace_block(root, '.cursorignore', '# ai-sdlc-options:begin', '# ai-sdlc-options:end',
                          '\n'.join(data['ignore_patterns']) if wanted else ''):
             changed.append('.cursorignore')
     project['optimize'] = {'token_options': selected, 'managed_deny': managed}
     if previous != selected and str(project.get('revision', '')).isdigit():
         project['revision'] = str(int(project['revision']) + 1)
-    write_text(project_path, json.dumps(project, ensure_ascii=False, indent=2) + '\n')
+    write_text(root, '.ai-sdlc/project.json', json.dumps(project, ensure_ascii=False, indent=2) + '\n')
     generate(root)
     missing = [by_id[i] for i in selected if option_state(by_id[i]) == 'chưa cài']
     return changed + ['generated/'], missing
@@ -841,25 +857,64 @@ def choose_token_options(root, select=None, stream=None):
 RUN_ERROR = re.compile(r'(?i)\b(error|exception|fail(ed|ure|ures)?|fatal|panic|traceback|assert\w*)\b')
 
 
-def run_compact(root, command, tail=15):
-    """Run a command without a shell, keep the full log on disk and print a short summary."""
-    if not command:
-        raise ValueError('Missing command after --')
-    logs = Path(root) / '.ai-sdlc/runs'
-    logs.mkdir(parents=True, exist_ok=True)
-    if not (logs / '.gitignore').exists():
-        (logs / '.gitignore').write_text('*\n', encoding='utf-8')
+def project_commands(root):
+    """Flatten project.json commands to {'unit': '...', 'unit.backend': '...'}."""
+    found = {}
+    for name, value in (read_json(Path(root) / '.ai-sdlc/project.json').get('commands') or {}).items():
+        for part, text in value.items() if isinstance(value, dict) else [(None, value)]:
+            if isinstance(text, str) and text.strip():
+                found[name + ('.' + part if part else '')] = text
+    return found
+
+
+def resolve_command(root, argv, explicit, interactive):
+    """Return (commands to run, label). Without a terminal only commands declared by the project run,
+    so allowing this script in an agent's permissions does not allow every other command."""
+    known = project_commands(root)
+    if not explicit and len(argv) == 1:
+        names = [n for n in known if n == argv[0] or n.startswith(argv[0] + '.')]
+        if names:
+            return [known[n] for n in names], argv[0]
+    if not argv:
+        raise ValueError('Thiếu lệnh. Đã khai trong project.json: ' + (', '.join(known) or 'chưa có'))
+    if interactive or argv in [shlex.split(text) for text in known.values()]:
+        return [argv], Path(argv[0]).name
+    raise ValueError('Lệnh chưa khai trong project.json commands. Đã khai: %s. '
+                     'Lệnh khác thì chạy trực tiếp, không qua `run`' % (', '.join(known) or 'chưa có'))
+
+
+def run_declared(root, argv, explicit, tail=15):
+    commands, label = resolve_command(root, argv, explicit, sys.stdin.isatty())
+    for command in commands:
+        if len(commands) > 1:
+            print('$ ' + plain(command))
+        code = run_compact(root, command, tail, label)
+        if code:
+            return code
+    return 0
+
+
+def run_compact(root, command, tail=15, label=None):
+    """Keep the full log on disk and print a short summary. A string comes from project.json and uses the shell."""
+    install = installer()
+    logs = install.target_path(root, '.ai-sdlc/runs')
+    logs.mkdir(parents=True, exist_ok=True, mode=0o700)
+    install.store(install.target_path(root, '.ai-sdlc/runs/.gitignore'), b'*\n')
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
-    log = logs / (stamp + '-' + re.sub(r'[^A-Za-z0-9_.-]', '_', Path(command[0]).name) + '.log')
+    log = logs / (stamp + '-' + re.sub(r'[^A-Za-z0-9_.-]', '_', label or Path(command[0]).name) + '.log')
     started = time.monotonic()
-    with log.open('wb') as output:
+    # Logs can hold secrets printed by the command: owner only, and never through an existing link.
+    with os.fdopen(os.open(str(log), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as output:
         try:
-            code = subprocess.call(command, stdout=output, stderr=subprocess.STDOUT)
+            code = subprocess.call(command, shell=isinstance(command, str), cwd=str(root), stdout=output,
+                                   stderr=subprocess.STDOUT)
         except OSError as exc:
             output.write(str(exc).encode('utf-8'))
             code = 127
     raw = log.read_bytes()
-    lines = raw.decode('utf-8', 'replace').splitlines()
+    lines = plain(raw.decode('utf-8', 'replace').replace('\r\n', '\n')).split('\n')
+    if lines[-1] == '':
+        lines.pop()
     try:
         commit = resolve_commit(root, 'HEAD') + (' (working tree có thay đổi)' if git(root, 'status', '--porcelain') else '')
     except (ValueError, OSError):
@@ -878,6 +933,11 @@ def run_compact(root, command, tail=15):
         shown = lines[-tail:] if tail else []
     for text in shown:
         print(text[:500])
+    if not os.environ.get('CLAUDECODE'):  # Claude Code reports the same run through its hooks
+        try:
+            learner().observe_run(sys.modules[__name__], root, command, code, '\n'.join(lines[-200:]))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print('ai-sdlc learn: ' + plain(exc), file=sys.stderr)
     return code
 
 
@@ -891,14 +951,25 @@ def installed_errors(root):
     return errors + validate_debt(read_json(Path(root) / '.ai-sdlc/debt.json'))
 
 
+MODULES = {}
+
+
+def load_module(name):
+    if name not in MODULES:
+        sys.dont_write_bytecode = True  # keep __pycache__ out of the project's scripts/
+        spec = importlib.util.spec_from_file_location(name, str(Path(__file__).resolve().with_name(name + '.py')))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        MODULES[name] = module
+    return MODULES[name]
+
+
 def installer():
-    sys.dont_write_bytecode = True  # keep __pycache__ out of the project's scripts/
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    try:
-        import sdlc_install
-    finally:
-        sys.path.pop(0)
-    return sdlc_install
+    return load_module('sdlc_install')
+
+
+def learner():
+    return load_module('sdlc_learn')
 
 
 def main():
@@ -926,17 +997,21 @@ def main():
     plan.add_argument('--coverage', action='store_true', help='Print a review_coverage JSON skeleton')
     tokens = sub.add_parser('token-options', help='Choose token-saving options at init')
     tokens.add_argument('--select', help='Comma separated ids, "recommended" or "none"')
-    runner = sub.add_parser('run', help='Run a command, keep the full log, print a short summary')
+    runner = sub.add_parser('run', help='Run a command declared in project.json, print a short summary')
     runner.add_argument('--tail', type=int, default=15)
-    runner.add_argument('argv', nargs=argparse.REMAINDER, metavar='-- command')
+    runner.add_argument('argv', nargs=argparse.REMAINDER, metavar='name | -- command')
     install = installer()
     install.add_parsers(sub)
+    learner().add_parser(sub)
     args = parser.parse_args()
     try:
-        if args.command in ('init', 'upgrade', 'status', 'version'):
+        if args.command in ('init', 'upgrade', 'uninstall', 'status', 'version', 'presets'):
             return install.main(sys.modules[__name__], args)
+        if args.command == 'learn':
+            return learner().main(sys.modules[__name__], args)
         if args.command == 'run':
-            return run_compact(args.root, args.argv[1:] if args.argv[:1] == ['--'] else args.argv, max(0, args.tail))
+            explicit = args.argv[:1] == ['--']
+            return run_declared(args.root, args.argv[1:] if explicit else args.argv, explicit, max(0, args.tail))
         if args.command == 'token-options':
             return choose_token_options(args.root, args.select)
         if args.command == 'review-plan':
@@ -968,18 +1043,19 @@ def main():
             if not errors:
                 errors.extend(skill_file_errors(args.root, sources))
                 errors.extend(token_option_errors(load_token_options(args.root)))
+                errors.extend(learner().all_lesson_errors(sys.modules[__name__], args.root))
         elif args.command == 'validate-debt':
             errors = validate_debt(read_json(args.ledger))
         else:
             errors = validate_review(args.root, read_json(args.report), args.commit,
                 args.context_revision, args.profiles, args.allow_example)
         for error in errors:
-            print('FAIL: ' + error, file=sys.stderr)
+            print('FAIL: ' + plain(error), file=sys.stderr)
         if not errors:
             print('PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.')
         return 1 if errors else 0
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
-        print('FAIL: malformed input or unavailable source: ' + str(exc), file=sys.stderr)
+        print('FAIL: malformed input or unavailable source: ' + plain(exc), file=sys.stderr)
         return 2
 
 

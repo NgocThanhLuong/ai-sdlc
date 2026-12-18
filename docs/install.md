@@ -10,16 +10,47 @@ python3 <AI_SDLC>/scripts/sdlc.py init <project>
 
 Lệnh hỏi stack, các mục tiết kiệm token, rồi hỏi xác nhận trước khi ghi. Project chưa có git thì thêm `--git-init`.
 
+### Cài bằng một lệnh, không cần AI
+
+```bash
+<AI_SDLC>/install.sh <project>
+```
+
+```bash
+<AI_SDLC>/install.sh <project> all
+```
+
+Trên Windows dùng `install.ps1` với cùng tham số. Cả hai chỉ gọi `init --preset default` hoặc `--preset all`; tùy chọn khác thêm ở cuối, ví dụ `--git-init`.
+
+Lệnh không hỏi gì. Stack, công cụ AI và lệnh build/test được đọc từ file trong project. Gặp file trùng thì dừng trước khi ghi. Cuối lệnh báo đã cài bao nhiêu trên tổng số file và phần nào chưa gồm.
+
+| | `default` | `all` |
+|---|---|---|
+| Khung SDLC: gate, stack, workflow, skill, danh mục lỗi review, CI, tài liệu, prompt | Có | Có |
+| Tự học từ lỗi ([chi tiết](learning.md)) | Bật | Bật |
+| Công cụ AI ([chi tiết](harness.md)) | Phát hiện được; không thấy thì Claude | Claude, Codex, Copilot |
+| Harness | Bộ tạo harness | Thêm 15 nhóm dựng sẵn cho Copilot |
+| Tiết kiệm token có sẵn | 5 mục đề xuất | Cả 6 mục |
+| Hướng dẫn dùng công cụ ngoài | Không | Cả 7 công cụ; bạn tự cài |
+
+`all` đầy đủ nhất nhưng không phải nhẹ nhất: nhiều file hơn, và một số công cụ ngoài thêm token ở mỗi lượt. Nội dung chính xác của bản đang có: `python3 <AI_SDLC>/scripts/sdlc.py presets`.
+
+### Tùy chọn
+
 | Tùy chọn | Tác dụng |
 |---|---|
 | `--dry-run` | Dựng và kiểm tra thử, in danh sách thay đổi, không ghi |
 | `--profiles java-spring,typescript-node` | Chọn stack sẵn; `none` để trống |
 | `--token-options recommended` | Chọn sẵn mục tiết kiệm token; `none` hoặc danh sách id |
+| `--preset default\|all` | Cài bằng một lệnh, không hỏi (`full` là tên khác của `all`) |
+| `--providers claude,codex,copilot` | Công cụ AI; `auto` hoặc `all` |
+| `--harness none\|core\|all` | Mức harness |
+| `--learning on\|off` | Tự học và hook của Claude Code |
 | `--no-ci` | Không cài GitHub workflow |
 | `--yes` | Không hỏi gì |
 | `--on-conflict stop\|keep\|replace` | Xử lý file đã có hoặc đã sửa tay; mặc định `stop` |
 
-Sau khi cài, dán prompt trong [init-prompt.md](../templates/init-prompt.md) vào phiên AI để điền phần cần hiểu nghiệp vụ. Người phụ trách tự đổi `status` sang `configured`.
+Sau khi cài còn hai việc của người: xác nhận lệnh trong `project.json` và viết rule nghiệp vụ vào `context.json`. Có thể tự viết, hoặc nhờ AI theo [init-prompt.md](../templates/init-prompt.md). Người phụ trách tự đổi `status` sang `configured`.
 
 ## Nâng cấp
 
@@ -37,7 +68,23 @@ Lệnh in phần CHANGELOG giữa hai phiên bản. Chạy từ chính project t
 python3 scripts/sdlc.py upgrade --source <đường dẫn hoặc URL> --ref v0.2.0
 ```
 
-`--ref` nhận tag, nhánh hoặc commit, và chạy đúng bộ cài của phiên bản đó. `--source` là URL nghĩa là tải và chạy code từ đó, nên chỉ dùng nguồn bạn tin. Muốn hạ phiên bản thì thêm `--allow-downgrade`; bản 0.1.0 chưa có bộ cài nên không hạ về được.
+`--ref` nhận tag, nhánh hoặc commit, và chạy đúng bộ cài của phiên bản đó. `--source` là URL nghĩa là tải và chạy code từ đó, nên lệnh chỉ nhận URL khi bạn tự chạy trong terminal và xác nhận commit. Muốn hạ phiên bản thì thêm `--allow-downgrade`; bản 0.1.0 chưa có bộ cài nên không hạ về được.
+
+## Gỡ cài đặt
+
+```bash
+python3 <AI_SDLC>/scripts/sdlc.py uninstall <project> --dry-run
+```
+
+```bash
+python3 <AI_SDLC>/scripts/sdlc.py uninstall <project>
+```
+
+- Gỡ file do ai-sdlc quản lý, hook tự học, `generated/`, các khối trong `AGENTS.md`, `CLAUDE.md`, `.gitattributes`, `.cursorignore` và luật `deny` đã thêm.
+- Giữ dữ liệu của project trong `.ai-sdlc/`: `project.json`, `context.json`, `debt.json`, khảo sát, báo cáo, log, bản sao lưu. Cài lại sau này sẽ dùng tiếp.
+- File bạn đã sửa thì dừng lại hỏi; `--on-conflict keep` để lại, `replace` sao lưu rồi gỡ.
+- `--purge` xóa cả `.ai-sdlc/`, không hoàn tác được với file chưa commit. Phải gõ tên thư mục project, hoặc truyền `--confirm "<tên>"`.
+- Không có terminal thì cần `--yes`. Agent AI chỉ chạy khi người dùng yêu cầu gỡ.
 
 ## Kiểm tra phiên bản
 
@@ -50,9 +97,9 @@ python3 scripts/sdlc.py upgrade --source <đường dẫn hoặc URL> --ref v0.2
 
 | Loại | File | Khi nâng cấp |
 |---|---|---|
-| ai-sdlc quản lý | catalog, workflows, danh mục lỗi review, token-options, skills, schema, docs, `scripts/sdlc*.py`, workflow CI | Thay bằng bản mới nếu bạn chưa sửa |
+| ai-sdlc quản lý | harness, catalog, workflows, danh mục lỗi review, token-options, skills, schema, docs, `scripts/sdlc*.py`, workflow CI | Thay bằng bản mới nếu bạn chưa sửa |
 | Khối quản lý | Phần giữa `ai-sdlc:begin` và `ai-sdlc:end` trong `AGENTS.md`, `CLAUDE.md`, `.gitattributes` | Chỉ thay trong khối |
-| Của project | `project.json`, `context.json`, `debt.json`, `survey/`, `reports/` | Không ghi đè |
+| Của project | `project.json`, `context.json`, `debt.json`, `lessons/`, `survey/`, `reports/` | Không ghi đè |
 | Sinh ra | `generated/` | Sinh lại |
 
 Bạn đã sửa file do ai-sdlc quản lý thì lệnh dừng trước khi ghi và liệt kê từng file:
@@ -71,4 +118,4 @@ Lựa chọn áp cho mọi file xung đột trong lần chạy. Trạng thái m�
 
 ## Chưa có
 
-Lệnh gỡ cài đặt, git hook, CODEOWNERS, branch protection, adapter riêng cho Cursor/Copilot/Kiro và `doctor` mới ở mức [thiết kế nháp](design/ai-sdlc-install.md).
+Git hook, CODEOWNERS, branch protection, adapter riêng cho Cursor/Kiro và `doctor` mới ở mức [thiết kế nháp](design/ai-sdlc-install.md).

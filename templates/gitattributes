@@ -4,3 +4,10 @@
 generated/** text eol=lf
 scripts/sdlc.py text eol=lf
 scripts/sdlc_install.py text eol=lf
+scripts/sdlc_learn.py text eol=lf
+.agents/skills/** text eol=lf
+.claude/skills/harness*/** text eol=lf
+.codex/** text eol=lf
+.github/agents/** text eol=lf
+.github/references/** text eol=lf
+.github/skills/** text eol=lf

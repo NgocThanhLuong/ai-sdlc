@@ -74,6 +74,8 @@ Nhánh phụ: `Duplicate`, `Rejected`, `Deferred` (phải có lý do; `Deferred`
 
 ## 6. Tích hợp Google Harness²
 
+> Cập nhật 18/12/2026: vòng tự học đã làm ở bản 0.3.0 theo [docs/learning.md](../learning.md), không gọi Harness². Phần dưới (chạy Harness² thật để đề xuất harness) vẫn là thiết kế, chưa làm: kiểm tra repo cho thấy nó chỉ chạy ba bộ benchmark có sẵn, muốn chạy task riêng phải viết thêm benchmark.
+
 ### 6.1 Harness² là gì
 
 [Harness²](https://github.com/google-research/harness2) (Apache-2.0) là framework nghiên cứu của Google Cloud AI Research. Nó cải tiến **harness** (prompt, công cụ, memory, skill, sub-agent… bao quanh model) mà không đổi model, theo vòng **Propose–Probe–Compose**:

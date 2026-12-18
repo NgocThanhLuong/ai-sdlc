@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "2",
+  "revision": "3",
   "execution": "definitions-only; adapters/runner enforce actual actions",
   "workflows": [
     {
@@ -2251,6 +2251,13 @@
       "host_name": "code-review-ai",
       "relative_path": ".ai-sdlc/skills/code-review-ai/SKILL.md",
       "purpose": "Review every update against the issue catalog: select categories from the diff, inspect, report findings with check IDs and coverage."
+    },
+    {
+      "id": "experience-learning-AI",
+      "logical_name": "Skill-ExperienceLearning-AI",
+      "host_name": "experience-learning-ai",
+      "relative_path": ".ai-sdlc/skills/experience-learning-ai/SKILL.md",
+      "purpose": "Turn repeated failures and user corrections into evidence-backed lessons, reuse them, and drop the ones that do not work."
     }
   ]
 }

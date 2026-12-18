@@ -7,6 +7,8 @@ Nền tảng chuẩn hóa và điều phối phát triển phần mềm với AI
 - 12 quality gates chung và 7 stack profiles: Java/Spring, TypeScript/Node.js, Python/FastAPI, C#/ASP.NET Core, Go, Rust và C/C++.
 - Danh mục lỗi review code chi tiết theo category, tự chọn category theo diff của mỗi lần update.
 - Bước chọn công cụ tiết kiệm token khi init.
+- Harness nhiều agent cho Claude Code, Codex và Copilot CLI.
+- Tự rút kinh nghiệm từ lỗi lặp lại và dùng lại ở phiên sau.
 - PR templates cho người và review contracts cho AI từ cùng nguồn có phiên bản.
 - Workflows cho Developer, Solution Architect và các execution adapters hậu tố `AI`.
 - Skills, context projections, debt ledger và validation tooling.
@@ -21,7 +23,11 @@ python3 scripts/sdlc.py init <project>
 python3 scripts/sdlc.py upgrade <project>
 ```
 
-Xem trước bằng `--dry-run`; kiểm tra bằng `status` và `version`. Chi tiết: [Cài đặt, nâng cấp và quản lý phiên bản](docs/install.md).
+```bash
+python3 scripts/sdlc.py uninstall <project>
+```
+
+Cài một lệnh, không hỏi, không cần AI: `./install.sh <project>` hoặc `./install.sh <project> all`; `presets` in nội dung từng gói. Xem trước bằng `--dry-run`; kiểm tra bằng `status` và `version`. Chi tiết: [Cài đặt, nâng cấp và quản lý phiên bản](docs/install.md).
 
 ## Kiểm tra baseline
 
@@ -36,6 +42,9 @@ Canonical sources nằm tại `.ai-sdlc/`; generated views được sinh bằng 
 ## Tài liệu
 
 - [Cài đặt, nâng cấp và quản lý phiên bản](docs/install.md)
+- [Harness cho Claude, Codex, Copilot](docs/harness.md)
+- [Tự học từ lỗi](docs/learning.md)
+- [Bảo mật và giới hạn](docs/security.md)
 - [Lịch sử thay đổi](CHANGELOG.md)
 - [Yêu cầu nền tảng](docs/requirements-baseline.md)
 - [Kiến trúc và vận hành](docs/operations.md)

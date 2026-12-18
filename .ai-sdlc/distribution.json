@@ -10,6 +10,10 @@
       "to": "scripts/sdlc_install.py"
     },
     {
+      "from": "scripts/sdlc_learn.py",
+      "to": "scripts/sdlc_learn.py"
+    },
+    {
       "from": ".ai-sdlc/catalog.json",
       "to": ".ai-sdlc/catalog.json"
     },
@@ -31,7 +35,13 @@
     },
     {
       "from": ".ai-sdlc/skills/",
-      "to": ".claude/skills/"
+      "to": ".claude/skills/",
+      "optional": "claude"
+    },
+    {
+      "from": ".ai-sdlc/skills/",
+      "to": ".agents/skills/",
+      "optional": "agents"
     },
     {
       "from": "schemas/",
@@ -57,18 +67,106 @@
       "from": "templates/ci-github.yml",
       "to": ".github/workflows/ai-sdlc.yml",
       "optional": "ci"
+    },
+    {
+      "from": "vendor/harness/claude/harness/",
+      "to": ".claude/skills/harness/",
+      "optional": "claude-harness"
+    },
+    {
+      "from": "vendor/harness/claude/harness-evolve/",
+      "to": ".claude/skills/harness-evolve/",
+      "optional": "claude-harness"
+    },
+    {
+      "from": "vendor/harness/codex/harness/",
+      "to": ".agents/skills/harness/",
+      "optional": "codex-harness"
+    },
+    {
+      "from": "vendor/harness/codex/agents/",
+      "to": ".codex/agents/",
+      "optional": "codex-harness"
+    },
+    {
+      "from": "vendor/harness/codex/config.toml",
+      "to": ".codex/config.toml",
+      "optional": "codex-harness",
+      "if_missing": true
+    },
+    {
+      "from": "vendor/harness/copilot/harness-generator/",
+      "to": ".github/skills/harness-generator/",
+      "optional": "copilot-harness"
+    },
+    {
+      "from": "vendor/harness/copilot/agents/",
+      "to": ".github/agents/",
+      "optional": "copilot-pack"
+    },
+    {
+      "from": "vendor/harness/copilot/skills/",
+      "to": ".github/skills/",
+      "optional": "copilot-pack"
+    },
+    {
+      "from": "vendor/harness/copilot/references/",
+      "to": ".github/references/",
+      "optional": "copilot-pack"
+    },
+    {
+      "from": "vendor/harness/copilot/docs/",
+      "to": ".ai-sdlc/docs/harness/",
+      "optional": "copilot-pack"
+    },
+    {
+      "from": "vendor/harness/PROVENANCE.json",
+      "to": ".ai-sdlc/licenses/PROVENANCE.json",
+      "optional": "harness"
+    },
+    {
+      "from": "vendor/harness/claude/LICENSE",
+      "to": ".ai-sdlc/licenses/claude-harness/LICENSE",
+      "optional": "claude-harness"
+    },
+    {
+      "from": "vendor/harness/codex/LICENSE",
+      "to": ".ai-sdlc/licenses/codex-harness/LICENSE",
+      "optional": "codex-harness"
+    },
+    {
+      "from": "vendor/harness/codex/NOTICE",
+      "to": ".ai-sdlc/licenses/codex-harness/NOTICE",
+      "optional": "codex-harness"
+    },
+    {
+      "from": "vendor/harness/copilot/LICENSE",
+      "to": ".ai-sdlc/licenses/copilot-harness/LICENSE",
+      "optional": "copilot-harness"
+    },
+    {
+      "from": "vendor/harness/copilot/ATTRIBUTION.md",
+      "to": ".ai-sdlc/licenses/copilot-harness/ATTRIBUTION.md",
+      "optional": "copilot-harness"
     }
   ],
   "blocks": [
     {
       "from": "AGENTS.md",
       "to": "AGENTS.md",
-      "style": "markdown"
+      "style": "markdown",
+      "append": [
+        {
+          "from": "templates/agents-harness.md",
+          "optional": "harness"
+        }
+      ]
     },
     {
       "from": "templates/claude.md",
       "to": "CLAUDE.md",
-      "style": "markdown"
+      "style": "markdown",
+      "optional": "claude"
     },
     {
       "from": "templates/gitattributes",
@@ -100,7 +198,10 @@
     "tests/": "Test của engine, chạy ở repo nguồn trước khi phát hành",
     "VERSION": "Phiên bản được ghi vào .ai-sdlc/install.json",
     "README.md": "Giới thiệu repo nguồn; hướng dẫn dùng nằm trong docs/",
-    ".gitignore": "Quy tắc của repo nguồn; thư mục log và backup tự có .gitignore"
+    ".gitignore": "Quy tắc của repo nguồn; thư mục log và backup tự có .gitignore",
+    "tools/": "Công cụ cho người bảo trì ai-sdlc: đóng gói lại harness từ nguồn gốc",
+    "install.sh": "Lối vào để cài, chạy từ repo nguồn",
+    "install.ps1": "Lối vào để cài trên Windows, chạy từ repo nguồn"
   },
   "legacy_hashes": {
     ".github/workflows/ai-sdlc.yml": [
@@ -112,5 +213,21 @@
     ".gitattributes": [
       "7a19501b7ee596e33fc451b2455773cfac74a76fd22df0a3329d471cd5682ae3"
     ]
+  },
+  "presets": {
+    "default": {
+      "title": "khung SDLC, tự học, công cụ AI phát hiện được kèm bộ tạo harness, 5 mục tiết kiệm token đề xuất",
+      "providers": "auto",
+      "harness": "core",
+      "token_options": "recommended",
+      "learning": "on"
+    },
+    "all": {
+      "title": "mọi thứ: Claude, Codex và Copilot, toàn bộ gói harness, tự học, mọi mục tiết kiệm token",
+      "providers": "all",
+      "harness": "all",
+      "token_options": "all",
+      "learning": "on"
+    }
   }
 }
