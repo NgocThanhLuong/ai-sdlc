@@ -1,0 +1,25 @@
+# Managed by AI SDLC. Structure/policy checks only; they do not verify test results.
+name: AI SDLC
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ai-sdlc-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate definitions, skills and review catalog
+        run: python3 scripts/sdlc.py check-definitions
+      - name: Generated views match canonical sources
+        run: python3 scripts/sdlc.py check
+      - name: Validate debt ledger
+        run: python3 scripts/sdlc.py validate-debt .ai-sdlc/debt.json

@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "CTX-PROJECT",
+  "revision": "1",
+  "status": "draft",
+  "approval": null,
+  "title": "Project context (draft)",
+  "purpose": "Created by ai-sdlc init; not yet written or approved.",
+  "rules": [],
+  "acceptance": [],
+  "unknowns": [
+    "Business rules and acceptance criteria not written",
+    "Owners not assigned"
+  ],
+  "architecture_refs": [],
+  "implementation_links": [],
+  "test_evidence": []
+}

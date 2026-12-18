@@ -3,7 +3,7 @@
   "example": true,
   "commit": "example-commit",
   "context_revision": "1",
-  "source_hash": "ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a",
+  "source_hash": "a5ec0d702af1cbe7c337100971133999cac869e8a1afefe58cdfa134ae0af5fc",
   "profiles": [
     "java-spring"
   ],
@@ -218,7 +218,17 @@
       "evidence_commit": "example-commit"
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "check_id": "SPT-01",
+      "severity": "high",
+      "status": "resolved",
+      "location": "example/OrderService.java:42",
+      "summary": "EXAMPLE: @Transactional bị bỏ qua do gọi nội bộ",
+      "failure_scenario": "EXAMPLE: cancel() gọi this.save(); lỗi ở bước hai để lại bước một đã commit",
+      "resolution": "example://fix/commit"
+    }
+  ],
   "verification_runs": [
     {
       "kind": "build",
@@ -239,6 +249,223 @@
       "executed": 1,
       "skipped": 0,
       "failed": 0
+    }
+  ],
+  "review_coverage": [
+    {
+      "category": "REQ",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "COR",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "ERR",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "DES",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "MNT",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "SEC",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "PRV",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "TST",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "OBS",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "AIC",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "DOC",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "API",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "EVT",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "WFL",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "CON",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "DAT",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "MIG",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "PER",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "RES",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "CFG",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "DEP",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "UI",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "LLM",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "FIL",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "JVL",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "JVC",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SPC",
+      "status": "Reviewed",
+      "notes": "EXAMPLE only; no real code was inspected"
+    },
+    {
+      "category": "SPW",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SPS",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SPT",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SPD",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SPM",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SPX",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SPO",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SPQ",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "DKR",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "K8S",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "IAC",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "NWK",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "CIC",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "DPL",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "DBO",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
+    },
+    {
+      "category": "SHL",
+      "status": "N/A",
+      "notes": "EXAMPLE only; example scope does not touch this category"
     }
   ]
 }

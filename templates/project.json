@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "revision": "1",
+  "status": "unconfigured",
+  "model": "AI-led implementation; human intent/architecture/acceptance/risk",
+  "profiles": [],
+  "commands": {
+    "build": null,
+    "unit": null,
+    "integration": null,
+    "security": null
+  },
+  "permissions": {
+    "read": true,
+    "edit_scoped_branch": true,
+    "push": false,
+    "create_pr": false,
+    "merge": false,
+    "deploy_prod": false
+  },
+  "policy": {
+    "required_human_approval": true,
+    "auto_close_debt": false,
+    "max_retry": 2
+  },
+  "owners": {
+    "product": null,
+    "architecture": null,
+    "developer": null,
+    "qa": null,
+    "release": null
+  }
+}

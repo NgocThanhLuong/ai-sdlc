@@ -1,6 +1,6 @@
 # PR Checklist — Rust
 
-Generated from canonical sources. Source hash: `ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a`.
+Generated from canonical sources. Source hash: `a5ec0d702af1cbe7c337100971133999cac869e8a1afefe58cdfa134ae0af5fc`.
 Policy status: proposed. Configure and approve project policy before live use.
 
 ## Change and evidence
@@ -55,6 +55,12 @@ For N/A write reason. Always criteria cannot be N/A.
 | R03 | G09 — Async/resources | Runtime/cancellation/shared state/cleanup theo framework; không blocking async executor. | always | | |
 | R04 | G04 — Rust tests | cargo test/unit/integration/doc tests phù hợp; async tests theo runtime đã chọn. | always | | |
 | R05 | G11 — Cargo verification | Cargo features/lock policy, fmt/clippy/check và dependencies theo project. | always | | |
+
+## Code review
+
+- Review plan (base..head) + category đã soi / N/A kèm lý do:
+- Finding theo mức critical/high/medium/low, mỗi finding có mã lỗi và file:dòng:
+- Danh mục lỗi: `generated/review/index.md`
 
 ## Reviewer confirmation
 

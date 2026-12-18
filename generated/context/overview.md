@@ -1,6 +1,6 @@
 # Hủy đơn hàng — ví dụ minh họa
 
-Source hash: `ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a`.
+Source hash: `a5ec0d702af1cbe7c337100971133999cac869e8a1afefe58cdfa134ae0af5fc`.
 Status: draft; revision: 1
 
 ## Purpose
@@ -22,4 +22,4 @@ Example only; not an approved business requirement
 - Duplicate request semantics
 - Concurrent state transition strategy
 
-This example does not invent missing HTTP/error or duplicate-request rules.
+Unknown or missing rules are never filled in automatically.

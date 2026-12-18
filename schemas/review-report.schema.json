@@ -11,7 +11,8 @@
     "impacts",
     "results",
     "verification_runs",
-    "findings"
+    "findings",
+    "review_coverage"
   ],
   "properties": {
     "schema_version": {
@@ -151,8 +152,12 @@
       "items": {
         "type": "object",
         "required": [
+          "check_id",
           "severity",
-          "status"
+          "status",
+          "location",
+          "summary",
+          "failure_scenario"
         ],
         "properties": {
           "severity": {
@@ -168,6 +173,71 @@
               "open",
               "resolved"
             ]
+          },
+          "check_id": {
+            "type": "string",
+            "pattern": "^(OTHER|[A-Z][A-Z0-9]{1,2}-[0-9]{2,3})$"
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "description": "path:line at the reviewed commit"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "failure_scenario": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Concrete input/state and the wrong result"
+          },
+          "severity_reason": {
+            "type": "string",
+            "description": "Required when lower than the catalog severity"
+          },
+          "resolution": {
+            "type": "string",
+            "description": "Required when resolved: fix commit or evidence"
+          },
+          "disposition": {
+            "type": "string",
+            "description": "Required for open medium/low: owner, debt id or accepted reason"
+          }
+        }
+      }
+    },
+    "review_coverage": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "category",
+          "status",
+          "notes"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "Reviewed",
+              "N/A",
+              "NotReviewed"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "description": "Reviewed: what was inspected. N/A: why it does not apply."
           }
         }
       }

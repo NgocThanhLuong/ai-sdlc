@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "source_hash": "ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a",
-  "source_revision": "1",
+  "source_hash": "a5ec0d702af1cbe7c337100971133999cac869e8a1afefe58cdfa134ae0af5fc",
+  "source_revision": "2",
   "profile": "java-spring",
   "policy_status": "proposed",
   "statuses": [

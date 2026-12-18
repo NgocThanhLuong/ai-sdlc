@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "1",
+  "revision": "2",
   "status": "proposed",
   "impact_types": [
     "api",
@@ -504,6 +504,52 @@
           "gate": "G11",
           "title": "Cargo verification",
           "requirement": "Cargo features/lock policy, fmt/clippy/check và dependencies theo project.",
+          "when": "always",
+          "evidence_required": true
+        }
+      ]
+    },
+    {
+      "id": "c-cpp",
+      "title": "C / C++",
+      "criteria": [
+        {
+          "id": "CC01",
+          "gate": "G03",
+          "title": "Memory and ownership",
+          "requirement": "Ownership/lifetime rõ, RAII hoặc cleanup thống nhất; không undefined behavior; kiểm mọi giá trị trả về.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "CC02",
+          "gate": "G05",
+          "title": "Untrusted input",
+          "requirement": "Kiểm độ dài, tràn số và biên trước khi đọc/ghi; format string và parser nhị phân an toàn.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "CC03",
+          "gate": "G09",
+          "title": "Concurrency and signals",
+          "requirement": "Atomic/mutex/memory order có lý do; vòng đời object qua thread và signal handler được review.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "CC04",
+          "gate": "G04",
+          "title": "Tests and sanitizers",
+          "requirement": "Unit/integration theo repo; ASan/UBSan, TSan khi đa luồng, fuzz cho parser.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "CC05",
+          "gate": "G11",
+          "title": "Toolchain and ABI",
+          "requirement": "Compiler/chuẩn ngôn ngữ/dependency ghim; cảnh báo, hardening, ABI và nền tảng hỗ trợ theo policy.",
           "when": "always",
           "evidence_required": true
         }

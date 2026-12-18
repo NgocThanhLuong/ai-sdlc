@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "1",
+  "revision": "2",
   "execution": "definitions-only; adapters/runner enforce actual actions",
   "workflows": [
     {
@@ -2110,10 +2110,17 @@
           "output": "trusted-check-results"
         },
         {
-          "id": "architecture-prod",
+          "id": "code-review",
           "depends_on": [
             "integration",
             "build-security"
+          ],
+          "output": "review-coverage-and-findings"
+        },
+        {
+          "id": "architecture-prod",
+          "depends_on": [
+            "code-review"
           ],
           "output": "readiness-findings"
         },
@@ -2237,6 +2244,13 @@
       "host_name": "maintenance-review-ai",
       "relative_path": ".ai-sdlc/skills/maintenance-review-ai/SKILL.md",
       "purpose": "Assess dependencies, docs drift, flags, regression gaps and runtime risks under configured task/schedule."
+    },
+    {
+      "id": "code-review-AI",
+      "logical_name": "Skill-CodeReview-AI",
+      "host_name": "code-review-ai",
+      "relative_path": ".ai-sdlc/skills/code-review-ai/SKILL.md",
+      "purpose": "Review every update against the issue catalog: select categories from the diff, inspect, report findings with check IDs and coverage."
     }
   ]
 }

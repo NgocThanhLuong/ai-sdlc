@@ -1,0 +1,6 @@
+.ai-sdlc/** text eol=lf
+.claude/skills/*-ai/** text eol=lf
+.github/workflows/ai-sdlc.yml text eol=lf
+generated/** text eol=lf
+scripts/sdlc.py text eol=lf
+scripts/sdlc_install.py text eol=lf

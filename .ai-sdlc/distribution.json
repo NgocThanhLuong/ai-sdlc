@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0",
+  "files": [
+    {
+      "from": "scripts/sdlc.py",
+      "to": "scripts/sdlc.py"
+    },
+    {
+      "from": "scripts/sdlc_install.py",
+      "to": "scripts/sdlc_install.py"
+    },
+    {
+      "from": ".ai-sdlc/catalog.json",
+      "to": ".ai-sdlc/catalog.json"
+    },
+    {
+      "from": ".ai-sdlc/workflows.json",
+      "to": ".ai-sdlc/workflows.json"
+    },
+    {
+      "from": ".ai-sdlc/review-checks.json",
+      "to": ".ai-sdlc/review-checks.json"
+    },
+    {
+      "from": ".ai-sdlc/token-options.json",
+      "to": ".ai-sdlc/token-options.json"
+    },
+    {
+      "from": ".ai-sdlc/skills/",
+      "to": ".ai-sdlc/skills/"
+    },
+    {
+      "from": ".ai-sdlc/skills/",
+      "to": ".claude/skills/"
+    },
+    {
+      "from": "schemas/",
+      "to": ".ai-sdlc/schemas/"
+    },
+    {
+      "from": "examples/",
+      "to": ".ai-sdlc/examples/"
+    },
+    {
+      "from": "docs/",
+      "to": ".ai-sdlc/docs/"
+    },
+    {
+      "from": "CHANGELOG.md",
+      "to": ".ai-sdlc/CHANGELOG.md"
+    },
+    {
+      "from": "templates/init-prompt.md",
+      "to": ".ai-sdlc/templates/init-prompt.md"
+    },
+    {
+      "from": "templates/ci-github.yml",
+      "to": ".github/workflows/ai-sdlc.yml",
+      "optional": "ci"
+    }
+  ],
+  "blocks": [
+    {
+      "from": "AGENTS.md",
+      "to": "AGENTS.md",
+      "style": "markdown"
+    },
+    {
+      "from": "templates/claude.md",
+      "to": "CLAUDE.md",
+      "style": "markdown"
+    },
+    {
+      "from": "templates/gitattributes",
+      "to": ".gitattributes",
+      "style": "hash"
+    }
+  ],
+  "project_files": [
+    {
+      "from": "templates/project.json",
+      "to": ".ai-sdlc/project.json"
+    },
+    {
+      "from": "templates/context.json",
+      "to": ".ai-sdlc/context.json"
+    },
+    {
+      "from": "templates/debt.json",
+      "to": ".ai-sdlc/debt.json"
+    }
+  ],
+  "not_installed": {
+    "docs/verification.json": "Kết quả chạy test cũ của chính repo ai-sdlc, không phải bằng chứng cho project khác",
+    ".ai-sdlc/project.json": "Cấu hình của repo ai-sdlc; project nhận bản trống từ templates/",
+    ".ai-sdlc/context.json": "Ví dụ hủy đơn hàng; project nhận bản nháp trống từ templates/",
+    ".ai-sdlc/debt.json": "Nợ ví dụ; project nhận sổ rỗng từ templates/",
+    ".ai-sdlc/distribution.json": "Bảng phân phối, chỉ bộ cài ở repo nguồn cần",
+    "generated/": "Sinh lại trong project từ nguồn và cấu hình của project",
+    "tests/": "Test của engine, chạy ở repo nguồn trước khi phát hành",
+    "VERSION": "Phiên bản được ghi vào .ai-sdlc/install.json",
+    "README.md": "Giới thiệu repo nguồn; hướng dẫn dùng nằm trong docs/",
+    ".gitignore": "Quy tắc của repo nguồn; thư mục log và backup tự có .gitignore"
+  },
+  "legacy_hashes": {
+    ".github/workflows/ai-sdlc.yml": [
+      "743237156229b4c838033baa57f9f58104a5a8032cc543cc21382d807bedc589"
+    ],
+    "CLAUDE.md": [
+      "918b1c90559355ef78f33fdf3562f2b021ef8bdfd8a5c8415e5decd44934de55"
+    ],
+    ".gitattributes": [
+      "7a19501b7ee596e33fc451b2455773cfac74a76fd22df0a3329d471cd5682ae3"
+    ]
+  }
+}

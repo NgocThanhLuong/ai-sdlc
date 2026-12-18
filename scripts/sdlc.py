@@ -1,14 +1,24 @@
 #!/usr/bin/env python3
 """Offline definitions, projections and evidence-format validation. No AI execution."""
 import argparse
+import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
+import time
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
-SOURCE_NAMES = ('catalog', 'workflows', 'project', 'context')
+SOURCE_NAMES = ('catalog', 'workflows', 'project', 'context', 'review-checks')
+SEVERITIES = ('critical', 'high', 'medium', 'low')
+# Documentation and generated views describe code; they must not trigger code categories.
+PLAN_IGNORED = re.compile(r'(?i)(^generated/|^\.ai-sdlc/|^\.claude/skills/|^scripts/sdlc(_install)?\.py$|\.(md|mdx|rst|adoc|svg|png|jpe?g|gif|webp|pdf|csv)$)')
+PLAN_PATH_ONLY = re.compile(r'(?i)((^|/)\.env(\.(?!example$)[^/]*)?$|\.lock$|package-lock\.json$|go\.sum$)')
+PLAN_MAX_BYTES = 1000000
 
 
 def read_json(path):
@@ -128,6 +138,69 @@ def definition_errors(sources):
             errors.append('Skill host_name requires lowercase -ai suffix')
         if skill.get('relative_path') != '.ai-sdlc/skills/' + host + '/SKILL.md':
             errors.append('Skill path must match safe host name')
+    errors += review_check_errors(sources)
+    return errors
+
+
+def review_check_errors(sources):
+    errors = []
+    data = sources['review-checks']
+    catalog = sources['catalog']
+    if data.get('schema_version') != '1.0':
+        errors.append('Unsupported review-checks schema_version')
+    if set(data.get('severities', {})) != set(SEVERITIES):
+        errors.append('Review severities must be ' + '/'.join(SEVERITIES))
+    profiles = {p.get('id') for p in catalog.get('profiles', [])}
+    criteria = {c.get('id'): None for c in catalog.get('common', [])}
+    for p in catalog.get('profiles', []):
+        criteria.update({c.get('id'): p.get('id') for c in p.get('criteria', [])})
+    files = data.get('profile_files', {})
+    if set(files) != profiles:
+        errors.append('profile_files must cover every profile')
+    patterns = [('profile_files ' + str(k), v) for k, v in files.items()]
+    categories = {}
+    for cat in data.get('categories', []):
+        cid = cat.get('id')
+        if not isinstance(cid, str) or not re.fullmatch(r'[A-Z][A-Z0-9]{2}|UI', cid) or cid in categories:
+            errors.append('Invalid/duplicate review category: ' + str(cid))
+        categories[cid] = cat
+        for key in ('title', 'question'):
+            if not isinstance(cat.get(key), str) or not cat[key].strip():
+                errors.append('Missing %s for review category %s' % (key, cid))
+        if cat.get('profile') is not None and cat['profile'] not in profiles:
+            errors.append('Unknown profile for review category ' + str(cid))
+        if set(cat.get('impacts', [])) - set(catalog.get('impact_types', [])):
+            errors.append('Unknown impact for review category ' + str(cid))
+        if not (cat.get('always') and not cat.get('profile')) and not (
+                cat.get('paths') or cat.get('content')):
+            errors.append('Review category needs a trigger: ' + str(cid))
+        patterns += [(cid, p) for p in cat.get('paths', []) + cat.get('content', [])]
+    for owner, pattern in patterns:
+        try:
+            re.compile(pattern)
+        except (re.error, TypeError):
+            errors.append('Invalid trigger pattern for ' + str(owner))
+    covered = {impact for cat in categories.values() for impact in cat.get('impacts', [])}
+    if set(catalog.get('impact_types', [])) - covered - {'integration'}:
+        errors.append('Impact without review category')
+    seen, used = set(), set()
+    for check in data.get('checks', []):
+        kid, cid = check.get('id'), check.get('category')
+        if cid not in categories or not re.fullmatch(re.escape(str(cid)) + r'-\d{2,3}', str(kid)) or kid in seen:
+            errors.append('Invalid/duplicate review check: ' + str(kid))
+            continue
+        seen.add(kid)
+        used.add(cid)
+        if check.get('severity') not in SEVERITIES:
+            errors.append('Unknown severity for ' + kid)
+        if check.get('criterion') not in criteria:
+            errors.append('Unknown criterion for ' + kid)
+        elif criteria[check['criterion']] not in (None, categories[cid].get('profile')):
+            errors.append('Criterion belongs to another profile: ' + kid)
+        for key in ('title', 'look_for', 'action'):
+            if not isinstance(check.get(key), str) or not check[key].strip():
+                errors.append('Missing %s for %s' % (key, kid))
+    errors += ['Review category without checks: ' + str(cid) for cid in sorted(set(categories) - used, key=str)]
     return errors
 
 
@@ -158,6 +231,52 @@ def selected_criteria(sources, profile_ids):
 
 def table_cell(text):
     return str(text).replace('|', '\\|').replace('\n', '<br>')
+
+
+def check_rows(checks):
+    rows = ['| ID | Mức | Lỗi | Dấu hiệu | Xử lý | Gate |', '|---|---|---|---|---|---|']
+    for c in checks:
+        rows.append('| %s | %s | %s | %s | %s | %s |' % (
+            c['id'], c['severity'], table_cell(c['title']), table_cell(c['look_for']),
+            table_cell(c['action']), c['criterion']))
+    return rows
+
+
+def applies_when(cat):
+    parts = []
+    if cat['profile']:
+        parts.append('stack ' + cat['profile'])
+    if cat['always']:
+        parts.append('mọi lần update' if not cat['profile'] else 'mọi diff có stack này')
+    else:
+        parts.append('khi diff chạm tới')
+    if cat['impacts']:
+        parts.append('impact: ' + ', '.join(cat['impacts']))
+    return '; '.join(parts)
+
+
+def review_files(sources, sha):
+    data = sources['review-checks']
+    files = {}
+    index = ['# Danh mục lỗi khi review code', '',
+             'Generated from canonical sources. Source hash: `' + sha + '`.',
+             'Policy status: ' + data['status'] + '.', '',
+             'Chọn category cho một lần update: `python3 scripts/sdlc.py review-plan`.', '',
+             '## Mức độ', '']
+    index += ['- **%s**: %s' % (s, data['severities'][s]) for s in SEVERITIES]
+    index += ['', '## Category', '', '| ID | Category | Áp dụng | Số lỗi |', '|---|---|---|---|']
+    for cat in data['categories']:
+        checks = [c for c in data['checks'] if c['category'] == cat['id']]
+        checks.sort(key=lambda c: SEVERITIES.index(c['severity']))
+        index.append('| [%s](%s.md) | %s | %s | %d |' % (
+            cat['id'], cat['id'], table_cell(cat['title']), applies_when(cat), len(checks)))
+        body = ['# %s — %s' % (cat['id'], cat['title']), '',
+                'Generated; sửa `.ai-sdlc/review-checks.json`. Áp dụng: ' + applies_when(cat) + '.', '',
+                '**' + cat['question'] + '**', ''] + check_rows(checks) + ['']
+        files['review/' + cat['id'] + '.md'] = '\n'.join(body)
+    index += ['', 'Tổng: %d lỗi trong %d category.' % (len(data['checks']), len(data['categories'])), '']
+    files['review/index.md'] = '\n'.join(index)
+    return files
 
 
 def projection_files(sources):
@@ -199,7 +318,11 @@ def projection_files(sources):
             lines.append('| %s | %s | %s | %s | | |' % (
                 c['id'], table_cell(c['gate'] + ' — ' + c['title']),
                 table_cell(c['requirement']), c['when']))
-        lines += ['', '## Reviewer confirmation', '',
+        lines += ['', '## Code review', '',
+                  '- Review plan (base..head) + category đã soi / N/A kèm lý do:',
+                  '- Finding theo mức critical/high/medium/low, mỗi finding có mã lỗi và file:dòng:',
+                  '- Danh mục lỗi: `generated/review/index.md`', '',
+                  '## Reviewer confirmation', '',
                   '- Independent reviewer / review commit:',
                   '- Blocking findings resolved:', '- Exceptions link / approver / expiry:',
                   '- AI handoff status + run ID + residual risks:',
@@ -218,8 +341,9 @@ def projection_files(sources):
     human += ['- ' + ac['id'] + ': ' + ac['expected'] for ac in context['acceptance']]
     human += ['', '## Unknowns — resolve before implementation', '']
     human += ['- ' + item for item in context['unknowns']]
-    human += ['', 'This example does not invent missing HTTP/error or duplicate-request rules.', '']
+    human += ['', 'Unknown or missing rules are never filled in automatically.', '']
     files['context/overview.md'] = '\n'.join(human)
+    files.update(review_files(sources, sha))
     files['manifest.json'] = json.dumps({'source_hash': sha,
         'files': {path: hashlib.sha256(body.encode()).hexdigest()
                   for path, body in sorted(files.items())}}, indent=2) + '\n'
@@ -245,8 +369,189 @@ def check_projections(root):
             errors.append('Stale/missing/edited projection: ' + rel)
     if generated.exists():
         for path in generated.rglob('*'):
+            if path.name == '.DS_Store':
+                continue
             if path.is_file() and path.relative_to(generated).as_posix() not in expected:
                 errors.append('Unexpected generated file: ' + str(path.relative_to(generated)))
+    return errors
+
+
+def git(repo, *args):
+    result = subprocess.run(['git', '-C', str(repo), '-c', 'core.quotepath=false'] + list(args),
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode:
+        raise ValueError('git %s failed: %s' % (args[0], result.stderr.decode('utf-8', 'replace').strip()))
+    return result.stdout.decode('utf-8', 'replace')
+
+
+def resolve_commit(repo, ref):
+    return git(repo, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').strip()
+
+
+def collect_changes(repo, base, head=None):
+    """Map changed path -> changed text (added and removed lines). Head None means working tree."""
+    repo = git(repo, 'rev-parse', '--show-toplevel').strip()
+    if base == 'HEAD' and not head and not git(repo, 'rev-list', '--all', '--max-count=1').strip():
+        start = git(repo, 'hash-object', '-t', 'tree', '--stdin').strip()  # no commit yet: empty tree
+    else:
+        start = resolve_commit(repo, base)
+    span = [start] + ([resolve_commit(repo, head)] if head else [])
+    common = ['diff', '--no-ext-diff', '--no-textconv', '--no-renames']
+    changes = {p: [] for p in git(repo, *common, '--name-only', '-z', *span, '--').split('\0') if p}
+    current, in_hunk, old = None, False, None
+    for line in git(repo, *common, '--no-color', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/',
+                    *span, '--').split('\n'):
+        if line.startswith('diff --git '):
+            current, in_hunk, old = None, False, None
+        elif line.startswith('@@'):
+            in_hunk = True
+        elif not in_hunk and line.startswith('--- a/'):
+            old = line[6:].rstrip('\t')
+        elif not in_hunk and line.startswith('+++ '):
+            current = line[6:].rstrip('\t') if line.startswith('+++ b/') else old
+        elif in_hunk and current in changes and line[:1] in ('+', '-'):
+            changes[current].append(line[1:])
+    if not head:
+        for path in git(repo, 'ls-files', '--others', '--exclude-standard', '-z').split('\0'):
+            if not path:
+                continue
+            changes[path] = []
+            target = Path(repo) / path
+            if (PLAN_PATH_ONLY.search(path) or target.is_symlink() or not target.is_file()
+                    or target.stat().st_size > PLAN_MAX_BYTES):
+                continue
+            raw = target.read_bytes()
+            if b'\0' not in raw[:8000]:
+                changes[path] = raw.decode('utf-8', 'replace').split('\n')
+    return {p: '' if PLAN_PATH_ONLY.search(p) else '\n'.join(lines) for p, lines in changes.items()}
+
+
+def review_plan(sources, changes, profiles=None, extra=()):
+    """Select review categories for a change. Pattern based: it can miss, never proves N/A."""
+    data = sources['review-checks']
+    known = {c['id'] for c in data['categories']}
+    if set(extra) - known:
+        raise ValueError('Unknown review category: ' + ', '.join(sorted(set(extra) - known)))
+    allowed = set(profiles or sources['project'].get('profiles') or data['profile_files'])
+    if allowed - set(data['profile_files']):
+        raise ValueError('Unknown profile: ' + ', '.join(sorted(allowed - set(data['profile_files']))))
+    selected, skipped = [], []
+    for cat in data['categories']:
+        hits = []
+        if cat['profile'] is None or cat['profile'] in allowed:
+            scope = data['profile_files'].get(cat['profile'])
+            for path, text in sorted(changes.items()):
+                if PLAN_IGNORED.search(path) or (scope and not re.search(scope, path)):
+                    continue
+                if any(re.search(p, path) for p in cat['paths']) or any(
+                        re.search(p, text, re.M) for p in cat['content']):
+                    hits.append(path)
+        always = cat['always'] and cat['profile'] is None
+        if always or hits or cat['id'] in extra:
+            selected.append({'category': cat, 'files': hits,
+                             'reason': 'luôn áp dụng' if always else 'khớp diff' if hits else 'reviewer thêm'})
+        else:
+            skipped.append(cat)
+    return selected, skipped
+
+
+def render_plan(sources, changes, selected, skipped, label, summary=False, min_severity='low'):
+    data = sources['review-checks']
+    limit = SEVERITIES.index(min_severity)
+    impacts = sorted({i for s in selected if s['files'] for i in s['category']['impacts']})
+    lines = ['# Review plan', '', '- Phạm vi: ' + label, '- File thay đổi: %d' % len(changes),
+             '- Category cần soi: %d / %d' % (len(selected), len(data['categories'])),
+             '- Impact gợi ý (reviewer phải xác nhận): ' + (', '.join(impacts) or 'không có'), '',
+             '| ID | Category | Vì sao | Số lỗi | File khớp |', '|---|---|---|---|---|']
+    for item in selected:
+        cat = item['category']
+        shown = ', '.join('`%s`' % table_cell(f) for f in item['files'][:3])
+        more = len(item['files']) - 3
+        count = sum(c['category'] == cat['id'] and SEVERITIES.index(c['severity']) <= limit
+                    for c in data['checks'])
+        lines.append('| %s | %s | %s | %d | %s |' % (cat['id'], table_cell(cat['title']), item['reason'],
+                     count, (shown + (' +%d' % more if more > 0 else '')) or '—'))
+    lines += ['', 'Không khớp tự động (tự thêm bằng `--add ID` nếu liên quan): ' +
+              (', '.join(c['id'] for c in skipped) or 'không có'), '',
+              'Chọn theo mẫu đường dẫn và nội dung nên có thể sót. Lỗi không có trong danh mục vẫn phải báo, '
+              'dùng `check_id: OTHER`.', '']
+    if summary:
+        lines += ['Đọc chi tiết từng category tại `generated/review/<ID>.md`.', '']
+    else:
+        for item in selected:
+            cat = item['category']
+            checks = [c for c in data['checks'] if c['category'] == cat['id']
+                      and SEVERITIES.index(c['severity']) <= limit]
+            checks.sort(key=lambda c: SEVERITIES.index(c['severity']))
+            lines += ['## %s — %s' % (cat['id'], cat['title']), '', '**' + cat['question'] + '**', '']
+            lines += check_rows(checks) + ['']
+    return '\n'.join(lines)
+
+
+def coverage_template(sources, selected, profiles):
+    chosen = {s['category']['id'] for s in selected}
+    return [{'category': c['id'], 'status': 'NotReviewed' if c['id'] in chosen else 'N/A',
+             'files': next((s['files'] for s in selected if s['category']['id'] == c['id']), []),
+             'notes': ''}
+            for c in sources['review-checks']['categories']
+            if c['profile'] is None or c['profile'] in profiles]
+
+
+def coverage_errors(sources, report, profiles, impacts):
+    data = sources['review-checks']
+    applicable = {c['id']: c for c in data['categories'] if c['profile'] is None or c['profile'] in profiles}
+    rows = report.get('review_coverage')
+    if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
+        return ['review_coverage must be a list of objects']
+    errors = []
+    ids = [r.get('category') for r in rows]
+    if any(not isinstance(i, str) for i in ids) or len(ids) != len(set(ids)) or set(ids) != set(applicable):
+        return ['Missing, duplicate or unknown review categories']
+    reviewed = set()
+    for row in rows:
+        cid, status = row['category'], row.get('status')
+        if not isinstance(row.get('notes'), str) or not row['notes'].strip():
+            errors.append('Review coverage needs notes: ' + cid)
+        if status == 'Reviewed':
+            reviewed.add(cid)
+        elif status != 'N/A':
+            errors.append('Category not reviewed: ' + cid)
+        elif applicable[cid]['always']:
+            errors.append('Category is always required: ' + cid)
+    for impact in sorted(impacts):
+        owners = {c for c, cat in applicable.items() if impact in cat['impacts']}
+        if owners and not owners & reviewed:
+            errors.append('Impact %s needs at least one reviewed category: %s' % (impact, ', '.join(sorted(owners))))
+    return errors
+
+
+def finding_errors(sources, findings):
+    errors = []
+    checks = {c['id']: c for c in sources['review-checks']['checks']}
+
+    def blank(finding, key):
+        return not isinstance(finding.get(key), str) or not finding[key].strip()
+
+    for number, finding in enumerate(findings, 1):
+        name = 'Finding %d' % number
+        severity, status, check_id = (finding.get(k) for k in ('severity', 'status', 'check_id'))
+        if severity not in SEVERITIES or status not in ('open', 'resolved'):
+            errors.append(name + ': invalid classification')
+            continue
+        if check_id != 'OTHER' and (not isinstance(check_id, str) or check_id not in checks):
+            errors.append(name + ': check_id must be a known review check or OTHER')
+        elif check_id in checks and SEVERITIES.index(severity) > SEVERITIES.index(
+                checks[check_id]['severity']) and blank(finding, 'severity_reason'):
+            errors.append(name + ': lowering severity below %s needs severity_reason' % checks[check_id]['severity'])
+        for key in ('location', 'summary', 'failure_scenario'):
+            if blank(finding, key):
+                errors.append(name + ': missing ' + key)
+        if status == 'resolved' and blank(finding, 'resolution'):
+            errors.append(name + ': resolved finding needs resolution')
+        if status == 'open' and severity in ('critical', 'high'):
+            errors.append(name + ': unresolved blocking finding')
+        elif status == 'open' and blank(finding, 'disposition'):
+            errors.append(name + ': open finding needs disposition')
     return errors
 
 
@@ -256,7 +561,8 @@ def validate_review(root, report, commit, context_revision, profiles, allow_exam
     if errors:
         return errors
     required_fields = {'schema_version', 'commit', 'context_revision', 'source_hash',
-                       'profiles', 'impacts', 'results', 'verification_runs', 'findings'}
+                       'profiles', 'impacts', 'results', 'verification_runs', 'findings',
+                       'review_coverage'}
     if required_fields - set(report):
         errors.append('Required report fields missing')
     example_allowed = allow_example and report.get('example') is True
@@ -344,11 +650,8 @@ def validate_review(root, report, commit, context_revision, profiles, allow_exam
     if not isinstance(findings, list) or any(not isinstance(f, dict) for f in findings):
         errors.append('Findings must be a list of objects')
     else:
-        for finding in findings:
-            if finding.get('severity') not in ('critical', 'high', 'medium', 'low') or finding.get('status') not in ('open', 'resolved'):
-                errors.append('Invalid finding classification')
-            elif finding['severity'] in ('critical', 'high') and finding['status'] != 'resolved':
-                errors.append('Unresolved blocking finding')
+        errors += finding_errors(sources, findings)
+    errors += coverage_errors(sources, report, profiles, impacts)
     return errors
 
 
@@ -378,6 +681,226 @@ def validate_debt(ledger):
     return errors
 
 
+OPTIONS_BEGIN = '<!-- ai-sdlc-options:begin (managed by scripts/sdlc.py token-options) -->'
+OPTIONS_END = '<!-- ai-sdlc-options:end -->'
+
+
+def load_token_options(root):
+    return read_json(Path(root) / '.ai-sdlc/token-options.json')
+
+
+def token_option_errors(data):
+    errors, seen = [], set()
+    if data.get('schema_version') != '1.0':
+        errors.append('Unsupported token-options schema_version')
+    if any(not isinstance(p, str) or not p or p.startswith(('/', '~')) or '..' in p
+           for p in data.get('ignore_patterns', [])):
+        errors.append('Token ignore patterns must stay inside the project')
+    for option in data.get('options', []):
+        oid = option.get('id')
+        if not isinstance(oid, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', oid) or oid in seen:
+            errors.append('Invalid/duplicate token option: ' + str(oid))
+        seen.add(oid)
+        if option.get('kind') not in ('builtin', 'external'):
+            errors.append('Unknown token option kind: ' + str(oid))
+        for key in ('title', 'saves', 'tradeoff', 'instruction'):
+            if not isinstance(option.get(key), str) or not option[key].strip():
+                errors.append('Missing %s for token option %s' % (key, oid))
+        if option.get('kind') == 'external' and (
+                option.get('recommended') or not option.get('license') or not option.get('detect')
+                or not option.get('install')):
+            errors.append('External token option needs license/detect/install and is never preselected: ' + str(oid))
+    return errors
+
+
+def option_state(option):
+    if option['kind'] == 'builtin':
+        return 'có sẵn'
+    return 'đã có trên máy' if any(shutil.which(name) for name in option['detect']) else 'chưa cài'
+
+
+def render_token_options(data, selected=()):
+    lines = []
+    for number, option in enumerate(data['options'], 1):
+        mark = 'x' if option['id'] in selected else ' '
+        lines += ['%2d. [%s] %s — %s (%s%s%s)' % (
+            number, mark, option['id'], option['title'], option_state(option),
+            ', đề xuất' if option['recommended'] else '',
+            ', ' + option['license'] if option['license'] else ''),
+            '      Lợi: ' + option['saves'], '      Đổi lại: ' + option['tradeoff']]
+    return '\n'.join(lines)
+
+
+def parse_selection(data, text):
+    ids = [o['id'] for o in data['options']]
+    text = text.strip().lower()
+    if text in ('', 'recommended'):
+        return [o['id'] for o in data['options'] if o['recommended']]
+    if text in ('0', 'none'):
+        return []
+    chosen = set()
+    for part in re.split(r'[,\s]+', text):
+        if part.isdigit() and 1 <= int(part) <= len(ids):
+            chosen.add(ids[int(part) - 1])
+        elif part in ids:
+            chosen.add(part)
+        elif part:
+            raise ValueError('Unknown token option: ' + part)
+    return [i for i in ids if i in chosen]
+
+
+def write_text(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + '.ai-sdlc-tmp')
+    temp.write_text(text, encoding='utf-8')
+    if path.exists():
+        shutil.copymode(str(path), str(temp))
+    os.replace(str(temp), str(path))
+
+
+def replace_block(path, begin, end, body):
+    text = path.read_text(encoding='utf-8') if path.is_file() else ''
+    if text.count(begin) != text.count(end) or text.count(begin) > 1:
+        raise ValueError('Damaged managed block in ' + path.name)
+    block = begin + '\n' + body + '\n' + end if body else ''
+    if begin in text:
+        start, stop = text.index(begin), text.index(end) + len(end)
+        if stop <= start:
+            raise ValueError('Damaged managed block in ' + path.name)
+        text = text[:start] + block + text[stop:].lstrip('\n') if not block else text[:start] + block + text[stop:]
+    elif block:
+        text = text.rstrip('\n') + ('\n\n' if text.strip() else '') + block + '\n'
+    else:
+        return False
+    write_text(path, text)
+    return True
+
+
+def apply_token_options(root, selected):
+    """Record the user's choice and apply built-in options. Never installs external tools."""
+    root = Path(root)
+    data = load_token_options(root)
+    project_path = root / '.ai-sdlc/project.json'
+    project = read_json(project_path)
+    previous = project.get('optimize', {}).get('token_options', [])
+    # Parse every file first so a malformed one stops the command before anything is written.
+    settings_path = root / '.claude/settings.json'
+    settings = read_json(settings_path) if settings_path.is_file() else {}
+    if not isinstance(settings, dict) or not isinstance(settings.get('permissions', {}), dict) or not isinstance(
+            settings.get('permissions', {}).get('deny', []), list):
+        raise ValueError('.claude/settings.json has an unexpected shape')
+    changed = ['.ai-sdlc/project.json']
+    by_id = {o['id']: o for o in data['options']}
+    body = '\n'.join(['## Tiết kiệm token', ''] + ['- ' + by_id[i]['instruction'] for i in selected]) if selected else ''
+    if replace_block(root / 'AGENTS.md', OPTIONS_BEGIN, OPTIONS_END, body):
+        changed.append('AGENTS.md')
+    rules = ['Read(./%s)' % p for p in data['ignore_patterns']]
+    deny = settings.get('permissions', {}).get('deny', [])
+    added = project.get('optimize', {}).get('managed_deny', [])
+    wanted = 'ignore-context' in selected
+    kept = [rule for rule in deny if rule not in added]
+    managed = [rule for rule in rules if rule not in kept] if wanted else []
+    if kept + managed != deny:
+        settings.setdefault('permissions', {})['deny'] = kept + managed
+        write_text(settings_path, json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
+        changed.append('.claude/settings.json')
+    if (root / '.cursor').is_dir() or (root / '.cursorignore').is_file():
+        if replace_block(root / '.cursorignore', '# ai-sdlc-options:begin', '# ai-sdlc-options:end',
+                         '\n'.join(data['ignore_patterns']) if wanted else ''):
+            changed.append('.cursorignore')
+    project['optimize'] = {'token_options': selected, 'managed_deny': managed}
+    if previous != selected and str(project.get('revision', '')).isdigit():
+        project['revision'] = str(int(project['revision']) + 1)
+    write_text(project_path, json.dumps(project, ensure_ascii=False, indent=2) + '\n')
+    generate(root)
+    missing = [by_id[i] for i in selected if option_state(by_id[i]) == 'chưa cài']
+    return changed + ['generated/'], missing
+
+
+def choose_token_options(root, select=None, stream=None):
+    data = load_token_options(root)
+    errors = token_option_errors(data)
+    if errors:
+        raise ValueError('; '.join(errors))
+    current = read_json(Path(root) / '.ai-sdlc/project.json').get('optimize', {}).get('token_options')
+    if select is None:
+        print(render_token_options(data, current or []))
+        if not (stream or sys.stdin).isatty():
+            print('\nChưa ghi gì. Hỏi người dùng rồi chạy: token-options --select <id,id|recommended|none>')
+            return 0
+        select = input('\nChọn số hoặc id, cách nhau bằng dấu phẩy (Enter = đề xuất, 0 = không chọn): ')
+    selected = parse_selection(data, select)
+    changed, missing = apply_token_options(root, selected)
+    print('Đã chọn: ' + (', '.join(selected) or 'không có'))
+    print('Đã ghi: ' + ', '.join(changed))
+    for option in missing:
+        print('Cần người dùng tự cài %s (%s): %s' % (option['id'], option['license'], option['install']))
+    return 0
+
+
+RUN_ERROR = re.compile(r'(?i)\b(error|exception|fail(ed|ure|ures)?|fatal|panic|traceback|assert\w*)\b')
+
+
+def run_compact(root, command, tail=15):
+    """Run a command without a shell, keep the full log on disk and print a short summary."""
+    if not command:
+        raise ValueError('Missing command after --')
+    logs = Path(root) / '.ai-sdlc/runs'
+    logs.mkdir(parents=True, exist_ok=True)
+    if not (logs / '.gitignore').exists():
+        (logs / '.gitignore').write_text('*\n', encoding='utf-8')
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    log = logs / (stamp + '-' + re.sub(r'[^A-Za-z0-9_.-]', '_', Path(command[0]).name) + '.log')
+    started = time.monotonic()
+    with log.open('wb') as output:
+        try:
+            code = subprocess.call(command, stdout=output, stderr=subprocess.STDOUT)
+        except OSError as exc:
+            output.write(str(exc).encode('utf-8'))
+            code = 127
+    raw = log.read_bytes()
+    lines = raw.decode('utf-8', 'replace').splitlines()
+    try:
+        commit = resolve_commit(root, 'HEAD') + (' (working tree có thay đổi)' if git(root, 'status', '--porcelain') else '')
+    except (ValueError, OSError):
+        commit = 'không xác định'
+    print('exit=%d; %.1fs; %d dòng; commit=%s' % (code, time.monotonic() - started, len(lines), commit))
+    print('log=%s; sha256=%s' % (log, hashlib.sha256(raw).hexdigest()))
+    if code:
+        start = max(0, len(lines) - 80)
+        early = [(n, text) for n, text in enumerate(lines[:start], 1) if RUN_ERROR.search(text)]
+        for n, text in early[:40]:
+            print('%d: %s' % (n, text[:500]))
+        if len(early) > 40:
+            print('... còn %d dòng lỗi khác trong log' % (len(early) - 40))
+        shown = lines[start:]
+    else:
+        shown = lines[-tail:] if tail else []
+    for text in shown:
+        print(text[:500])
+    return code
+
+
+def installed_errors(root):
+    """Everything an installation must satisfy; used by init, upgrade and status."""
+    sources = load_sources(root)
+    errors = definition_errors(sources)
+    if not errors:
+        errors = skill_file_errors(root, sources) + check_projections(root)
+    errors += token_option_errors(load_token_options(root))
+    return errors + validate_debt(read_json(Path(root) / '.ai-sdlc/debt.json'))
+
+
+def installer():
+    sys.dont_write_bytecode = True  # keep __pycache__ out of the project's scripts/
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import sdlc_install
+    finally:
+        sys.path.pop(0)
+    return sdlc_install
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT)
@@ -392,8 +915,46 @@ def main():
     review.add_argument('--allow-example', action='store_true', help='Demonstration only; never a CI merge gate')
     debt = sub.add_parser('validate-debt')
     debt.add_argument('ledger', type=Path)
+    plan = sub.add_parser('review-plan', help='Select review categories and checks for a change')
+    plan.add_argument('--base', default='HEAD', help='Compare from this commit (default: HEAD)')
+    plan.add_argument('--head', help='Compare to this commit (default: working tree incl. untracked files)')
+    plan.add_argument('--repo', type=Path, help='Repository to inspect (default: --root)')
+    plan.add_argument('--profiles', nargs='+')
+    plan.add_argument('--add', nargs='+', default=[], metavar='ID', help='Force extra categories')
+    plan.add_argument('--min-severity', choices=SEVERITIES, default='low')
+    plan.add_argument('--summary', action='store_true', help='List categories only')
+    plan.add_argument('--coverage', action='store_true', help='Print a review_coverage JSON skeleton')
+    tokens = sub.add_parser('token-options', help='Choose token-saving options at init')
+    tokens.add_argument('--select', help='Comma separated ids, "recommended" or "none"')
+    runner = sub.add_parser('run', help='Run a command, keep the full log, print a short summary')
+    runner.add_argument('--tail', type=int, default=15)
+    runner.add_argument('argv', nargs=argparse.REMAINDER, metavar='-- command')
+    install = installer()
+    install.add_parsers(sub)
     args = parser.parse_args()
     try:
+        if args.command in ('init', 'upgrade', 'status', 'version'):
+            return install.main(sys.modules[__name__], args)
+        if args.command == 'run':
+            return run_compact(args.root, args.argv[1:] if args.argv[:1] == ['--'] else args.argv, max(0, args.tail))
+        if args.command == 'token-options':
+            return choose_token_options(args.root, args.select)
+        if args.command == 'review-plan':
+            sources = load_sources(args.root)
+            errors = definition_errors(sources)
+            if errors:
+                raise ValueError('; '.join(errors))
+            repo = args.repo or args.root
+            changes = collect_changes(repo, args.base, args.head)
+            selected, skipped = review_plan(sources, changes, args.profiles, args.add)
+            if args.coverage:
+                profiles = args.profiles or sources['project'].get('profiles') or sorted(
+                    {s['category']['profile'] for s in selected} - {None})
+                print(json.dumps(coverage_template(sources, selected, profiles), ensure_ascii=False, indent=2))
+            else:
+                print(render_plan(sources, changes, selected, skipped,
+                                  '%s..%s' % (args.base, args.head or 'working tree'), args.summary, args.min_severity))
+            return 0
         if args.command == 'generate':
             print('Generated %d files' % generate(args.root))
             return 0
@@ -402,8 +963,11 @@ def main():
         elif args.command == 'check-definitions':
             sources = load_sources(args.root)
             errors = definition_errors(sources)
+            if install.is_source(args.root):
+                errors += install.distribution_errors(args.root)
             if not errors:
                 errors.extend(skill_file_errors(args.root, sources))
+                errors.extend(token_option_errors(load_token_options(args.root)))
         elif args.command == 'validate-debt':
             errors = validate_debt(read_json(args.ledger))
         else:
