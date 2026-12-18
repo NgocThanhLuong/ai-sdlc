@@ -1,0 +1,172 @@
+"""Plain-language questions for a person installing AI SDLC in a terminal. Source repository only.
+
+One rule everywhere: pressing Enter picks the complete option, and a wrong answer is asked again.
+"""
+import os
+from pathlib import Path
+import re
+
+STACKS = {'java-spring': 'Java / Spring', 'typescript-node': 'JavaScript, TypeScript, React, Node.js',
+          'python-fastapi': 'Python', 'csharp-aspnet': 'C# / .NET', 'go': 'Go', 'rust': 'Rust', 'c-cpp': 'C / C++'}
+TOOLS = {'claude': 'Claude Code', 'codex': 'OpenAI Codex', 'copilot': 'GitHub Copilot'}
+YES, NO = ('', 'y', 'yes', 'c', 'co', 'có', '1'), ('n', 'no', 'k', 'khong', 'không', '0')
+
+
+class Wizard:
+    def __init__(self, install, core, source):
+        self.install, self.core, self.source, self.step, self.steps = install, core, source, 0, 0
+
+    def say(self, text=''):
+        self.install.say(text)
+
+    def read(self, prompt):
+        try:
+            return input(prompt).strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            raise self.install.Stopped('Đã dừng, chưa ghi gì.')
+
+    def title(self, text, help_text=''):
+        self.step += 1
+        self.say('\n' + ('[%d/%d] ' % (self.step, self.steps) if self.steps else '') + text)
+        for line in help_text.split('\n') if help_text else []:
+            self.say('      ' + line)
+
+    def one(self, options):
+        """Pick one of [(value, label, explanation)]; the first is the Enter choice."""
+        for number, (_, label, text) in enumerate(options, 1):
+            self.say('  %d. %s%s' % (number, label, '  (Enter)' if number == 1 else ''))
+            if text:
+                self.say('       ' + text)
+        while True:
+            answer = self.read('Gõ số rồi nhấn Enter: ')
+            if not answer:
+                return options[0][0]
+            if answer.isdigit() and 1 <= int(answer) <= len(options):
+                return options[int(answer) - 1][0]
+            self.say('  Chưa hiểu "%s". Hãy gõ một số từ 1 đến %d.' % (answer, len(options)))
+
+    def many(self, options, chosen, enter):
+        """Pick several of [(value, label, explanation)]."""
+        for number, (value, label, text) in enumerate(options, 1):
+            self.say('  %d. %s%s' % (number, label, '' if not text else ' — ' + text))
+        while True:
+            answer = self.read('Gõ các số cách nhau bằng dấu cách, 0 = không chọn (Enter = %s): ' % enter).lower()
+            if not answer:
+                return chosen
+            parts = [p for p in re.split(r'[,;\s]+', answer) if p]
+            if parts == ['0']:
+                return []
+            if all(p.isdigit() and 1 <= int(p) <= len(options) for p in parts):
+                numbers = {int(p) for p in parts}
+                return [o[0] for n, o in enumerate(options, 1) if n in numbers]
+            self.say('  Chưa hiểu "%s". Ví dụ: gõ 1 3 để chọn mục 1 và 3.' % answer)
+
+    def yes(self, question):
+        while True:
+            answer = self.read(question + ' (Enter = có, n = không): ').lower()
+            if answer in YES:
+                return True
+            if answer in NO:
+                return False
+            self.say('  Hãy nhấn Enter để đồng ý, hoặc gõ n để từ chối.')
+
+    # --- the questions ---
+
+    def project(self):
+        here, parent = Path.cwd(), Path(self.source).parent
+        guess = here if not self.install.is_source(here) else parent if (parent / '.git').exists() else None
+        self.say('\nCài vào project nào?')
+        while True:
+            answer = self.read('Đường dẫn thư mục project%s: ' % (' (Enter = %s)' % guess if guess else ''))
+            path = Path(os.path.expanduser(answer.strip('\'"').replace('\\ ', ' '))) if answer else guess
+            if path and path.is_dir() and not self.install.is_source(path):
+                return str(path)
+            self.say('  Không dùng được thư mục này. Hãy kéo thả thư mục project vào đây, hoặc gõ đường dẫn đầy đủ.')
+
+    def mode(self):
+        self.say('\nBạn muốn cài thế nào? Không chắc thì nhấn Enter.')
+        return self.one([
+            ('all', 'Đầy đủ', 'Cài tất cả, không thiếu phần nào. Không hỏi thêm về từng phần.'),
+            ('default', 'Gọn', 'Chỉ cài cho công cụ AI tìm thấy trên máy này. Bổ sung sau được.'),
+            ('custom', 'Tự chọn', 'Hỏi từng phần, có giải thích. Enter ở mọi câu vẫn là đầy đủ.')])
+
+    def stacks(self, found):
+        self.title('Project viết bằng ngôn ngữ nào?', 'Để chọn đúng checklist review code.' + (
+            '\nĐã nhận ra: ' + ', '.join('%s (từ file %s)' % (STACKS[p], f) for p, f in found.items()) if found else
+            '\nChưa nhận ra vì project chưa có code. Chưa biết thì nhấn Enter, sửa sau được.'))
+        names = [STACKS[p] for p in found]
+        return self.many([(p, label, '') for p, label in STACKS.items()], list(found), ' + '.join(names) or 'để sau')
+
+    def tools(self):
+        self.title('Bạn dùng công cụ AI nào?', 'Mỗi công cụ cần file riêng thì mới đọc được quy trình. Cài dư không ảnh hưởng gì.')
+        while True:
+            picked = self.many([(k, v, '') for k, v in TOOLS.items()], list(TOOLS), 'cả ba')
+            if picked:
+                return picked
+            self.say('  Cần ít nhất một công cụ.')
+
+    def harness(self):
+        self.title('Có cài nhóm agent phối hợp (harness) không?', 'Giúp AI chia việc cho nhiều agent chuyên trách, ví dụ một viết code, một kiểm tra.')
+        return self.one([('all', 'Có, đầy đủ', 'Bộ tạo nhóm agent và 15 nhóm dựng sẵn cho Copilot.'),
+                         ('core', 'Chỉ bộ tạo nhóm agent', ''), ('none', 'Không', '')])
+
+    def learning(self):
+        self.title('Cho AI tự rút kinh nghiệm từ lỗi?', 'Lỗi lặp lại sẽ được ghi thành bài học và nhắc lại ở phiên sau. Dữ liệu nằm trong project, '
+                   'không gửi đi đâu.\nChạy tự động với Claude Code.')
+        return 'on' if self.yes('Bật tự học?') else 'off'
+
+    def tokens(self):
+        data = self.core.load_token_options(self.source)['options']
+        inner = [o for o in data if o['kind'] == 'builtin']
+        outer = [o for o in data if o['kind'] == 'external']
+        self.title('Cách tiết kiệm token (có sẵn, không cần cài thêm gì)')
+        chosen = self.many([(o['id'], o['title'], o['saves']) for o in inner], [o['id'] for o in inner], 'tất cả')
+        self.title('Công cụ ngoài để tiết kiệm token thêm (không bắt buộc)', 'Chỉ thêm hướng dẫn cho AI. Phần mềm thì bạn tự cài sau nếu muốn; không có vẫn chạy bình thường.')
+        chosen += self.many([(o['id'], o['title'], self.core.option_state(o)) for o in outer], [o['id'] for o in outer], 'tất cả')
+        return ','.join(chosen) or 'none'
+
+    def ci(self):
+        self.title('Thêm bước kiểm tra tự động trên GitHub?', 'Mỗi lần push, GitHub kiểm tra cấu hình SDLC có hợp lệ không.')
+        return self.yes('Thêm?')
+
+    def fill(self, args, project, found, need_stack):
+        """Turn the answers into the same options the command line takes."""
+        given = [args.profiles, args.token_options, args.providers, args.harness, args.learning]
+        mode = 'custom' if any(v is not None for v in given) or args.no_ci else self.mode()
+        if mode != 'custom':
+            args.preset = mode
+            if need_stack and args.profiles is None and not found:
+                args.profiles = ','.join(self.stacks(found)) or 'none'
+            return
+        stack = need_stack and args.profiles is None
+        self.step, self.steps = 0, sum((stack, args.providers is None, args.harness is None, args.learning is None,
+                                        not args.no_ci)) + 2 * (args.token_options is None)
+        if stack:
+            args.profiles = ','.join(self.stacks(found)) or 'none'
+        if args.providers is None:
+            args.providers = ','.join(self.tools())
+        if args.harness is None:
+            args.harness = self.harness()
+        if args.learning is None:
+            args.learning = self.learning()
+        if args.token_options is None:
+            args.token_options = self.tokens()
+        if not args.no_ci:
+            args.no_ci = not self.ci()
+
+    def existing(self, old, new):
+        self.say('\nProject này đã cài AI SDLC %s.' % old + ('' if old == new else ' Bản mới là %s.' % new))
+        return self.one([('all', 'Bổ sung cho đủ tất cả' + ('' if old == new else ' và lên bản mới'), 'Giữ nguyên dữ liệu và cấu hình của bạn.'),
+                         ('keep', 'Chỉ cập nhật những phần đang có', ''), ('stop', 'Thoát', '')])
+
+    def conflict(self, conflicts):
+        self.say('\n%d file đã có sẵn và khác với bản của SDLC:' % len(conflicts))
+        for name, why in conflicts[:15]:
+            self.say('  - %s: %s' % (name, why))
+        if len(conflicts) > 15:
+            self.say('  ... và %d file khác' % (len(conflicts) - 15))
+        self.say('Bạn muốn làm gì với các file này?')
+        return self.one([('stop', 'Dừng lại để tôi xem trước', 'Chưa ghi gì.'),
+                         ('replace', 'Thay bằng bản của SDLC', 'Bản của bạn được lưu trong .ai-sdlc/backup/.'),
+                         ('keep', 'Giữ bản của tôi', 'Phần SDLC ở các file đó sẽ thiếu.')])

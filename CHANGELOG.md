@@ -2,6 +2,19 @@
 
 Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi định dạng và phần đó được ghi ở mục "Cần làm khi nâng cấp".
 
+## 0.4.0 - 2026-12-18
+
+### Thêm
+- Trình cài đặt hỏi bằng lời dễ hiểu: một câu chính (Đầy đủ, Gọn, Tự chọn), nhấn Enter là chọn đầy đủ, gõ sai thì hỏi lại. Chạy `install.sh` không tham số là đủ.
+- Gặp file trùng, thiếu git hoặc project đã cài thì hỏi cách xử lý ngay tại chỗ.
+- `status` và cuối lệnh cài in bảng kiểm tra từng phần, kèm kết luận đủ, đúng như đã chọn, hay chưa ổn.
+- `status` phát hiện cả hook tự học, hướng dẫn tiết kiệm token và luật chặn đọc file bị mất.
+- `upgrade --preset all` bổ sung mọi phần còn thiếu bằng một lệnh.
+
+### Sửa
+- Chỉ ghi `.claude/settings.json` khi project dùng Claude Code.
+- Cách cài công cụ ngoài có tên gói và phiên bản cụ thể.
+
 ## 0.3.0 - 2026-12-18
 
 ### Thêm

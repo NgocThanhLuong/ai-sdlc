@@ -121,8 +121,7 @@
     },
     {
       "from": "vendor/harness/PROVENANCE.json",
-      "to": ".ai-sdlc/licenses/PROVENANCE.json",
-      "optional": "harness"
+      "to": ".ai-sdlc/licenses/PROVENANCE.json"
     },
     {
       "from": "vendor/harness/claude/LICENSE",
@@ -201,7 +200,8 @@
     ".gitignore": "Quy tắc của repo nguồn; thư mục log và backup tự có .gitignore",
     "tools/": "Công cụ cho người bảo trì ai-sdlc: đóng gói lại harness từ nguồn gốc",
     "install.sh": "Lối vào để cài, chạy từ repo nguồn",
-    "install.ps1": "Lối vào để cài trên Windows, chạy từ repo nguồn"
+    "install.ps1": "Lối vào để cài trên Windows, chạy từ repo nguồn",
+    "scripts/sdlc_wizard.py": "Câu hỏi của trình cài đặt, chỉ dùng khi chạy từ repo nguồn"
   },
   "legacy_hashes": {
     ".github/workflows/ai-sdlc.yml": [

@@ -16,18 +16,18 @@ Nền tảng chuẩn hóa và điều phối phát triển phần mềm với AI
 ## Cài vào project
 
 ```bash
-python3 scripts/sdlc.py init <project>
+./install.sh
 ```
 
-```bash
-python3 scripts/sdlc.py upgrade <project>
-```
+Trả lời vài câu hỏi, hoặc nhấn Enter hết để cài đầy đủ. Không muốn bị hỏi: `./install.sh <project> all`.
 
-```bash
-python3 scripts/sdlc.py uninstall <project>
-```
+| Việc | Lệnh |
+|---|---|
+| Kiểm tra đủ hay thiếu | `python3 scripts/sdlc.py status <project>` |
+| Lên bản mới và bổ sung cho đủ | `python3 scripts/sdlc.py upgrade <project> --preset all` |
+| Gỡ, giữ dữ liệu của project | `python3 scripts/sdlc.py uninstall <project>` |
 
-Cài một lệnh, không hỏi, không cần AI: `./install.sh <project>` hoặc `./install.sh <project> all`; `presets` in nội dung từng gói. Xem trước bằng `--dry-run`; kiểm tra bằng `status` và `version`. Chi tiết: [Cài đặt, nâng cấp và quản lý phiên bản](docs/install.md).
+Chi tiết: [Cài đặt, nâng cấp và quản lý phiên bản](docs/install.md).
 
 ## Kiểm tra baseline
 

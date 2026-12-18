@@ -5,24 +5,48 @@ Cần Python 3.9 trở lên và git. `<AI_SDLC>` là thư mục clone của repo
 ## Cài vào project
 
 ```bash
-python3 <AI_SDLC>/scripts/sdlc.py init <project>
+<AI_SDLC>/install.sh
 ```
 
-Lệnh hỏi stack, các mục tiết kiệm token, rồi hỏi xác nhận trước khi ghi. Project chưa có git thì thêm `--git-init`.
+Trên Windows dùng `install.ps1`. Lệnh hỏi cài vào thư mục nào, rồi một câu chính:
 
-### Cài bằng một lệnh, không cần AI
+1. **Đầy đủ**: cài tất cả. Nhấn Enter là chọn mục này.
+2. **Gọn**: chỉ cho công cụ AI tìm thấy trên máy.
+3. **Tự chọn**: hỏi từng phần, có giải thích.
 
-```bash
-<AI_SDLC>/install.sh <project>
-```
+Ở mọi câu hỏi, **nhấn Enter là chọn đầy đủ**. Gõ sai thì được hỏi lại. Trước khi ghi có bảng tóm tắt để xác nhận; bấm Ctrl+C lúc nào cũng dừng được mà chưa ghi gì.
+
+### Không hỏi gì
 
 ```bash
 <AI_SDLC>/install.sh <project> all
 ```
 
-Trên Windows dùng `install.ps1` với cùng tham số. Cả hai chỉ gọi `init --preset default` hoặc `--preset all`; tùy chọn khác thêm ở cuối, ví dụ `--git-init`.
+```bash
+<AI_SDLC>/install.sh <project> default
+```
 
-Lệnh không hỏi gì. Stack, công cụ AI và lệnh build/test được đọc từ file trong project. Gặp file trùng thì dừng trước khi ghi. Cuối lệnh báo đã cài bao nhiêu trên tổng số file và phần nào chưa gồm.
+Không cần AI. Ngôn ngữ, công cụ AI và lệnh build/test được đọc từ file trong project. Gặp file trùng thì dừng trước khi ghi. Tùy chọn khác thêm ở cuối, ví dụ `--git-init`.
+
+### Làm sao biết đã đủ
+
+Cuối lệnh cài, và mỗi lần chạy `python3 scripts/sdlc.py status`, có bảng kiểm tra từng phần:
+
+| Dấu | Nghĩa |
+|---|---|
+| `✓` | Đủ |
+| `–` | Chưa cài vì không chọn; dòng kết quả có lệnh để bổ sung |
+| `✗` | Bị thiếu, bị sửa tay hoặc lỗi |
+
+Dòng cuối là một trong ba kết luận: **ĐỦ**, **ĐÚNG NHƯ ĐÃ CHỌN** hoặc **CHƯA ỔN**. Bổ sung mọi phần còn thiếu:
+
+```bash
+python3 <AI_SDLC>/scripts/sdlc.py upgrade <project> --preset all
+```
+
+Phần mềm ngoài (ast-grep, ccusage…) không bắt buộc và không được tự cài; lệnh in sẵn câu lệnh để bạn chạy.
+
+### Hai gói
 
 | | `default` | `all` |
 |---|---|---|
@@ -42,7 +66,7 @@ Lệnh không hỏi gì. Stack, công cụ AI và lệnh build/test được đ�
 | `--dry-run` | Dựng và kiểm tra thử, in danh sách thay đổi, không ghi |
 | `--profiles java-spring,typescript-node` | Chọn stack sẵn; `none` để trống |
 | `--token-options recommended` | Chọn sẵn mục tiết kiệm token; `none` hoặc danh sách id |
-| `--preset default\|all` | Cài bằng một lệnh, không hỏi (`full` là tên khác của `all`) |
+| `--preset default\|all` | Chọn sẵn gói; dùng được cho cả `init` và `upgrade` (`full` là tên khác của `all`) |
 | `--providers claude,codex,copilot` | Công cụ AI; `auto` hoặc `all` |
 | `--harness none\|core\|all` | Mức harness |
 | `--learning on\|off` | Tự học và hook của Claude Code |
@@ -65,7 +89,7 @@ python3 <AI_SDLC>/scripts/sdlc.py upgrade <project>
 Lệnh in phần CHANGELOG giữa hai phiên bản. Chạy từ chính project thì phải chỉ nguồn:
 
 ```bash
-python3 scripts/sdlc.py upgrade --source <đường dẫn hoặc URL> --ref v0.2.0
+python3 scripts/sdlc.py upgrade --source <đường dẫn hoặc URL> --ref v0.4.0
 ```
 
 `--ref` nhận tag, nhánh hoặc commit, và chạy đúng bộ cài của phiên bản đó. `--source` là URL nghĩa là tải và chạy code từ đó, nên lệnh chỉ nhận URL khi bạn tự chạy trong terminal và xác nhận commit. Muốn hạ phiên bản thì thêm `--allow-downgrade`; bản 0.1.0 chưa có bộ cài nên không hạ về được.

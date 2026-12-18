@@ -484,7 +484,7 @@ def set_enabled(core, root, on):
     install = core.installer()
     path = install.target_path(root, '.claude/settings.json')
     before = core.read_json(path) if path.is_file() else {}
-    after = merge_hooks(before, on)
+    after = merge_hooks(before, on and core.uses_claude(root))
     config_path = install.target_path(root, '.ai-sdlc/project.json')
     config = core.read_json(config_path)
     if after != before:

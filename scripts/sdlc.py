@@ -793,6 +793,13 @@ def token_block(data, selected):
     return '\n'.join(['## Tiết kiệm token', ''] + ['- ' + text for text in chosen]) if chosen else ''
 
 
+def uses_claude(root):
+    try:
+        return 'claude' in read_json(Path(root) / '.ai-sdlc/install.json').get('providers', ['claude'])
+    except (OSError, ValueError, AttributeError, TypeError):
+        return True
+
+
 def apply_token_options(root, selected):
     """Record the user's choice and apply built-in options. Never installs external tools."""
     root = Path(root)
@@ -814,8 +821,9 @@ def apply_token_options(root, selected):
     deny = settings.get('permissions', {}).get('deny', [])
     added = known_deny_rules(data) & set(project.get('optimize', {}).get('managed_deny', []))
     wanted = 'ignore-context' in selected
+    claude = uses_claude(root)
     kept = [rule for rule in deny if rule not in added]
-    managed = [rule for rule in rules if rule not in kept] if wanted else []
+    managed = [rule for rule in rules if rule not in kept] if wanted and claude else []
     if kept + managed != deny:
         settings.setdefault('permissions', {})['deny'] = kept + managed
         write_text(root, '.claude/settings.json', json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
@@ -1000,6 +1008,9 @@ def main():
     runner = sub.add_parser('run', help='Run a command declared in project.json, print a short summary')
     runner.add_argument('--tail', type=int, default=15)
     runner.add_argument('argv', nargs=argparse.REMAINDER, metavar='name | -- command')
+    for stream in (sys.stdout, sys.stderr):  # Vietnamese text on consoles with a legacy code page
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8', errors='replace')
     install = installer()
     install.add_parsers(sub)
     learner().add_parser(sub)
@@ -1054,7 +1065,16 @@ def main():
         if not errors:
             print('PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.')
         return 1 if errors else 0
+    except KeyboardInterrupt:
+        print('\nĐã dừng.', file=sys.stderr)
+        return 130
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        if isinstance(exc, install.Stopped):
+            print(plain(exc))
+            return 1
+        if isinstance(exc, install.InstallError):
+            print('Không làm được: ' + plain(exc), file=sys.stderr)
+            return 2
         print('FAIL: malformed input or unavailable source: ' + plain(exc), file=sys.stderr)
         return 2
 
