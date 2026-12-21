@@ -8,13 +8,7 @@ Cần Python 3.9 trở lên và git. `<AI_SDLC>` là thư mục clone của repo
 <AI_SDLC>/install.sh
 ```
 
-Trên Windows dùng `install.ps1`. Lệnh hỏi cài vào thư mục nào, rồi một câu chính:
-
-1. **Đầy đủ**: cài tất cả. Nhấn Enter là chọn mục này.
-2. **Gọn**: chỉ cho công cụ AI tìm thấy trên máy.
-3. **Tự chọn**: hỏi từng phần, có giải thích.
-
-Ở mọi câu hỏi, **nhấn Enter là chọn đầy đủ**. Gõ sai thì được hỏi lại. Trước khi ghi có bảng tóm tắt để xác nhận; bấm Ctrl+C lúc nào cũng dừng được mà chưa ghi gì.
+Trên Windows dùng `install.ps1`. Lệnh hỏi cài vào thư mục nào, rồi hỏi từng phần một, có giải thích: ngôn ngữ, công cụ AI, harness, tự học, tiết kiệm token và kiểm tra tự động trên GitHub. Ở mọi câu hỏi, **nhấn Enter là chọn mục đầy đủ/không chọn**. Gõ sai thì được hỏi lại. Trước khi ghi có bảng tóm tắt để xác nhận; bấm Ctrl+C lúc nào cũng dừng được mà chưa ghi gì.
 
 ### Không hỏi gì
 

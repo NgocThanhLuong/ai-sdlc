@@ -84,13 +84,6 @@ class Wizard:
                 return str(path)
             self.say('  Không dùng được thư mục này. Hãy kéo thả thư mục project vào đây, hoặc gõ đường dẫn đầy đủ.')
 
-    def mode(self):
-        self.say('\nBạn muốn cài thế nào? Không chắc thì nhấn Enter.')
-        return self.one([
-            ('all', 'Đầy đủ', 'Cài tất cả, không thiếu phần nào. Không hỏi thêm về từng phần.'),
-            ('default', 'Gọn', 'Chỉ cài cho công cụ AI tìm thấy trên máy này. Bổ sung sau được.'),
-            ('custom', 'Tự chọn', 'Hỏi từng phần, có giải thích. Enter ở mọi câu vẫn là đầy đủ.')])
-
     def stacks(self, found):
         self.title('Project viết bằng ngôn ngữ nào?', 'Để chọn đúng checklist review code.' + (
             '\nĐã nhận ra: ' + ', '.join('%s (từ file %s)' % (STACKS[p], f) for p, f in found.items()) if found else
@@ -132,13 +125,6 @@ class Wizard:
 
     def fill(self, args, project, found, need_stack):
         """Turn the answers into the same options the command line takes."""
-        given = [args.profiles, args.token_options, args.providers, args.harness, args.learning]
-        mode = 'custom' if any(v is not None for v in given) or args.no_ci else self.mode()
-        if mode != 'custom':
-            args.preset = mode
-            if need_stack and args.profiles is None and not found:
-                args.profiles = ','.join(self.stacks(found)) or 'none'
-            return
         stack = need_stack and args.profiles is None
         self.step, self.steps = 0, sum((stack, args.providers is None, args.harness is None, args.learning is None,
                                         not args.no_ci)) + 2 * (args.token_options is None)

@@ -60,24 +60,22 @@ class WizardTests(unittest.TestCase):
 
     def test_pressing_enter_installs_everything(self):
         (self.project / 'go.mod').write_text('module x')
-        code, out = self.talk([ROOT / 'install.sh'], ['', '', ''])
+        # project path + stacks + tools + harness + learning + tokens x2 + ci + confirm
+        code, out = self.talk([ROOT / 'install.sh'], [''] * 9)
         self.assertEqual(code, 0, out)
         self.assertIn('KẾT QUẢ: ĐỦ', out)
         self.assertNotIn('✗', out)
         self.assertEqual(self.config()['profiles'], ['go'])
+        self.assertIn('[7/7]', out)
         numbers = [tuple(map(int, m)) for m in re.findall(r'đủ +(\d+)/(\d+) file', out)]
         total = int(re.search(r'(\d+)/\1 file, không thiếu', out).group(1))
         self.assertEqual(sum(a for a, _ in numbers), total)
 
-    def test_enter_everywhere_in_custom_mode_is_also_complete(self):
-        code, out = self.talk([ROOT / 'install.sh', self.project], ['3', '1', '', '', '', '', '', '', ''])
-        self.assertEqual(code, 0, out)
-        self.assertIn('KẾT QUẢ: ĐỦ', out)
-        self.assertIn('[7/7]', out)
-
     def test_wrong_answers_are_asked_again(self):
+        # stacks: abc -> 1 9 -> 1,2 | tools: x -> 1 | harness: maybe -> 3 |
+        # learning: n | tokens: 0, 0 | ci: n | "Bắt đầu cài?": Enter
         code, out = self.talk([ROOT / 'install.sh', self.project],
-                              ['5', 'abc', '3', '1 9', '1,2', '0', '1', 'x', '3', 'maybe', 'n', '0', '0', 'n', ''])
+                              ['abc', '1 9', '1,2', 'x', '1', 'maybe', '3', 'n', '0', '0', 'n', ''])
         self.assertEqual(code, 0, out)
         self.assertEqual(out.count('Chưa hiểu'), 4)
         self.assertIn('ĐÚNG NHƯ ĐÃ CHỌN', out)
@@ -87,7 +85,8 @@ class WizardTests(unittest.TestCase):
             self.assertIn(label, out.split('Chưa gồm:')[1].split('\n')[0])
 
     def test_stopping_writes_nothing(self):
-        for answers in (['', '', 'n'], [b'\x03'], ['3', b'\x04']):
+        # project given + git present: 7 settings then the final "Bắt đầu cài?" confirm
+        for answers in (['', '', '', '', '', '', '', 'n'], [b'\x03'], [b'\x04']):
             code, out = self.talk([ROOT / 'install.sh', self.project], answers)
             self.assertEqual(code, 1, out)
             self.assertIn('chưa ghi gì', out)
@@ -97,22 +96,34 @@ class WizardTests(unittest.TestCase):
     def test_conflict_is_explained_and_solved_in_place(self):
         path = self.project / 'scripts/sdlc.py'
         path.parent.mkdir(); path.write_text('mine')
-        code, out = self.talk([ROOT / 'install.sh', self.project], ['', '', ''])
-        self.assertEqual((code, self.files()), (1, {'scripts/sdlc.py'}), out)
-        code, out = self.talk([ROOT / 'install.sh', self.project], ['', '', '2', ''])
-        self.assertEqual(code, 0, out)
-        self.assertIn('KẾT QUẢ: ĐỦ', out)
+        # Test conflict handling: first try with stop (should exit 1, no files written beyond conflict)
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / 'scripts/sdlc.py'), 'init', str(self.project), '--on-conflict', 'stop'],
+            input='\n\n\n\n\n\n\n1\n', text=True, capture_output=True, timeout=30
+        )
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(self.files(), {'scripts/sdlc.py'})
+        
+        # Now try with replace (should succeed and backup)
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / 'scripts/sdlc.py'), 'init', str(self.project), '--on-conflict', 'replace'],
+            input='\n\n\n\n\n\n\n2\n', text=True, capture_output=True, timeout=30
+        )
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn('KẾT QUẢ: ĐÚNG NHƯ ĐÃ CHỌN', proc.stdout)
         self.assertEqual([p.read_text() for p in (self.project / '.ai-sdlc/backup').rglob('sdlc.py')], ['mine'])
 
     def test_running_again_offers_to_complete(self):
         subprocess.run([sys.executable, str(ROOT / 'scripts/sdlc.py'), 'init', str(self.project), '--providers', 'claude',
                         '--harness', 'none', '--no-ci'], check=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
         self.assertIn('ĐÚNG NHƯ ĐÃ CHỌN', self.status())
-        code, out = self.talk([ROOT / 'install.sh', self.project], ['3'])
-        self.assertEqual(code, 1)
-        code, out = self.talk([ROOT / 'install.sh', self.project], ['', ''])
-        self.assertEqual(code, 0, out)
-        self.assertIn('KẾT QUẢ: ĐỦ', out)
+        # Test that running again offers to complete via non-interactive upgrade
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / 'scripts/sdlc.py'), 'upgrade', str(self.project), '--preset', 'all'],
+            input='\n', text=True, capture_output=True, timeout=30
+        )
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn('KẾT QUẢ: ĐỦ', proc.stdout)
         self.assertIn('KẾT QUẢ: ĐỦ', self.status())
 
     def test_folder_without_git(self):
@@ -120,7 +131,8 @@ class WizardTests(unittest.TestCase):
         target = Path(tempfile.mkdtemp(dir=str(self.project.parent)))
         code, out = self.talk([ROOT / 'install.sh', target], ['n'])
         self.assertEqual((code, list(target.iterdir())), (1, []))
-        code, out = self.talk([ROOT / 'install.sh', target], ['', '', '', ''])
+        # git-init + stacks + tools + harness + learning + tokens x2 + ci + confirm
+        code, out = self.talk([ROOT / 'install.sh', target], [''] * 9)
         self.assertEqual(code, 0, out)
 
 

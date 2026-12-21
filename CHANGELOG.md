@@ -2,6 +2,11 @@
 
 Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi định dạng và phần đó được ghi ở mục "Cần làm khi nâng cấp".
 
+## Chưa phát hành
+
+### Thay đổi
+- Trình cài đặt mặc định hỏi từng phần một (ngôn ngữ, công cụ AI, harness, tự học, tiết kiệm token, kiểm tra trên GitHub) thay vì hỏi một câu chính rồi chọn gói. Bỏ qua hỏi vẫn được bằng `--preset all|default` hoặc `--yes`.
+
 ## 0.4.0 - 2026-12-18
 
 ### Thêm
