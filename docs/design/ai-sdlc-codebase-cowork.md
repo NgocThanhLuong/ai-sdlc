@@ -146,7 +146,7 @@ flowchart LR
 | GitHub Copilot | Copilot Memory: fact của repo (quy ước, kiến trúc, lệnh) và sở thích người dùng; fact hết hạn mặc định sau 90 ngày; người có quyền đọc repo thấy được; tạo fact cần quyền ghi | Bật/tắt theo gói và theo cài đặt của tổ chức |
 | Cursor, Codex, Kiro | *(cần kiểm tra)* | Kiro có steering, đã dùng cho chỉ dẫn |
 
-ai-sdlc **không tự đồng bộ** memory riêng của tool vào repo. `ai-sdlc memory import --from <tool>` đọc memory cá nhân (chỉ khi người dùng chạy), lọc credential, và tạo đề xuất trong PR. Chiều ngược lại, memory `active` của project được sinh vào file chỉ dẫn của từng tool như các file sinh ra khác, trong ngân sách token.
+ai-sdlc **không tự đồng bộ** memory riêng của tool vào repo. `ai-sdlc memory import --from <tool>` đọc memory cá nhân (chỉ khi người dùng chạy), lọc credential, và tạo đề xuất trong PR. Với Claude Code lệnh tự tìm thư mục memory của project; với tool khác người dùng chỉ `--path`. Mục về người dùng (type `user`), mục có credential hoặc dữ liệu cá nhân, và mục đã có trong memory của project đều bị bỏ qua và được liệt kê. Chiều ngược lại, memory `active` của project được sinh vào file chỉ dẫn của từng tool như các file sinh ra khác, trong ngân sách token.
 
 ### 4.5 Công cụ memory bên ngoài
 

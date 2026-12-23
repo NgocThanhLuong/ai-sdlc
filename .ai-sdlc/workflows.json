@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "1",
+  "revision": "2",
   "execution": "definitions-only; adapters/runner enforce actual actions",
   "workflows": [
     {
@@ -2151,6 +2151,153 @@
         "auto_merge": false,
         "auto_deploy": false
       }
+    },
+    {
+      "id": "Workflow-SDD",
+      "actor": "human",
+      "purpose": "spec-driven development with five human gates",
+      "steps": [
+        {
+          "id": "approve-specify",
+          "depends_on": [],
+          "output": "approved-spec"
+        },
+        {
+          "id": "approve-clarify",
+          "depends_on": [
+            "approve-specify"
+          ],
+          "output": "approved-clarifications"
+        },
+        {
+          "id": "approve-checklist",
+          "depends_on": [
+            "approve-clarify"
+          ],
+          "output": "approved-checklist"
+        },
+        {
+          "id": "approve-plan",
+          "depends_on": [
+            "approve-checklist"
+          ],
+          "output": "approved-plan"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "approve-plan"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-SDD-AI"
+        },
+        {
+          "id": "approve-test",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "locked-tests"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "approve-test"
+          ],
+          "output": "review-decision"
+        }
+      ],
+      "evidence_obligations": [
+        "Approved spec/clarify/checklist/plan at exact revision",
+        "Locked tests approved by QA before implementation",
+        "AC to locked test to Pass evidence matrix",
+        "Diff within declared scope; human review"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-SDD-AI",
+      "actor": "ai",
+      "purpose": "spec-driven development with five human gates",
+      "steps": [
+        {
+          "id": "specify",
+          "depends_on": [],
+          "output": "spec-draft"
+        },
+        {
+          "id": "clarify",
+          "depends_on": [
+            "specify"
+          ],
+          "output": "clarification-questions"
+        },
+        {
+          "id": "checklist",
+          "depends_on": [
+            "clarify"
+          ],
+          "output": "quality-checklist"
+        },
+        {
+          "id": "plan",
+          "depends_on": [
+            "checklist"
+          ],
+          "output": "technical-plan"
+        },
+        {
+          "id": "tasks",
+          "depends_on": [
+            "plan"
+          ],
+          "output": "task-list-with-scope"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "tasks"
+          ],
+          "output": "consistency-report"
+        },
+        {
+          "id": "test",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "tests-for-lock"
+        },
+        {
+          "id": "implement",
+          "depends_on": [
+            "test"
+          ],
+          "output": "scoped-code"
+        },
+        {
+          "id": "converge",
+          "depends_on": [
+            "implement"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Approved spec/clarify/checklist/plan at exact revision",
+        "Locked tests approved by QA before implementation",
+        "AC to locked test to Pass evidence matrix",
+        "Diff within declared scope; human review"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
     }
   ],
   "skills": [
@@ -2237,6 +2384,62 @@
       "host_name": "maintenance-review-ai",
       "relative_path": ".ai-sdlc/skills/maintenance-review-ai/SKILL.md",
       "purpose": "Assess dependencies, docs drift, flags, regression gaps and runtime risks under configured task/schedule."
+    },
+    {
+      "id": "sdd-workflow-AI",
+      "logical_name": "Skill-SDDWorkflow-AI",
+      "host_name": "sdd-workflow-ai",
+      "relative_path": ".ai-sdlc/skills/sdd-workflow-ai/SKILL.md",
+      "purpose": "Run the nine SDD steps; stop at human gates; never edit locked tests; prove AC to locked test to Pass evidence before handoff."
+    },
+    {
+      "id": "doc-writing-AI",
+      "logical_name": "Skill-DocWriting-AI",
+      "host_name": "doc-writing-ai",
+      "relative_path": ".ai-sdlc/skills/doc-writing-ai/SKILL.md",
+      "purpose": "Write docs for a named reader: conclusion first, short sentences, tables only for comparison, consistent glossary, project language with English technical terms."
+    },
+    {
+      "id": "backend-design-AI",
+      "logical_name": "Skill-BackendDesign-AI",
+      "host_name": "backend-design-ai",
+      "relative_path": ".ai-sdlc/skills/backend-design-ai/SKILL.md",
+      "purpose": "Contract-first API/data/event design traced to AC IDs; errors, idempotency, pagination, versioning, security and migration explicit."
+    },
+    {
+      "id": "frontend-design-AI",
+      "logical_name": "Skill-FrontendDesign-AI",
+      "host_name": "frontend-design-ai",
+      "relative_path": ".ai-sdlc/skills/frontend-design-ai/SKILL.md",
+      "purpose": "Component architecture, state, routing and data flow traced to AC IDs; accessibility WCAG 2.1 AA and responsive behavior explicit."
+    },
+    {
+      "id": "uiux-design-AI",
+      "logical_name": "Skill-UIUXDesign-AI",
+      "host_name": "uiux-design-ai",
+      "relative_path": ".ai-sdlc/skills/uiux-design-ai/SKILL.md",
+      "purpose": "User flows, screens and states (empty/loading/error) traced to AC IDs; accessibility and copy reviewed by the UI/UX owner."
+    },
+    {
+      "id": "coverage-check-AI",
+      "logical_name": "Skill-CoverageCheck-AI",
+      "host_name": "coverage-check-ai",
+      "relative_path": ".ai-sdlc/skills/coverage-check-ai/SKILL.md",
+      "purpose": "Read runner coverage reports; changed-line coverage and no-drop rules; missing report is NotRun; ignore pragmas need human approval."
+    },
+    {
+      "id": "secret-scan-AI",
+      "logical_name": "Skill-SecretScan-AI",
+      "host_name": "secret-scan-ai",
+      "relative_path": ".ai-sdlc/skills/secret-scan-ai/SKILL.md",
+      "purpose": "Scan staged/diff/history with the configured scanner, never verify secrets over the network by default, never print values, rotation guidance."
+    },
+    {
+      "id": "handoff-AI",
+      "logical_name": "Skill-Handoff-AI",
+      "host_name": "handoff-ai",
+      "relative_path": ".ai-sdlc/skills/handoff-ai/SKILL.md",
+      "purpose": "Write handoff.md at session end or tool/person change: state, done, in progress, next step, open questions, warnings; resume from it."
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Hủy đơn hàng — ví dụ minh họa
 
-Source hash: `ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a`.
+Source hash: `352e5ce969d1cc85d318eaa17635268eba6d829bafb95d5ab82eb4ae0c6790c4`.
 Status: draft; revision: 1
 
 ## Purpose

@@ -184,13 +184,14 @@ Agent nào có quyền chạy shell cũng chạy được `ai-sdlc approve` ho�
 
 AGENTS.md là kênh hướng dẫn chung: toàn bộ luật SDD, cổng duyệt, cấm sửa test khóa nằm ở đây. Adapter chỉ thêm phần đặc thù. Mọi file adapter được sinh từ một nguồn (định nghĩa workflow và skills), không viết tay.
 
-Bảng theo hiểu biết tới giữa 2026. Ô ghi *(cần kiểm tra)* phải được xác nhận với tài liệu hiện hành của tool trước khi viết bộ sinh.
+Bảng đã đối chiếu với tài liệu của từng tool ngày 2026-12-06 (chi tiết ở [implementation-plan.md](../implementation-plan.md), mục "Đối chiếu định dạng"). Ô ghi *(kiểm khi dùng lần đầu)* là điểm tài liệu chưa nói rõ.
 
 | | Claude Code | Cursor | Codex | Copilot | Kiro |
 |---|---|---|---|---|---|
-| Luật chung | AGENTS.md | AGENTS.md + `.cursor/rules/*.mdc` | AGENTS.md | AGENTS.md + `.github/copilot-instructions.md` | `.kiro/steering/` (+ AGENTS.md *(cần kiểm tra)*) |
-| Lệnh cho các bước SDD | Skills, lệnh slash | `.cursor/commands/` *(cần kiểm tra)* | Skills / prompts *(cần kiểm tra)* | `.github/prompts/*.prompt.md`, custom agents | Spec mode (để nháp) |
-| Chặn sớm | Hooks chặn thật | Hooks *(cần kiểm tra)* | Sandbox + chế độ xin phép | Dựa vào CI | Agent hooks chỉ nhắc |
+| Luật chung | AGENTS.md | AGENTS.md + `.cursor/rules/*.mdc` | AGENTS.md | AGENTS.md + `.github/copilot-instructions.md` | `.kiro/steering/` |
+| Lệnh cho các bước SDD | Skills (`.claude/skills/`) | Skills (đọc `.agents/skills/`, `.claude/skills/`); commands đã được thay bằng skills | Skills (`.agents/skills/`) | Skills (đọc `.github/skills/`, `.claude/skills/`, `.agents/skills/`); prompt files là di sản | Spec mode (để nháp) |
+| Sub-agent | `.claude/agents/` | `.cursor/agents/*.md` | Vai dạng skill | `.github/agents/*.agent.md` | `.kiro/agents/` |
+| Chặn sớm | Hooks chặn thật | `.cursor/hooks.json`, exit 2 chặn *(tên tool sửa file kiểm khi dùng lần đầu)* | `.codex/hooks.json`, exit 2 chặn; chỉ chạy khi project được tin cậy và hook đã duyệt | `.github/hooks/*.json`, exit 2 chặn | `.kiro/hooks/` PreToolUse *(cách nhận payload kiểm khi dùng lần đầu)* |
 | Agent trên cloud | Có | Background agents | Codex cloud | Coding agent | Không |
 | MCP | Có | Có | Có | Có | Có |
 | Lớp chặn cuối | CI + CODEOWNERS | CI + CODEOWNERS | CI + CODEOWNERS | CI + CODEOWNERS | CI + CODEOWNERS |

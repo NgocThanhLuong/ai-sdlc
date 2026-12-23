@@ -1,0 +1,27 @@
+{
+  "engine_version": "0.2.0",
+  "files": {
+    "catalog.json": "cfe38f433778871035224886d0089b55abf6c29b91d396037edee2e226da6a87",
+    "skills/architecture-conformance-ai/SKILL.md": "4366810e4f929dde7a0e9fb4a4dfd812567865b8d0f73de9fefed212997ffbdc",
+    "skills/architecture-design-ai/SKILL.md": "25797637bd9a302dd4daf80bf7c81924af895c783b8daeb7e52e80735f90d184",
+    "skills/backend-design-ai/SKILL.md": "e38c4228be6c82b60473120b7be976fbbdef4e16f74b7059159228e362ea3fbe",
+    "skills/coverage-check-ai/SKILL.md": "76003ac6ecd3ecf75865ff9fdcefe0e701d97cc72a2b420261ddb04a97602f03",
+    "skills/debt-discovery-ai/SKILL.md": "5832fbc05e6be4769aff7101e6ce1f38e88f1f7bc4810d195b792dde223fb704",
+    "skills/debt-remediation-ai/SKILL.md": "cd967f493fe074213f105f4b6e04a4e4a238d5ae58a41a185a94da3d7055db75",
+    "skills/doc-writing-ai/SKILL.md": "f537b5a23a9995f954d4974b6e7580cf18091d4ee90521bf534301711e0d1ac8",
+    "skills/frontend-design-ai/SKILL.md": "a1cd0c5c25109a6f0c568ceca27206d44d89d72e606a1d48ae291706dd7c9657",
+    "skills/handoff-ai/SKILL.md": "7b9e197b086b6923db37c8d5bd83d3da09d5fbad5509f439ec610594d1a67f84",
+    "skills/impact-analysis-ai/SKILL.md": "11ed491c6dda8a8d65b6dd7646e0b7857acfda47f4a1c409a39f7ed50e1ba05a",
+    "skills/incident-investigation-ai/SKILL.md": "440e0c4272b280bbc98307a0440a9261bbc2ecca79bd731600f8dfc923754b48",
+    "skills/maintenance-review-ai/SKILL.md": "48ae75550ead17bbe13b53766df149490d156c7227ae18813004fab969d54d54",
+    "skills/minimal-change-ai/SKILL.md": "56990c635a07ac02828bde385a767d71469f6c3cabcfc9edd2973473b057c661",
+    "skills/pr-handoff-ai/SKILL.md": "ed73a1f7f1109633a6aad4cec2770807a63d53f6fe82f4852945bb83d4794e36",
+    "skills/prod-readiness-ai/SKILL.md": "6201a9378cb25683f596a2fb3bdfe692974c9031c53a0c993669ca47d4710766",
+    "skills/sdd-workflow-ai/SKILL.md": "9eab518765898e260f1b326deeb8b18511d0aa7461326a7b1af7ac58a799b6a4",
+    "skills/secret-scan-ai/SKILL.md": "84b2aa4e1113908b865d59cf50077f3291cc803167b298ec08754da6c6b0bda1",
+    "skills/spec-code-test-alignment-ai/SKILL.md": "46f62950356b7b2b80aeb28089520bf29990291695157d3d799ecd10c6a64438",
+    "skills/test-verification-ai/SKILL.md": "00a2c23a242aff011df3baa0bce0d145b53064736be9dfa0c1f21793cd1edeba",
+    "skills/uiux-design-ai/SKILL.md": "3d91bc5b1e5f7a0b09799091cd070381759e88f83af37d5b889e98fd808c64ab",
+    "workflows.json": "6e213f58d069954245f808dc39fc59e31493dd232f083429b9ea2749e3a6c369"
+  }
+}

@@ -208,14 +208,17 @@ Có ba loại quyền sở hữu file:
 | `.github/workflows/ai-sdlc-scheduled.yml` | Managed | Khi dùng GitHub: quét secret toàn bộ lịch sử hằng tuần (CV4), xác minh memory và map, nhắc owner triage feedback hằng tuần (FQ2). Chỉ báo, không sửa |
 | `.github/CODEOWNERS` | Managed block | Khi dùng GitHub |
 | `.claude/skills/…`, khối hooks trong `.claude/settings.json` (gồm hook quét prompt SC3 và hook kết thúc phiên sinh handoff CQ6) | Managed / managed block (gộp JSON) | Tool `claude` |
-| Cấu hình MCP **phạm vi project** cho server được chọn (codebase-memory-mcp, projectmem): `.mcp.json` (Claude Code), `.cursor/mcp.json`, `.vscode/mcp.json` (Copilot trong VS Code), `.kiro/settings/mcp.json`, cấu hình Codex *(đường dẫn cần kiểm tra)* | Managed block (gộp JSON) | Khi người dùng chọn công cụ có MCP. **Không bao giờ** ghi file cấu hình ở thư mục người dùng (C7) |
-| `.cursor/rules/ai-sdlc.mdc` | Managed | Tool `cursor` |
-| Adapter Codex | Managed | Tool `codex` *(định dạng cần kiểm tra)* |
+| Cấu hình MCP **phạm vi project** cho server được chọn (codebase-memory-mcp, projectmem): `.mcp.json` với `mcpServers` (Claude Code và Copilot dùng chung), `.cursor/mcp.json`, `.kiro/settings/mcp.json`, khối `[mcp_servers.*]` trong `.codex/config.toml` | Managed block (gộp JSON) | Khi người dùng chọn công cụ có MCP. **Không bao giờ** ghi file cấu hình ở thư mục người dùng (C7) |
+| Skills dùng chung `.agents/skills/<tên>/SKILL.md` (gồm `sdd-steps-ai` cho từng bước SDD) | Managed | Tool `codex`, hoặc `cursor`/`copilot` khi không có `claude` (Cursor và Copilot đọc cả `.claude/skills/`) |
+| `.cursor/rules/ai-sdlc.mdc`, `.cursor/agents/*-ai.md`, hooks trong `.cursor/hooks.json` | Managed / gộp JSON (chỉ mục có `ai-sdlc hook`) | Tool `cursor` |
+| `.codex/hooks.json` (PreToolUse, UserPromptSubmit, Stop) | Gộp JSON (chỉ mục có `ai-sdlc hook`) | Tool `codex`; Codex chỉ chạy khi project được tin cậy và người dùng duyệt hook trong `/hooks` |
 | `.github/copilot-instructions.md` | Managed block | Tool `copilot` |
-| `.github/prompts/sdd-*.prompt.md` | Managed | Tool `copilot` |
-| `.github/workflows/copilot-setup-steps.yml` | Managed | Tool `copilot`: cài CLI cho coding agent trên cloud *(cần kiểm tra)* |
-| `.kiro/steering/ai-sdlc.md` | Managed | Tool `kiro` |
-| Định nghĩa sub-agent: `.claude/agents/*-ai.md`, `.github/agents/*-ai.agent.md`, rule/steering theo vai cho Cursor, Codex, Kiro | Managed | Theo `tools`; chi tiết ở [ai-sdlc-subagents.md](ai-sdlc-subagents.md) mục 5 |
+| `.github/hooks/ai-sdlc.json` (preToolUse, userPromptSubmitted, sessionEnd) | Managed | Tool `copilot` |
+| `.github/workflows/copilot-setup-steps.yml` | Managed | Tool `copilot`: job `copilot-setup-steps` cài CLI cho cloud agent; file phải nằm ở nhánh mặc định |
+| `.kiro/steering/ai-sdlc.md`, `.kiro/hooks/ai-sdlc.json` (PreToolUse, PromptSubmit, Stop) | Managed | Tool `kiro` |
+| Định nghĩa sub-agent: `.claude/agents/*-ai.md`, `.cursor/agents/*-ai.md`, `.github/agents/*-ai.agent.md`, `.kiro/agents/*-ai.json`, vai dạng skill cho Codex | Managed | Theo `tools`; chi tiết ở [ai-sdlc-subagents.md](ai-sdlc-subagents.md) mục 5 |
+
+Khi nâng cấp, `sync` xóa file mà bản cũ sinh ra nhưng bản mới không còn sinh (ví dụ `.cursor/commands/`, `.github/prompts/`). File đã bị người sửa tay thì giữ lại và báo để người tự xóa.
 
 Với file JSON (như `.claude/settings.json`), "managed block" nghĩa là gộp một khóa riêng của ai-sdlc, giữ nguyên các khóa khác. Nếu file không parse được thì dừng và báo, không ghi đè.
 
@@ -383,7 +386,7 @@ Agent AI không được tự đổi `status` thành `configured`. CI fail nếu
 CI chỉ là lớp chặn thật khi nhánh mặc định yêu cầu check `ai-sdlc` phải pass và yêu cầu review từ CODEOWNERS. Đây là thiết lập bảo mật của repo:
 
 - `init` và `doctor` **chỉ in hướng dẫn** và kiểm tra (đọc) trạng thái nếu có quyền.
-- Có thể có lệnh tiện ích `ai-sdlc setup-github` dùng `gh` để bật, nhưng lệnh này chỉ dành cho người có quyền admin tự chạy; adapter của mọi tool ghi rõ agent AI không được chạy lệnh này.
+- Lệnh tiện ích `ai-sdlc setup-github` dùng `gh` (đăng nhập của chính người chạy) để bật required check `ai-sdlc` và review CODEOWNERS. Lệnh giữ cấu hình protection sẵn có (check khác, số review cao hơn, giới hạn push), xem trước bằng `--dry-run`, và đòi gõ `PROTECT` để xác nhận. Lệnh từ chối khi chạy trong phiên AI, khi không có terminal, hoặc khi người chạy không có quyền admin/maintain.
 
 ## 10. Agent trên cloud
 

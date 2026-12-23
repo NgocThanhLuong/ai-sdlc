@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "source_hash": "ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a",
-  "source_revision": "1",
+  "source_hash": "352e5ce969d1cc85d318eaa17635268eba6d829bafb95d5ab82eb4ae0c6790c4",
+  "source_revision": "2",
   "profile": "typescript-node",
   "policy_status": "proposed",
   "statuses": [
@@ -40,6 +40,14 @@
       "title": "Correctness",
       "requirement": "Expected behavior, boundaries, invalid input và errors được xác minh.",
       "when": "always",
+      "evidence_required": true
+    },
+    {
+      "id": "G02.02",
+      "gate": "G02",
+      "title": "Accessibility and UI states",
+      "requirement": "Giao diện đạt WCAG 2.1 AA (bàn phím, nhãn, tương phản, focus); đủ trạng thái rỗng/đang tải/lỗi và responsive; kiểm bằng công cụ tự động và checklist tay, gắn AC ID.",
+      "when": "ui",
       "evidence_required": true
     },
     {

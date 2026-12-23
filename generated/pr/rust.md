@@ -1,6 +1,6 @@
 # PR Checklist — Rust
 
-Generated from canonical sources. Source hash: `ba747ce0507a2b98065e34ab3b59a8755e401ad502a2aaedcc062425685c022a`.
+Generated from canonical sources. Source hash: `352e5ce969d1cc85d318eaa17635268eba6d829bafb95d5ab82eb4ae0c6790c4`.
 Policy status: proposed. Configure and approve project policy before live use.
 
 ## Change and evidence
@@ -26,6 +26,7 @@ For N/A write reason. Always criteria cannot be N/A.
 | G01.01 | G01 — Traceability | Requirement, business rules và AC có ID/version và nguồn được duyệt. | always | | |
 | G01.02 | G01 — AC mapping | Đối chiếu AC → code/API → tests → evidence đúng revision. | always | | |
 | G02.01 | G02 — Correctness | Expected behavior, boundaries, invalid input và errors được xác minh. | always | | |
+| G02.02 | G02 — Accessibility and UI states | Giao diện đạt WCAG 2.1 AA (bàn phím, nhãn, tương phản, focus); đủ trạng thái rỗng/đang tải/lỗi và responsive; kiểm bằng công cụ tự động và checklist tay, gắn AC ID. | ui | | |
 | G03.01 | G03 — Code quality | Code rõ ràng, conventions; không unused/commented-out code hoặc duplication vô lý. | always | | |
 | G03.02 | G03 — Minimal necessary scope | Các nhóm diff có lý do; refactor ngoài scope tách task. | always | | |
 | G03.03 | G03 — Architecture | Boundary/ADR được tuân thủ; thay đổi quan trọng có architecture review. | always | | |

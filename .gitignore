@@ -6,3 +6,6 @@ __pycache__/
 *.sqlite3*
 artifacts/
 node_modules/
+build/
+*.egg-info/
+dist/

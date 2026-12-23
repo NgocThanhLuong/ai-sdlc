@@ -1,0 +1,2445 @@
+{
+  "schema_version": "1.0",
+  "revision": "2",
+  "execution": "definitions-only; adapters/runner enforce actual actions",
+  "workflows": [
+    {
+      "id": "Workflow-CR",
+      "actor": "human",
+      "purpose": "baseline and business approval",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-CR-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Baseline comparison and change approval",
+        "Business/API/data/events impact",
+        "Updated AC/design",
+        "Verification and human review"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-CR-AI",
+      "actor": "ai",
+      "purpose": "baseline and business approval",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Baseline comparison and change approval",
+        "Business/API/data/events impact",
+        "Updated AC/design",
+        "Verification and human review"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Enhance",
+      "actor": "human",
+      "purpose": "feature acceptance",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-Enhance-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Enhance-AI",
+      "actor": "ai",
+      "purpose": "feature acceptance",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Bugfix",
+      "actor": "human",
+      "purpose": "reproduction and regression",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-Bugfix-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Failing release/config",
+        "Expected/actual and root cause",
+        "Regression fail-before/pass-after when feasible",
+        "Minimal causal fix"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Bugfix-AI",
+      "actor": "ai",
+      "purpose": "reproduction and regression",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Failing release/config",
+        "Expected/actual and root cause",
+        "Regression fail-before/pass-after when feasible",
+        "Minimal causal fix"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Hotfix",
+      "actor": "human",
+      "purpose": "production baseline and emergency policy",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-Hotfix-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Incident and authorization",
+        "Exact production baseline",
+        "Mitigation/recovery",
+        "Checks and exceptions",
+        "Forward/backport"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Hotfix-AI",
+      "actor": "ai",
+      "purpose": "production baseline and emergency policy",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Incident and authorization",
+        "Exact production baseline",
+        "Mitigation/recovery",
+        "Checks and exceptions",
+        "Forward/backport"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ReviewPR",
+      "actor": "human",
+      "purpose": "independent review",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-ReviewPR-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ReviewPR-AI",
+      "actor": "ai",
+      "purpose": "independent review",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-PromoteRelease",
+      "actor": "human",
+      "purpose": "immutable candidate and environment gates",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-PromoteRelease-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Immutable artifact digest",
+        "Previous-env evidence",
+        "Config/migration compatibility",
+        "Release approval/monitoring"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-PromoteRelease-AI",
+      "actor": "ai",
+      "purpose": "immutable candidate and environment gates",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Immutable artifact digest",
+        "Previous-env evidence",
+        "Config/migration compatibility",
+        "Release approval/monitoring"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-PostRelease",
+      "actor": "human",
+      "purpose": "observation and outcomes",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-PostRelease-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-PostRelease-AI",
+      "actor": "ai",
+      "purpose": "observation and outcomes",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureDiscovery",
+      "actor": "human",
+      "purpose": "constraints and measurable NFR",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-ArchitectureDiscovery-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureDiscovery-AI",
+      "actor": "ai",
+      "purpose": "constraints and measurable NFR",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-SolutionDesign",
+      "actor": "human",
+      "purpose": "boundaries, options and trade-offs",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-SolutionDesign-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-SolutionDesign-AI",
+      "actor": "ai",
+      "purpose": "boundaries, options and trade-offs",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ADRPreparation",
+      "actor": "human",
+      "purpose": "decision record for architect review",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-ADRPreparation-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ADRPreparation-AI",
+      "actor": "ai",
+      "purpose": "decision record for architect review",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-CapacityAssessment",
+      "actor": "human",
+      "purpose": "workload assumptions and evidence",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-CapacityAssessment-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-CapacityAssessment-AI",
+      "actor": "ai",
+      "purpose": "workload assumptions and evidence",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureRiskReview",
+      "actor": "human",
+      "purpose": "threat/failure and recovery",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-ArchitectureRiskReview-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureRiskReview-AI",
+      "actor": "ai",
+      "purpose": "threat/failure and recovery",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureImpactReview",
+      "actor": "human",
+      "purpose": "contracts/data/boundaries impact",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-ArchitectureImpactReview-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureImpactReview-AI",
+      "actor": "ai",
+      "purpose": "contracts/data/boundaries impact",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureConformance",
+      "actor": "human",
+      "purpose": "code dependency rules",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-ArchitectureConformance-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureConformance-AI",
+      "actor": "ai",
+      "purpose": "code dependency rules",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureReadiness",
+      "actor": "human",
+      "purpose": "NFR and operability evidence",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-ArchitectureReadiness-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureReadiness-AI",
+      "actor": "ai",
+      "purpose": "NFR and operability evidence",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureEvolution",
+      "actor": "human",
+      "purpose": "incident and debt consequences",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-ArchitectureEvolution-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-ArchitectureEvolution-AI",
+      "actor": "ai",
+      "purpose": "incident and debt consequences",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-IncidentInvestigation",
+      "actor": "human",
+      "purpose": "exact release context and hypotheses",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-IncidentInvestigation-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Release/telemetry refs",
+        "Hypotheses with evidence",
+        "Redaction/access policy",
+        "Reproduction limits"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-IncidentInvestigation-AI",
+      "actor": "ai",
+      "purpose": "exact release context and hypotheses",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Release/telemetry refs",
+        "Hypotheses with evidence",
+        "Redaction/access policy",
+        "Reproduction limits"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Reproduction",
+      "actor": "human",
+      "purpose": "safe reproduction and limits",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-Reproduction-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Reproduction-AI",
+      "actor": "ai",
+      "purpose": "safe reproduction and limits",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-DebtDiscovery",
+      "actor": "human",
+      "purpose": "evidence-backed ledger",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-DebtDiscovery-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-DebtDiscovery-AI",
+      "actor": "ai",
+      "purpose": "evidence-backed ledger",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-DebtRemediation",
+      "actor": "human",
+      "purpose": "scoped fix and closure",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-DebtRemediation-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Triaged debt/owner/acceptance",
+        "Scoped branch and budget",
+        "Closure evidence/review",
+        "No unrelated refactor"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-DebtRemediation-AI",
+      "actor": "ai",
+      "purpose": "scoped fix and closure",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Triaged debt/owner/acceptance",
+        "Scoped branch and budget",
+        "Closure evidence/review",
+        "No unrelated refactor"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-MaintenanceReview",
+      "actor": "human",
+      "purpose": "dependency/docs/flags lifecycle",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-MaintenanceReview-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-MaintenanceReview-AI",
+      "actor": "ai",
+      "purpose": "dependency/docs/flags lifecycle",
+      "steps": [
+        {
+          "id": "context",
+          "depends_on": [],
+          "output": "versioned-context"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "context"
+          ],
+          "output": "impact-and-unknowns"
+        },
+        {
+          "id": "execute",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "scoped-artifacts"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "execute"
+          ],
+          "output": "commit-bound-evidence"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "verify"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-PostImplementation-AI",
+      "actor": "ai",
+      "purpose": "required post-implementation chain",
+      "steps": [
+        {
+          "id": "diff",
+          "depends_on": [],
+          "output": "scope-report"
+        },
+        {
+          "id": "impact",
+          "depends_on": [
+            "diff"
+          ],
+          "output": "impact-report"
+        },
+        {
+          "id": "minimal-change",
+          "depends_on": [
+            "impact"
+          ],
+          "output": "scope-disposition"
+        },
+        {
+          "id": "unit-regression",
+          "depends_on": [
+            "minimal-change"
+          ],
+          "output": "test-results"
+        },
+        {
+          "id": "integration",
+          "depends_on": [
+            "impact",
+            "unit-regression"
+          ],
+          "output": "integration-results"
+        },
+        {
+          "id": "build-security",
+          "depends_on": [
+            "unit-regression"
+          ],
+          "output": "trusted-check-results"
+        },
+        {
+          "id": "architecture-prod",
+          "depends_on": [
+            "integration",
+            "build-security"
+          ],
+          "output": "readiness-findings"
+        },
+        {
+          "id": "alignment",
+          "depends_on": [
+            "architecture-prod"
+          ],
+          "output": "AC-code-test-links"
+        },
+        {
+          "id": "docs-debt",
+          "depends_on": [
+            "alignment"
+          ],
+          "output": "updated-artifacts-and-debt"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "docs-debt"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Versioned context/ADR",
+        "Scope/assumptions/unknowns",
+        "Outcome evidence",
+        "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-SDD",
+      "actor": "human",
+      "purpose": "spec-driven development with five human gates",
+      "steps": [
+        {
+          "id": "approve-specify",
+          "depends_on": [],
+          "output": "approved-spec"
+        },
+        {
+          "id": "approve-clarify",
+          "depends_on": [
+            "approve-specify"
+          ],
+          "output": "approved-clarifications"
+        },
+        {
+          "id": "approve-checklist",
+          "depends_on": [
+            "approve-clarify"
+          ],
+          "output": "approved-checklist"
+        },
+        {
+          "id": "approve-plan",
+          "depends_on": [
+            "approve-checklist"
+          ],
+          "output": "approved-plan"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "approve-plan"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-SDD-AI"
+        },
+        {
+          "id": "approve-test",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "locked-tests"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "approve-test"
+          ],
+          "output": "review-decision"
+        }
+      ],
+      "evidence_obligations": [
+        "Approved spec/clarify/checklist/plan at exact revision",
+        "Locked tests approved by QA before implementation",
+        "AC to locked test to Pass evidence matrix",
+        "Diff within declared scope; human review"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-SDD-AI",
+      "actor": "ai",
+      "purpose": "spec-driven development with five human gates",
+      "steps": [
+        {
+          "id": "specify",
+          "depends_on": [],
+          "output": "spec-draft"
+        },
+        {
+          "id": "clarify",
+          "depends_on": [
+            "specify"
+          ],
+          "output": "clarification-questions"
+        },
+        {
+          "id": "checklist",
+          "depends_on": [
+            "clarify"
+          ],
+          "output": "quality-checklist"
+        },
+        {
+          "id": "plan",
+          "depends_on": [
+            "checklist"
+          ],
+          "output": "technical-plan"
+        },
+        {
+          "id": "tasks",
+          "depends_on": [
+            "plan"
+          ],
+          "output": "task-list-with-scope"
+        },
+        {
+          "id": "analyze",
+          "depends_on": [
+            "tasks"
+          ],
+          "output": "consistency-report"
+        },
+        {
+          "id": "test",
+          "depends_on": [
+            "analyze"
+          ],
+          "output": "tests-for-lock"
+        },
+        {
+          "id": "implement",
+          "depends_on": [
+            "test"
+          ],
+          "output": "scoped-code"
+        },
+        {
+          "id": "converge",
+          "depends_on": [
+            "implement"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Approved spec/clarify/checklist/plan at exact revision",
+        "Locked tests approved by QA before implementation",
+        "AC to locked test to Pass evidence matrix",
+        "Diff within declared scope; human review"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    }
+  ],
+  "skills": [
+    {
+      "id": "impact-analysis-AI",
+      "logical_name": "Skill-ImpactAnalysis-AI",
+      "host_name": "impact-analysis-ai",
+      "relative_path": ".ai-sdlc/skills/impact-analysis-ai/SKILL.md",
+      "purpose": "Compare spec/design and diff; callers/API/events/data/cache/jobs/security/rollout; list uncertainties."
+    },
+    {
+      "id": "minimal-change-AI",
+      "logical_name": "Skill-MinimalChangeCheck-AI",
+      "host_name": "minimal-change-ai",
+      "relative_path": ".ai-sdlc/skills/minimal-change-ai/SKILL.md",
+      "purpose": "Explain scope and causal fix. Separate unrelated debt/refactor. Minimum necessary change is not minimum line count."
+    },
+    {
+      "id": "test-verification-AI",
+      "logical_name": "Skill-TestVerification-AI",
+      "host_name": "test-verification-ai",
+      "relative_path": ".ai-sdlc/skills/test-verification-ai/SKILL.md",
+      "purpose": "Select stack profile. Tests from approved rules, regression and integration by impact. Record command, discovered/executed/skipped/failed and commit."
+    },
+    {
+      "id": "prod-readiness-AI",
+      "logical_name": "Skill-ProdReadinessReview-AI",
+      "host_name": "prod-readiness-ai",
+      "relative_path": ".ai-sdlc/skills/prod-readiness-ai/SKILL.md",
+      "purpose": "Review G01-G12 and Twelve-Factor applicability; evidence per criterion; N/A and NotRun are not Pass."
+    },
+    {
+      "id": "spec-code-test-alignment-AI",
+      "logical_name": "Skill-SpecCodeTestAlignment-AI",
+      "host_name": "spec-code-test-alignment-ai",
+      "relative_path": ".ai-sdlc/skills/spec-code-test-alignment-ai/SKILL.md",
+      "purpose": "Link rules/AC to implementation/evidence; report semantic mismatches and stale revisions."
+    },
+    {
+      "id": "pr-handoff-AI",
+      "logical_name": "Skill-PRHandoff-AI",
+      "host_name": "pr-handoff-ai",
+      "relative_path": ".ai-sdlc/skills/pr-handoff-ai/SKILL.md",
+      "purpose": "Prepare stack PR template and evidence report with findings, unknowns, next owner and handoff status."
+    },
+    {
+      "id": "architecture-design-AI",
+      "logical_name": "Skill-ArchitectureDesign-AI",
+      "host_name": "architecture-design-ai",
+      "relative_path": ".ai-sdlc/skills/architecture-design-ai/SKILL.md",
+      "purpose": "Support SA with FR/NFR, boundaries, data ownership, contracts, options/trade-offs, capacity/threats and draft ADR."
+    },
+    {
+      "id": "architecture-conformance-AI",
+      "logical_name": "Skill-ArchitectureConformance-AI",
+      "host_name": "architecture-conformance-ai",
+      "relative_path": ".ai-sdlc/skills/architecture-conformance-ai/SKILL.md",
+      "purpose": "Check code dependencies against accepted ADR/NFR; significant changes require owner review per policy."
+    },
+    {
+      "id": "incident-investigation-AI",
+      "logical_name": "Skill-IncidentInvestigation-AI",
+      "host_name": "incident-investigation-ai",
+      "relative_path": ".ai-sdlc/skills/incident-investigation-ai/SKILL.md",
+      "purpose": "Resolve release/artifact/commit/config; correlate traces/logs and changes; distinguish hypotheses from proven causes."
+    },
+    {
+      "id": "debt-discovery-AI",
+      "logical_name": "Skill-DebtDiscovery-AI",
+      "host_name": "debt-discovery-ai",
+      "relative_path": ".ai-sdlc/skills/debt-discovery-ai/SKILL.md",
+      "purpose": "Deduplicate notes/incidents/scans/drift into ledger items; distinguish accepted trade-offs from debt."
+    },
+    {
+      "id": "debt-remediation-AI",
+      "logical_name": "Skill-DebtRemediation-AI",
+      "host_name": "debt-remediation-ai",
+      "relative_path": ".ai-sdlc/skills/debt-remediation-ai/SKILL.md",
+      "purpose": "Take triaged debt with scope/owner/acceptance/budget; fix, verify and request independent closure review."
+    },
+    {
+      "id": "maintenance-review-AI",
+      "logical_name": "Skill-MaintenanceReview-AI",
+      "host_name": "maintenance-review-ai",
+      "relative_path": ".ai-sdlc/skills/maintenance-review-ai/SKILL.md",
+      "purpose": "Assess dependencies, docs drift, flags, regression gaps and runtime risks under configured task/schedule."
+    },
+    {
+      "id": "sdd-workflow-AI",
+      "logical_name": "Skill-SDDWorkflow-AI",
+      "host_name": "sdd-workflow-ai",
+      "relative_path": ".ai-sdlc/skills/sdd-workflow-ai/SKILL.md",
+      "purpose": "Run the nine SDD steps; stop at human gates; never edit locked tests; prove AC to locked test to Pass evidence before handoff."
+    },
+    {
+      "id": "doc-writing-AI",
+      "logical_name": "Skill-DocWriting-AI",
+      "host_name": "doc-writing-ai",
+      "relative_path": ".ai-sdlc/skills/doc-writing-ai/SKILL.md",
+      "purpose": "Write docs for a named reader: conclusion first, short sentences, tables only for comparison, consistent glossary, project language with English technical terms."
+    },
+    {
+      "id": "backend-design-AI",
+      "logical_name": "Skill-BackendDesign-AI",
+      "host_name": "backend-design-ai",
+      "relative_path": ".ai-sdlc/skills/backend-design-ai/SKILL.md",
+      "purpose": "Contract-first API/data/event design traced to AC IDs; errors, idempotency, pagination, versioning, security and migration explicit."
+    },
+    {
+      "id": "frontend-design-AI",
+      "logical_name": "Skill-FrontendDesign-AI",
+      "host_name": "frontend-design-ai",
+      "relative_path": ".ai-sdlc/skills/frontend-design-ai/SKILL.md",
+      "purpose": "Component architecture, state, routing and data flow traced to AC IDs; accessibility WCAG 2.1 AA and responsive behavior explicit."
+    },
+    {
+      "id": "uiux-design-AI",
+      "logical_name": "Skill-UIUXDesign-AI",
+      "host_name": "uiux-design-ai",
+      "relative_path": ".ai-sdlc/skills/uiux-design-ai/SKILL.md",
+      "purpose": "User flows, screens and states (empty/loading/error) traced to AC IDs; accessibility and copy reviewed by the UI/UX owner."
+    },
+    {
+      "id": "coverage-check-AI",
+      "logical_name": "Skill-CoverageCheck-AI",
+      "host_name": "coverage-check-ai",
+      "relative_path": ".ai-sdlc/skills/coverage-check-ai/SKILL.md",
+      "purpose": "Read runner coverage reports; changed-line coverage and no-drop rules; missing report is NotRun; ignore pragmas need human approval."
+    },
+    {
+      "id": "secret-scan-AI",
+      "logical_name": "Skill-SecretScan-AI",
+      "host_name": "secret-scan-ai",
+      "relative_path": ".ai-sdlc/skills/secret-scan-ai/SKILL.md",
+      "purpose": "Scan staged/diff/history with the configured scanner, never verify secrets over the network by default, never print values, rotation guidance."
+    },
+    {
+      "id": "handoff-AI",
+      "logical_name": "Skill-Handoff-AI",
+      "host_name": "handoff-ai",
+      "relative_path": ".ai-sdlc/skills/handoff-ai/SKILL.md",
+      "purpose": "Write handoff.md at session end or tool/person change: state, done, in progress, next step, open questions, warnings; resume from it."
+    }
+  ]
+}
