@@ -77,7 +77,8 @@ impl App {
         for (k, v) in [
             ("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),
             ("X-Content-Type-Options", "nosniff"),
-            ("Referrer-Policy", "no-referrer"),
+            // not "no-referrer": a browser then sends "Origin: null" with every form and the origin check refuses it
+            ("Referrer-Policy", "same-origin"),
             ("Cache-Control", "no-store"),
             ("X-Frame-Options", "DENY"),
         ] {
