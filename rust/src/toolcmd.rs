@@ -12,7 +12,7 @@ use std::time::Duration;
 
 type Out = Result<ExitCode, Box<dyn Error>>;
 
-pub const USAGE: &str = "  issue add|list|show|set|move|comment      tracker: epics, stories, tasks, bugs (.ai-sdlc/tracker.db)\n  code outline|symbols|stats|todo           read a project without opening every file\n  changelog [--from REF]                    release notes from git commits\n  sbom [DIR] [--json]                       dependencies named by the lock files (offline)\n  test-report PATH [--save] | flaky         read JUnit reports, keep history, find flaky tests\n  json get PATH FILE | diff A B | check SCHEMA FILE   query, compare and check JSON\n  kit OP [TEXT]                             base64, url, hex, sha256, jwt, uuid, time\n  wait HOST:PORT|http://URL [--timeout S]   wait until a service is ready\n  fake FIELDS [--rows N] [--format json|csv|sql] [--table T] [--seed N]   test data";
+pub const USAGE: &str = "  tool list | help NAME | NAME [key=value ...]   the toolbox: the same tools AI agents get over MCP (key=- reads stdin)\n  issue add|list|show|set|move|comment      tracker: epics, stories, tasks, bugs (.ai-sdlc/tracker.db)\n  code outline|symbols|stats|todo           read a project without opening every file\n  changelog [--from REF]                    release notes from git commits\n  sbom [DIR] [--json]                       dependencies named by the lock files (offline)\n  test-report PATH [--save] | flaky         read JUnit reports, keep history, find flaky tests\n  json get PATH FILE | diff A B | check SCHEMA FILE   query, compare and check JSON\n  kit OP [TEXT]                             base64, url, hex, sha256, jwt, uuid, time\n  wait HOST:PORT|http://URL [--timeout S]   wait until a service is ready\n  fake FIELDS [--rows N] [--format json|csv|sql] [--table T] [--seed N]   test data";
 
 /// Removes `--name value` from the arguments.
 fn flag(args: &mut Vec<String>, name: &str) -> Result<Option<String>, String> {
@@ -206,6 +206,47 @@ fn issue(root: &std::path::Path, mut a: Vec<String>) -> Out {
         _ => {
             eprintln!("usage: aisdlc issue add --title T [--kind task|story|bug|epic] [--priority 1-5] [--assignee A] [--labels L] [--sprint S] [--parent T-1] [--body B] | list [--status {}] | show KEY | set KEY --field value | move KEY STATUS | comment KEY TEXT", STATUSES.join("|"));
             return Ok(ExitCode::from(2));
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+/// `aisdlc tool`: the toolbox from the command line, in the current folder.
+pub fn tool_cmd(args: &[&str]) -> Out {
+    use crate::toolbox;
+    match args {
+        [] | ["list"] => {
+            for g in toolbox::GROUPS {
+                println!("{} ({}): {}", g.title, g.id, g.help);
+                for t in g.tools {
+                    println!("  {:<22} {}", t.name, t.about);
+                }
+            }
+        }
+        ["help", name] => {
+            let t = toolbox::find(name).ok_or_else(|| format!("there is no tool '{name}'"))?;
+            println!("{}: {}\n{}\n", t.name, t.title, t.help);
+            for f in t.fields {
+                println!("  {}{}  {}{}", f.name, if f.required { " (required)" } else { "" }, f.label, if f.example.is_empty() { String::new() } else { format!("; e.g. {}", f.example.replace('\n', "\\n")) });
+            }
+        }
+        [name, rest @ ..] => {
+            let mut given = Vec::new();
+            for pair in rest {
+                let (key, value) = pair.split_once('=').ok_or_else(|| format!("'{pair}' is not key=value"))?;
+                let value = if value == "-" {
+                    let mut text = String::new();
+                    std::io::stdin().take(1_000_000).read_to_string(&mut text)?;
+                    text
+                } else {
+                    value.to_string()
+                };
+                given.push((key.to_string(), value));
+            }
+            match toolbox::run(&std::env::current_dir()?, name, &given) {
+                Ok(text) => print!("{text}"),
+                Err(e) => return Err(e.into()),
+            }
         }
     }
     Ok(ExitCode::SUCCESS)

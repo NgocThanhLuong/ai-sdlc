@@ -63,7 +63,8 @@ impl App {
         } else {
             pin_form("/agents/stopall", &s.csrf, &[], "Dừng tất cả", true)
         };
-        let body = format!("<h2>Worker</h2>{all}{pause}<table><tr><th>Mã</th><th>Vai</th><th>Tool</th><th>Model</th><th>Task</th><th>Trạng thái / lệnh</th><th>Heartbeat</th><th>Lượt</th><th></th></tr>{rows}</table><p class=\"hint\">Lệnh dừng có hiệu lực ở vòng kiểm tra kế tiếp của <code>aisdlc agents run</code> (mỗi giây).</p>");
+        let table = if rows.is_empty() { ui::empty("Chưa có worker nào", "Worker hiện ở đây khi bạn chạy <code>aisdlc agents run</code> trong thư mục project.") } else { format!("<table><tr><th>Mã</th><th>Vai</th><th>Tool</th><th>Model</th><th>Task</th><th>Trạng thái / lệnh</th><th>Heartbeat</th><th>Lượt</th><th></th></tr>{rows}</table><p class=\"hint\">Lệnh dừng có hiệu lực ở vòng kiểm tra kế tiếp của <code>aisdlc agents run</code> (mỗi giây).</p>") };
+        let body = format!("<div class=\"actions\">{all}{pause}</div>{table}");
         page(200, "Worker", Some(s), "console", &body)
     }
 
@@ -111,7 +112,8 @@ impl App {
             ));
         }
         let merge: String = reqs.iter().map(|r| format!("<p>Yêu cầu <code>{}</code>: nhánh đã push, chờ người merge. {}</p>", escape(r), pin_form("/tasks/merged", &s.csrf, &[("req", r)], "Đã merge MR", false))).collect();
-        let body = format!("<h2>Task</h2>{merge}<table><tr><th>Mã</th><th>Trạng thái</th><th>Tên</th><th>Phạm vi</th><th>Phụ thuộc</th><th>Vai và tool</th><th>Nhánh</th><th>Evidence</th><th></th></tr>{rows}</table>");
+        let table = if rows.is_empty() { ui::empty("Chưa có task nào", "Mở một việc ở <a href=\"/board\">Bảng việc</a> rồi bấm Tạo task nháp để giao cho AI.") } else { format!("<table><tr><th>Mã</th><th>Trạng thái</th><th>Tên</th><th>Phạm vi</th><th>Phụ thuộc</th><th>Vai và tool</th><th>Nhánh</th><th>Evidence</th><th></th></tr>{rows}</table>") };
+        let body = format!("{merge}{table}");
         page(200, "Task", Some(s), "console", &body)
     }
 
@@ -120,10 +122,10 @@ impl App {
             Ok(f) => f,
             Err(e) => return page(500, "Lỗi", Some(s), "console", &format!("<p>{}</p>", escape(&e))),
         };
-        let mut out = String::from("<h2>Câu hỏi chờ người</h2>");
+        let mut out = String::new();
         let open = f.human_open_questions().unwrap_or_default();
         if open.is_empty() {
-            out.push_str("<p class=\"hint\">Không có.</p>");
+            out.push_str(&ui::empty("Không có câu hỏi nào đang chờ", "Khi worker không tự quyết được, câu hỏi hiện ở đây."));
         }
         for q in open {
             let mut thread = String::new();
@@ -151,8 +153,12 @@ impl App {
             Ok(f) => f,
             Err(e) => return page(500, "Lỗi", Some(s), "console", &format!("<p>{}</p>", escape(&e))),
         };
-        let mut out = String::from("<h2>Báo cáo</h2><p class=\"hint\">Kế hoạch ngày, báo cáo theo giờ, báo cáo cuối ngày. Lưu trong database của hub, không nằm trong git.</p>");
-        for r in f.reports(30).unwrap_or_default() {
+        let mut out = String::from("<p class=\"hint\">Lưu trong database của hub, không nằm trong git.</p>");
+        let reports = f.reports(30).unwrap_or_default();
+        if reports.is_empty() {
+            out.push_str(&ui::empty("Chưa có báo cáo", "Leader viết báo cáo khi các worker đang chạy."));
+        }
+        for r in reports {
             out.push_str(&format!("<div class=\"card\"><p class=\"hint\">{} · {} · {} · {}</p><article>{}</article></div>", escape(&r.day), escape(&r.kind), escape(&r.author), when(r.ts), render(&r.body)));
         }
         page(200, "Báo cáo", Some(s), "console", &out)
@@ -167,13 +173,18 @@ impl App {
         let rows = f
             .q("SELECT task, count(*), sum(CASE WHEN ended > 0 THEN ended - started ELSE ?1 - started END), sum(CASE WHEN status = 'timeout' THEN 1 ELSE 0 END) FROM run GROUP BY task ORDER BY task", &[now.into()])
             .unwrap_or_default();
-        let mut body = String::from("<h2>Thời gian chạy</h2><table><tr><th>Task</th><th>Số lượt chạy</th><th>Phút</th><th>Quá giờ</th><th>Giới hạn (phút)</th></tr>");
+        let mut body = String::from("<table><tr><th>Task</th><th>Số lượt chạy</th><th>Phút</th><th>Quá giờ</th><th>Giới hạn (phút)</th></tr>");
         for r in rows {
             let id = r[0].as_str().unwrap_or("");
             let limit = f.task(id).map(|t| t.budget_minutes).unwrap_or(0);
             body.push_str(&format!("<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>", escape(id), r[1].as_i64().unwrap_or(0), r[2].as_i64().unwrap_or(0) / 60, r[3].as_i64().unwrap_or(0), limit));
         }
-        body.push_str("</table><p class=\"hint\">Chi phí tiền (token) chưa được thu: cần tool AI báo lại. Giới hạn đặt trong plan (<code>budget_minutes</code>).</p>");
+        if body.ends_with("</th></tr>") {
+            body = ui::empty("Chưa có lượt chạy nào", "Cột Giới hạn (phút) lấy từ <code>budget_minutes</code> của mỗi task.");
+        } else {
+            body.push_str("</table>");
+        }
+        body.push_str("<p class=\"hint\">Chi phí tiền (token) chưa được thu: cần tool AI báo lại. Giới hạn đặt trong plan (<code>budget_minutes</code>).</p>");
         page(200, "Ngân sách", Some(s), "console", &body)
     }
 

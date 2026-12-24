@@ -513,3 +513,38 @@ fn the_log_page_filters_and_escapes_what_services_wrote() {
     let filtered = text(&call(&f, "GET", "/logs?level=info", Some(&cookie), "", None));
     assert!(filtered.contains("started") && !filtered.split("Dòng mới nhất").nth(1).unwrap().contains("alert"), "{filtered}");
 }
+
+#[test]
+fn every_page_and_every_form_is_explained() {
+    for t in super::tool_pages::TOOLS.iter().chain(super::tool_pages::SERVERS) {
+        let found = super::help::form(t.id).unwrap_or_else(|| panic!("no help for {}", t.id));
+        for (field, _) in found.2 {
+            assert!(t.fields.iter().any(|f| f.0 == *field), "{}: an example names no field: {field}", t.id);
+        }
+    }
+    for f in super::help::FORMS {
+        assert!(super::tool_pages::TOOLS.iter().chain(super::tool_pages::SERVERS).any(|t| t.id == f.0), "help for a form that is gone: {}", f.0);
+    }
+    for route in ["/", "/board", "/issue", "/issue/new", "/tools", "/tools/run", "/services", "/files", "/files/edit", "/workers", "/tasks", "/questions", "/reports", "/budget", "/lessons", "/kb", "/logs", "/audit"] {
+        assert!(super::help::PAGES.iter().any(|p| p.0 == route), "{route}");
+    }
+}
+
+#[test]
+fn pages_carry_the_menu_the_help_and_tools_that_fill_their_own_example() {
+    let f = fixture("ui", Mode::Console);
+    let cookie = login(&f);
+    let get = |target: &str| text(&call(&f, "GET", target, Some(&cookie), "", None));
+    let board = get("/board");
+    assert!(board.contains("class=\"on\" aria-current=\"page\" href=\"/board\"") && board.contains("class=\"help\"") && !board.contains("<!--help-->"), "{board}");
+    assert!(!board.contains("style="), "the policy refuses inline styles");
+    let catalog = get("/tools");
+    assert!(catalog.contains("href=\"/tools/run?t=git_diff\"") && catalog.contains("href=\"/tools/run?t=http-send\"") && catalog.contains("id=\"infra\""), "{catalog}");
+    assert!(!catalog.contains("t=log_search\""), "a toolbox tool that repeats a form is not listed twice");
+    let found = get("/tools?q=cron");
+    assert!(found.contains("t=cron_next") && !found.contains("t=git_diff"), "{found}");
+    let filled = get("/tools/run?t=cron_next&example=1");
+    assert!(filled.contains("value=\"0 2 * * 1-5\""), "{filled}");
+    assert!(get("/tools/run?t=http-send&example=1").contains("value=\"http://127.0.0.1:7788/login\""));
+    assert!(get("/services?example=mock").contains("value=\"api\""));
+}

@@ -42,6 +42,7 @@ mod secrets;
 mod shell;
 mod sqlite;
 mod tls;
+mod toolbox;
 mod toolcmd;
 mod tracker;
 mod trace;
@@ -102,6 +103,7 @@ fn run(args: &[String]) -> Result<ExitCode, Box<dyn std::error::Error>> {
         ["mail", rest @ ..] => return Ok(devcmd::mail_cmd(rest)?),
         ["fault", rest @ ..] => return Ok(devcmd::fault_cmd(rest)?),
         ["trace", rest @ ..] => return Ok(devcmd::trace_cmd(rest)?),
+        ["tool", rest @ ..] => return Ok(toolcmd::tool_cmd(rest)?),
         ["bench", rest @ ..] => return Ok(devcmd::bench_cmd(rest)?),
         ["profile", rest @ ..] => return Ok(devcmd::profile_cmd(rest)?),
         ["identity", rest @ ..] => return Ok(cmd::identity_cmd(rest)?),

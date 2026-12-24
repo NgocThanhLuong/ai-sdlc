@@ -73,19 +73,21 @@ impl App {
                         };
                         let back = if at > 0 { go(at - 1, "◀") } else { String::new() };
                         let next = if at + 1 < STATUSES.len() { go(at + 1, "▶") } else { String::new() };
+                        let who = match i.assignee.chars().next() {
+                            Some(first) => format!("<span class=\"avatar\" title=\"{0}\">{1}</span><span class=\"hint\">{0}</span>", escape(&i.assignee), escape(&first.to_uppercase().to_string())),
+                            None => "<span class=\"hint\">chưa ai nhận</span>".to_string(),
+                        };
                         format!(
-                            "<div class=\"card p{}\"><a href=\"/issue?id={key}\">{key}</a> <span class=\"tag\">{}</span> <span class=\"tag\">P{}</span><br>{}<br><span class=\"hint\">{}</span><div class=\"moves\">{back}{next}</div></div>",
-                            i.priority,
+                            "<div class=\"card p{p}\"><div class=\"meta\"><a href=\"/issue?id={key}\">{key}</a><span class=\"tag\">{}</span><span class=\"pill p{p}\">P{p}</span></div><p>{}</p><div class=\"moves\">{who}<span class=\"grow\"></span>{back}{next}</div></div>",
                             escape(&i.kind),
-                            i.priority,
                             escape(&i.title),
-                            escape(&i.assignee),
-                            key = i.key()
+                            key = i.key(),
+                            p = i.priority
                         )
                     })
                     .collect();
                 let count = issues.iter().filter(|i| i.status == *status).count();
-                format!("<section><h3>{} <span class=\"hint\">{count}</span></h3>{cards}</section>", TITLES[at])
+                format!("<section class=\"s-{status}\"><h3><i class=\"dot\"></i>{}<span class=\"count\">{count}</span></h3>{cards}</section>", TITLES[at])
             })
             .collect();
         page(200, "Bảng việc", Some(s), "console", &format!("{filter}<div class=\"board\">{columns}</div>"))

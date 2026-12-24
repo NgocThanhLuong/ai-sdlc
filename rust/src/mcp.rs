@@ -136,6 +136,7 @@ pub fn handle(ctx: &mut Ctx, line: &str) -> Option<String> {
                 .filter(|_| !ctx.remote)
                 .chain(hub.iter())
                 .map(|(n, d, s)| Json::obj([("name", (*n).into()), ("description", (*d).into()), ("inputSchema", Json::parse(s).unwrap_or(Json::Null))]))
+                .chain(crate::toolbox::all().filter(|_| !ctx.remote).map(|t| Json::obj([("name", t.name.into()), ("description", t.about.into()), ("inputSchema", crate::toolbox::schema(t))])))
                 .collect();
             reply(id, Json::obj([("tools", Json::Arr(tools))]))
         }
@@ -154,6 +155,14 @@ fn call(ctx: &mut Ctx, id: Json, params: &Json) -> String {
             Ok(text) => reply(id, text_result(text, false)),
             Err(text) => reply(id, text_result(text, true)),
         };
+    }
+    if !ctx.remote && crate::toolbox::find(name).is_some() {
+        let outcome = crate::toolbox::pairs(&args).and_then(|p| crate::toolbox::run(&ctx.root, name, &p));
+        audit(ctx, name, outcome.is_ok(), &args.to_string().chars().take(500).collect::<String>());
+        return reply(id, match outcome {
+            Ok(text) => text_result(text, false),
+            Err(text) => text_result(text, true),
+        });
     }
     if ctx.remote || !TOOLS.iter().any(|(n, _, _)| *n == name) {
         audit(ctx, name, false, "unknown tool");
@@ -693,6 +702,11 @@ pub fn serve(ctx: &mut Ctx, mut input: impl BufRead, mut output: impl Write) -> 
     Ok(())
 }
 
+/// How many tools an MCP client is offered (without the hub tools of a worker).
+pub fn tool_count() -> usize {
+    TOOLS.len() + crate::toolbox::all().count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -772,7 +786,8 @@ mod tests {
         assert_eq!(r.get("result").unwrap().get("protocolVersion").and_then(Json::as_str), Some("2025-06-18"));
         let r = ask(&mut c, "tools/list", "{}");
         let names: Vec<String> = r.get("result").unwrap().get("tools").and_then(Json::as_array).unwrap().iter().map(|t| t.get("name").and_then(Json::as_str).unwrap().to_string()).collect();
-        assert_eq!(names.len(), 20);
+        assert_eq!(names.len(), tool_count());
+        assert_eq!(names.len() - crate::toolbox::all().count(), 20);
         for forbidden in ["approve", "unlock", "policy", "token", "vault", "reveal", "merge", "exec", "run"] {
             assert!(names.iter().all(|n| !n.contains(forbidden)), "a tool must not offer {forbidden}");
         }

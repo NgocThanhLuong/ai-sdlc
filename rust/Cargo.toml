@@ -1,6 +1,6 @@
 [package]
 name = "aisdlc"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2021"
 description = "ai-sdlc tools: vault, guard, sandbox runner, hub, console, dev tools. One binary."
 license = "UNLICENSED"

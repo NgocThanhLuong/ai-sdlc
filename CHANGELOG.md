@@ -2,6 +2,22 @@
 
 Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi định dạng và phần đó được ghi ở mục "Cần làm khi nâng cấp".
 
+## 0.8.0 - 2026-12-24
+
+### Thêm
+- 66 công cụ mới, chia 11 nhóm: Git, file, chất lượng mã, API, database, hạ tầng, bảo mật, dữ liệu, văn bản, thời gian và mạng, log và trace. Dùng được từ trang **Công cụ**, từ `aisdlc tool` và qua MCP (tổng 86 tool cho AI). Chỉ đọc hoặc tính toán, chạy trên máy, che chuỗi giống secret. Danh sách ở [docs/tools.md mục 7](docs/tools.md#7-tool-dev-local-và-research).
+- `aisdlc tool list|help TÊN|TÊN key=value`.
+- Mọi trang và mọi công cụ trên console có giải thích: trang để làm gì, cách dùng, thuật ngữ. Công cụ có nút **Điền ví dụ**.
+- Trang **Công cụ** có ô tìm kiếm và các nhóm.
+
+### Thay đổi
+- Console thiết kế lại: menu bên trái theo nhóm (cửa sổ hẹp thì thu thành cột icon), trang Tổng quan có số liệu, biểu đồ việc theo trạng thái, hoạt động 14 ngày, công cụ theo nhóm, việc nên làm tiếp và việc vừa diễn ra; bảng việc, kho công cụ, trang đăng nhập làm mới; theo chế độ sáng hoặc tối của máy. Vẫn không có JavaScript.
+- Bỏ các form cũ `json get`, `json diff`, `kit`, `changelog`, `test-report flaky` trên web, vì công cụ mới làm cùng việc và không hỏi PIN. Lệnh dòng lệnh giữ nguyên.
+
+### Cần làm khi nâng cấp
+- Chạy `upgrade <project>` như thường. Trên Windows thêm `--tools build`.
+- Khởi động lại tool AI và `aisdlc console` đang chạy để thấy công cụ mới. Số tool MCP tăng từ 20 lên 86, nên tool AI tốn thêm context cho danh sách này.
+
 ## 0.7.0 - 2026-12-24
 
 ### Thêm

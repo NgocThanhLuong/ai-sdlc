@@ -53,6 +53,7 @@ const HUB: &str = "Kho tra cứu (hub)";
 
 use Kind::{Area, Check, Password, Select, Text};
 
+
 const METHODS: Kind = Select(&["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]);
 
 pub(super) const TOOLS: &[Tool] = &[
@@ -107,14 +108,9 @@ pub(super) const TOOLS: &[Tool] = &[
     tool!("code-symbols", AGENT, "Tìm hàm, lớp", "", false, [("name", "Tên", Text), ("under", "Trong thư mục", Text)], ["code", "symbols", "{name}", "--under={under}"]),
     tool!("code-stats", AGENT, "Kích thước mã", "", false, [("under", "Trong thư mục", Text)], ["code", "stats", "--under={under}"]),
     tool!("code-todo", AGENT, "TODO, FIXME", "", false, [("under", "Trong thư mục", Text)], ["code", "todo", "--under={under}"]),
-    tool!("changelog", AGENT, "Release note từ git", "", false, [("from", "Từ tag hoặc commit", Text)], ["changelog", "--from={from}"]),
     tool!("sbom", AGENT, "Danh sách thư viện", "Đọc lock file, không ra mạng.", false, [("dir", "Thư mục", Text)], ["sbom", "[dir]"]),
     tool!("test-report", AGENT, "Đọc báo cáo test", "File hoặc thư mục JUnit XML.", false, [("path", "Đường dẫn", Text), ("save", "Lưu lịch sử", Check)], ["test-report", "{path}", "--save?{save}"]),
-    tool!("test-flaky", AGENT, "Test chập chờn", "Test vừa đạt vừa hỏng trong 20 lần gần nhất.", false, [], ["test-report", "flaky"]),
-    tool!("json-get", AGENT, "Lấy giá trị JSON", "Đường dẫn dạng $.a.b[0].", false, [("path", "Đường dẫn", Text), ("json", "JSON", Area)], ["json", "get", "{path}", "@json.json"]),
-    tool!("json-diff", AGENT, "So sánh JSON", "", false, [("a", "JSON A", Area), ("b", "JSON B", Area)], ["json", "diff", "@a.json", "@b.json"]),
     tool!("json-check", AGENT, "Kiểm hợp đồng JSON", "JSON Schema (tập con).", false, [("schema", "Schema", Area), ("json", "Tài liệu", Area)], ["json", "check", "@schema.json", "@json.json"]),
-    tool!("kit", AGENT, "Mã hóa và đổi định dạng", "base64, url, hex, sha256, jwt, uuid, time.", false, [("op", "Phép", Select(&crate::utiltools::KIT)), ("text", "Nội dung", Area)], ["kit", "{op}", "-", "<text"]),
     tool!("wait", AGENT, "Chờ service sẵn sàng", "host:port hoặc http://, chỉ máy này.", false, [("target", "Đích", Text), ("timeout", "Số giây", Text)], ["wait", "{target}", "--timeout={timeout}"]),
     tool!("fake", AGENT, "Dữ liệu test giả", "Cột dạng tên:kiểu, vd id:id,khach:name,tien:int:1:900.", false, [("fields", "Cột", Text), ("rows", "Số dòng", Text), ("format", "Dạng", Select(&["json", "csv", "sql"])), ("table", "Bảng (cho sql)", Text), ("seed", "Seed", Text)], ["fake", "{fields}", "--rows={rows}", "--format={format}", "--table={table}", "--seed={seed}"]),
     tool!("hub-search", HUB, "Tìm bài học và tài liệu", "", false, [("kind", "Loại", Select(&["kb", "lesson"])), ("words", "Chữ", Text)], ["hub", "search", "{kind}", "{*words}"]),
@@ -305,14 +301,85 @@ fn follow(pipe: impl Read + Send + 'static, log: Arc<Mutex<String>>) {
     });
 }
 
-fn inputs(fields: &[Field], value: &dyn Fn(&str) -> String) -> String {
+struct Card {
+    id: &'static str,
+    title: &'static str,
+    hint: &'static str,
+    category: &'static str,
+    ai: bool,
+}
+
+/// (id, title, what is in it); the ids of the toolbox groups, and two that only hold forms.
+const CATEGORIES: &[(&str, &str, &str)] = &[
+    ("git", "Git", "Lịch sử, khác biệt, ai sửa gì. Chỉ đọc."),
+    ("files", "File và tìm kiếm", "Duyệt, tìm và đọc file trong project."),
+    ("quality", "Chất lượng mã", "Chỗ nên xem khi review và khung của mã."),
+    ("api", "API và mock", "Gửi request, mock server, route trong mã, OpenAPI."),
+    ("database", "Database và môi trường", "Truy vấn chỉ đọc, soi SQL, profile .env."),
+    ("infra", "Hạ tầng và CI/CD", "Dockerfile, Compose, Kubernetes, pipeline."),
+    ("security", "Bảo mật", "Secret, guard, sandbox, mã rủi ro."),
+    ("data", "Dữ liệu", "JSON, YAML, CSV, dữ liệu test giả."),
+    ("text", "Văn bản và tài liệu", "So sánh, đổi kiểu, mã hóa, Markdown, ghi chú phát hành."),
+    ("calc", "Thời gian, mạng, số", "Cron, phiên bản, dải mạng, cơ số."),
+    ("observe", "Log, mail, trace, test", "Xem ứng dụng đã làm gì khi chạy thử."),
+    ("measure", "Đo và tra cứu", "Đo thời gian, profile, chỉ mục mã, chờ service."),
+    ("knowledge", "Kho tri thức", "Tìm và lập chỉ mục bài học, tài liệu."),
+];
+
+/// Toolbox tools that a form above already offers to a person; AI agents keep them over MCP.
+const SHOWN_AS_A_FORM: [&str; 9] = ["log_search", "log_errors", "trace_recent", "trace_show", "mail_inbox", "mail_read", "test_flaky", "db_connections", "db_schema"];
+
+fn category(t: &Tool) -> &'static str {
+    match t.id {
+        "code-outline" | "code-symbols" | "code-stats" | "code-todo" | "sbom" => "quality",
+        "test-report" => "observe",
+        "json-check" | "fake" => "data",
+        _ => match t.group {
+            API => "api",
+            SAFE => "security",
+            DATA => "database",
+            OBSERVE => "observe",
+            HUB => "knowledge",
+            _ => "measure",
+        },
+    }
+}
+
+/// A card shows the first sentence; the page of the tool shows everything.
+fn first_sentence(text: &str) -> String {
+    match text.split_once(". ") {
+        Some((first, _)) => format!("{first}."),
+        None => text.to_string(),
+    }
+}
+
+fn toolbox_input(f: &crate::toolbox::Field, value: &str) -> String {
+    use crate::toolbox::Kind as K;
+    let (name, label, v, hint) = (f.name, escape(f.label), escape(value), escape(f.example));
+    let star = if f.required { " <span class=\"req\">*</span>" } else { "" };
+    let must = if f.required { " required" } else { "" };
+    match f.kind {
+        K::Line => format!("<label class=\"field\">{label}{star}<input name=\"{name}\" value=\"{v}\" placeholder=\"{hint}\"{must}></label>"),
+        K::Number => format!("<label class=\"field\">{label}{star}<input name=\"{name}\" value=\"{v}\" placeholder=\"{hint}\" inputmode=\"numeric\"{must}></label>"),
+        K::Area => format!("<label class=\"field\">{label}{star}<textarea name=\"{name}\" rows=\"7\" placeholder=\"{hint}\"{must}>{v}</textarea></label>"),
+        K::Flag => format!("<p><label><input type=\"checkbox\" name=\"{name}\"{}> {label}</label></p>", if v == "on" { " checked" } else { "" }),
+        K::Choice(options) => {
+            let blank = if f.required { "" } else { "<option value=\"\">(mặc định)</option>" };
+            let o: String = options.iter().map(|o| format!("<option{}>{}</option>", if value == *o { " selected" } else { "" }, escape(o))).collect();
+            format!("<label class=\"field\">{label}{star}<select name=\"{name}\">{blank}{o}</select></label>")
+        }
+    }
+}
+
+fn inputs(fields: &[Field], value: &dyn Fn(&str) -> String, example: &dyn Fn(&str) -> &'static str) -> String {
     fields
         .iter()
         .map(|(name, label, kind)| {
             let v = escape(&value(name));
+            let hint = escape(example(name));
             match kind {
-                Text => format!("<label class=\"field\">{label}<input name=\"{name}\" value=\"{v}\"></label>"),
-                Area => format!("<label class=\"field\">{label}<textarea name=\"{name}\" rows=\"6\">{v}</textarea></label>"),
+                Text => format!("<label class=\"field\">{label}<input name=\"{name}\" value=\"{v}\" placeholder=\"{hint}\"></label>"),
+                Area => format!("<label class=\"field\">{label}<textarea name=\"{name}\" rows=\"6\" placeholder=\"{hint}\">{v}</textarea></label>"),
                 Check => format!("<label><input type=\"checkbox\" name=\"{name}\"{}> {label}</label>", if v == "on" { " checked" } else { "" }),
                 Password => format!("<label class=\"field\">{label}<input type=\"password\" name=\"{name}\" autocomplete=\"off\"></label>"),
                 Select(options) => {
@@ -323,6 +390,21 @@ fn inputs(fields: &[Field], value: &dyn Fn(&str) -> String) -> String {
         })
         .collect()
 }
+
+const FOLDER_HELP: [(&str, &str); 4] = [
+    ("http", "Bộ request API để chạy lại và kiểm kết quả (công cụ Chạy collection)."),
+    ("mock", "Trả lời giả cho API chưa có (trang Dịch vụ → Mock server)."),
+    ("env", "Biến môi trường theo profile local, dev, stg (công cụ Xem profile, Ghi file .env)."),
+    ("db", "Khai kết nối database trong connections.json (công cụ Truy vấn, Schema)."),
+];
+
+/// Shown dimmed in the editor of an empty file.
+const SAMPLES: [(&str, &str); 4] = [
+    ("http/", "{\"requests\":[{\"name\":\"ping\",\"url\":\"http://127.0.0.1:8090/ok\",\"assert\":[{\"status\":200}]}]}"),
+    ("mock/", "{\"mocks\":[{\"path\":\"/ok\",\"response\":{\"body\":{\"status\":\"fine\"}}}]}"),
+    ("env/", "PORT=8080\nAPI_URL=http://127.0.0.1:8090"),
+    ("db/", "{\"dev\":{\"kind\":\"sqlite\",\"path\":\"app.db\",\"env\":\"dev\",\"mcp\":true}}"),
+];
 
 const FOLDERS: [(&str, &[&str]); 4] = [("http", &["json"]), ("mock", &["json"]), ("env", &["env", "json"]), ("db", &["json"])];
 
@@ -343,43 +425,126 @@ impl App {
         format!("<input type=\"hidden\" name=\"csrf\" value=\"{}\">", escape(&s.csrf))
     }
 
-    pub(super) fn tools_page(&self, s: &Session) -> Response {
-        let mut body = String::from("<p>Mỗi công cụ là một form; chạy trong thư mục project. Máy chủ chạy lâu (mock, mail, trace, proxy) ở <a href=\"/services\">Dịch vụ</a>, file cấu hình ở <a href=\"/files\">Cấu hình</a>.</p>");
-        let mut groups: Vec<&str> = Vec::new();
-        for t in TOOLS {
-            if !groups.contains(&t.group) {
-                groups.push(t.group);
+    /// Forms of the CLI and tools of the toolbox, without the toolbox tools that only repeat a form.
+    fn cards() -> Vec<Card> {
+        let forms = TOOLS.iter().map(|t| Card { id: t.id, title: t.title, hint: help::form(t.id).map_or(t.hint, |h| h.1), category: category(t), ai: false });
+        let toolbox = crate::toolbox::GROUPS.iter().flat_map(|g| g.tools.iter().filter(|t| !SHOWN_AS_A_FORM.contains(&t.name)).map(move |t| Card { id: t.name, title: t.title, hint: t.help, category: g.id, ai: true }));
+        toolbox.chain(forms).collect()
+    }
+
+    pub(super) fn catalog_size(&self) -> usize {
+        Self::cards().len()
+    }
+
+    /// (id, title, how many tools) of every category of the catalog that holds any.
+    pub(super) fn group_sizes(&self) -> Vec<(&'static str, &'static str, usize)> {
+        let cards = Self::cards();
+        CATEGORIES.iter().map(|(id, title, _)| (*id, *title, cards.iter().filter(|c| c.category == *id).count())).filter(|g| g.2 > 0).collect()
+    }
+
+    pub(super) fn tools_page(&self, s: &Session, query: &str) -> Response {
+        let want = query.trim().to_lowercase();
+        let cards: Vec<Card> = Self::cards().into_iter().filter(|c| want.is_empty() || format!("{} {} {}", c.id, c.title, c.hint).to_lowercase().contains(&want)).collect();
+        let mut chips = String::new();
+        let mut body = String::new();
+        for (at, (id, title, about)) in CATEGORIES.iter().enumerate() {
+            let tint = at % 8 + 1;
+            let items: String = cards
+                .iter()
+                .filter(|c| c.category == *id)
+                .map(|c| {
+                    let badge = if c.ai { "<span class=\"badge\">AI</span>" } else { "" };
+                    format!("<a class=\"card tool\" href=\"/tools/run?t={}\">{}<span><b>{}</b>{badge}<span class=\"hint\">{}</span></span></a>", c.id, ui::tile(id, tint), escape(c.title), escape(&first_sentence(c.hint)))
+                })
+                .collect();
+            if items.is_empty() {
+                continue;
             }
+            let count = cards.iter().filter(|c| c.category == *id).count();
+            chips.push_str(&format!("<a href=\"#{id}\">{}<span><b>{title}</b><small>{count} công cụ</small></span></a>", ui::tile(id, tint)));
+            body.push_str(&format!("<header class=\"group\" id=\"{id}\">{}<div><h2>{title}</h2><p>{about}</p></div></header><div class=\"grid\">{items}</div>", ui::tile(id, tint)));
         }
-        for group in groups {
-            let items: String = TOOLS.iter().filter(|t| t.group == group).map(|t| format!("<a class=\"card\" href=\"/tools/run?t={}\"><b>{}</b><span class=\"hint\">{}</span></a>", t.id, escape(t.title), escape(t.hint))).collect();
-            body.push_str(&format!("<h2>{group}</h2><div class=\"grid\">{items}</div>"));
+        if body.is_empty() {
+            body = ui::empty("Không có công cụ nào khớp", "Thử một từ ngắn hơn, ví dụ git, json, docker.");
         }
+        let body = format!(
+            "<form method=\"get\" action=\"/tools\" class=\"search\"><input name=\"q\" value=\"{}\" placeholder=\"Tìm công cụ: git, api, docker, cron…\" maxlength=\"60\"><button>Tìm</button></form><p class=\"hint\">{} công cụ. Nhãn <span class=\"badge\">AI</span>: AI agent cũng gọi được qua MCP.</p><nav class=\"cats\">{chips}</nav>{body}",
+            escape(query),
+            cards.len()
+        );
         page(200, "Công cụ", Some(s), "console", &body)
     }
 
+    fn crumbs(category: &str, title: &str) -> String {
+        let group = CATEGORIES.iter().find(|c| c.0 == category).map_or("", |c| c.1);
+        format!("<p class=\"crumbs\"><a href=\"/tools\">Công cụ</a> / <a href=\"/tools#{category}\">{group}</a> / {}</p>", escape(title))
+    }
+
     fn tool_form(&self, s: &Session, t: &Tool, value: &dyn Fn(&str) -> String, result: &str) -> Response {
-        let pin = if t.pin { "<label class=\"field\">PIN<input type=\"password\" name=\"pin\" required></label>" } else { "" };
+        let pin = if t.pin { "<label class=\"field\">PIN <span class=\"req\">*</span><input type=\"password\" name=\"pin\" required></label>" } else { "" };
+        let found = help::form(t.id);
+        let example = |name: &str| found.and_then(|h| h.2.iter().find(|e| e.0 == name)).map_or("", |e| e.1);
+        let fill = if found.is_some_and(|h| !h.2.is_empty()) { format!("<a class=\"button ghost\" href=\"/tools/run?t={}&amp;example=1\">Điền ví dụ</a>", t.id) } else { String::new() };
+        let locked = if t.pin { "<p class=\"hint\">Công cụ này ghi file, chạy lệnh hoặc ra mạng nên hỏi lại PIN.</p>" } else { "" };
         let body = format!(
-            "<p class=\"hint\">{} · <a href=\"/tools\">Mọi công cụ</a></p><form method=\"post\" action=\"/tools/run\">{}<input type=\"hidden\" name=\"tool\" value=\"{}\">{}{pin}<button>Chạy</button></form>{result}",
-            escape(t.hint),
+            "{}<div class=\"panel\">{}{locked}</div><div class=\"panel\"><form method=\"post\" action=\"/tools/run\">{}<input type=\"hidden\" name=\"tool\" value=\"{}\">{}{pin}<div class=\"actions\"><button>Chạy</button>{fill}</div></form></div>{result}",
+            Self::crumbs(category(t), t.title),
+            escape(found.map_or(t.hint, |h| h.1)),
             Self::hidden_csrf(s),
             t.id,
-            inputs(t.fields, value)
+            inputs(t.fields, value, &example)
         );
         page(200, t.title, Some(s), "console", &body)
     }
 
-    pub(super) fn tool_page(&self, s: &Session, id: &str) -> Response {
-        match TOOLS.iter().find(|t| t.id == id) {
-            Some(t) => self.tool_form(s, t, &|_| String::new(), ""),
-            None => page(404, "Không có công cụ", Some(s), "console", "<p>Không có công cụ này.</p>"),
+    fn toolbox_form(&self, s: &Session, t: &crate::toolbox::Tool, value: &dyn Fn(&str) -> String, result: &str) -> Response {
+        let group = crate::toolbox::group_of(t.name).map_or("", |g| g.id);
+        let fill = if t.fields.iter().any(|f| !f.example.is_empty()) { format!("<a class=\"button ghost\" href=\"/tools/run?t={}&amp;example=1\">Điền ví dụ</a>", t.name) } else { String::new() };
+        let fields: String = t.fields.iter().map(|f| toolbox_input(f, &value(f.name))).collect();
+        let body = format!(
+            "{}<div class=\"panel\"><p>{}</p><p class=\"hint\">AI agent gọi công cụ này qua MCP với tên <code>{}</code>; trong terminal: <code>aisdlc tool {}</code>. Chỉ đọc trong project, không sửa gì.</p></div><div class=\"panel\"><form method=\"post\" action=\"/tools/run\">{}<input type=\"hidden\" name=\"tool\" value=\"{}\">{fields}<div class=\"actions\"><button>Chạy</button>{fill}</div></form></div>{result}",
+            Self::crumbs(group, t.title),
+            escape(t.help),
+            t.name,
+            t.name,
+            Self::hidden_csrf(s),
+            t.name
+        );
+        page(200, t.title, Some(s), "console", &body)
+    }
+
+    pub(super) fn tool_page(&self, s: &Session, id: &str, example: bool) -> Response {
+        if let Some(t) = TOOLS.iter().find(|t| t.id == id) {
+            let values = |name: &str| help::form(t.id).filter(|_| example).and_then(|h| h.2.iter().find(|e| e.0 == name)).map_or(String::new(), |e| e.1.to_string());
+            return self.tool_form(s, t, &values, "");
         }
+        if let Some(t) = crate::toolbox::find(id) {
+            let values = |name: &str| t.fields.iter().find(|f| example && f.name == name).map_or(String::new(), |f| f.example.to_string());
+            return self.toolbox_form(s, t, &values, "");
+        }
+        page(404, "Không có công cụ", Some(s), "console", "<p>Không có công cụ này.</p>")
+    }
+
+    fn toolbox_run(&self, s: &Session, t: &crate::toolbox::Tool, form: &[(String, String)]) -> Response {
+        let f = |k: &str| Request::param(form, k).unwrap_or("").to_string();
+        let given: Vec<(String, String)> = t.fields.iter().filter_map(|field| Some((field.name.to_string(), f(field.name))).filter(|(_, v)| !v.is_empty())).collect();
+        let outcome = crate::toolbox::run(&self.root, t.name, &given);
+        self.audit(&s.user, "tool.run", t.name, outcome.is_ok(), "");
+        let html = match outcome {
+            Ok(text) => format!("<h2>Kết quả</h2><pre class=\"output\">{}</pre>", escape(&text)),
+            Err(e) => format!("<h2 class=\"error\">Không chạy được</h2><pre class=\"output\">{}</pre>", escape(&e)),
+        };
+        self.toolbox_form(s, t, &f, &html)
     }
 
     pub(super) fn tool_run(&self, s: &Session, form: &[(String, String)]) -> Response {
         let f = |k: &str| Request::param(form, k).unwrap_or("").to_string();
-        let Some(t) = TOOLS.iter().find(|t| t.id == f("tool")) else { return page(404, "Không có công cụ", Some(s), "console", "<p>Không có công cụ này.</p>") };
+        let Some(t) = TOOLS.iter().find(|t| t.id == f("tool")) else {
+            return match crate::toolbox::find(&f("tool")) {
+                Some(t) => self.toolbox_run(s, t, form),
+                None => page(404, "Không có công cụ", Some(s), "console", "<p>Không có công cụ này.</p>"),
+            };
+        };
         if t.pin {
             if let Err(r) = self.pin_ok(s, form, "tool.run", t.id) {
                 return r;
@@ -406,7 +571,7 @@ impl App {
 
     // --- services --------------------------------------------------------------------------------
 
-    pub(super) fn services_page(&self, s: &Session, note: &str) -> Response {
+    pub(super) fn services_page(&self, s: &Session, note: &str, example: &str) -> Response {
         let csrf = Self::hidden_csrf(s);
         let mut running = String::new();
         for service in self.services.lock().unwrap_or_else(|e| e.into_inner()).iter_mut() {
@@ -424,11 +589,22 @@ impl App {
             ));
         }
         if running.is_empty() {
-            running = "<p class=\"hint\">Chưa chạy dịch vụ nào.</p>".into();
+            running = ui::empty("Chưa chạy dịch vụ nào", "Chọn một mục ở phần Khởi động bên dưới.");
         }
         let start: String = SERVERS
             .iter()
-            .map(|t| format!("<div class=\"card\"><b>{}</b><p class=\"hint\">{}</p><form method=\"post\" action=\"/services/start\">{csrf}<input type=\"hidden\" name=\"tool\" value=\"{}\">{}<button>Chạy</button></form></div>", escape(t.title), escape(t.hint), t.id, inputs(t.fields, &|_| String::new())))
+            .map(|t| {
+                let found = help::form(t.id);
+                let sample = |name: &str| found.and_then(|h| h.2.iter().find(|e| e.0 == name)).map_or("", |e| e.1);
+                let values = |name: &str| if example == t.id { sample(name).to_string() } else { String::new() };
+                format!(
+                    "<div class=\"card\" id=\"{id}\"><b>{}</b><p class=\"hint\">{}</p><form method=\"post\" action=\"/services/start\">{csrf}<input type=\"hidden\" name=\"tool\" value=\"{id}\">{}<div class=\"actions\"><button>Chạy</button><a class=\"button ghost\" href=\"/services?example={id}#{id}\">Điền ví dụ</a></div></form></div>",
+                    escape(t.title),
+                    escape(found.map_or(t.hint, |h| h.1)),
+                    inputs(t.fields, &values, &sample),
+                    id = t.id
+                )
+            })
             .collect();
         let note = if note.is_empty() { String::new() } else { format!("<p class=\"error\">{}</p>", escape(note)) };
         let body = format!("{note}<h2>Đang chạy</h2>{running}<p><a href=\"/services\">Tải lại</a></p><h2>Khởi động</h2><div class=\"grid\">{start}</div><p class=\"hint\">Chỉ nghe ở 127.0.0.1. Dịch vụ dừng khi console dừng.</p>");
@@ -437,7 +613,7 @@ impl App {
 
     pub(super) fn service_start(&self, s: &Session, form: &[(String, String)]) -> Response {
         let f = |k: &str| Request::param(form, k).unwrap_or("").to_string();
-        let Some(t) = SERVERS.iter().find(|t| t.id == f("tool")) else { return self.services_page(s, "không có dịch vụ này") };
+        let Some(t) = SERVERS.iter().find(|t| t.id == f("tool")) else { return self.services_page(s, "không có dịch vụ này", "") };
         let started = build(t, &f).and_then(|call| {
             let mut list = self.services.lock().unwrap_or_else(|e| e.into_inner());
             if list.len() >= MAX_SERVICES {
@@ -468,7 +644,7 @@ impl App {
             }
             Err(e) => {
                 self.audit(&s.user, "service.start", t.id, false, &e);
-                self.services_page(s, &e)
+                self.services_page(s, &e, "")
             }
         }
     }
@@ -494,8 +670,10 @@ impl App {
                 .collect();
             names.sort();
             let list: String = names.iter().map(|n| format!("<li><a href=\"/files/edit?path={folder}/{}\">{}</a></li>", url_encode(n), escape(n))).collect();
+            let about = FOLDER_HELP.iter().find(|f| f.0 == folder).map_or("", |f| f.1);
+            let list = if list.is_empty() { "<li class=\"hint\">chưa có file nào</li>".to_string() } else { list };
             body.push_str(&format!(
-                "<h2>.ai-sdlc/{folder}</h2><ul>{list}</ul><form method=\"get\" action=\"/files/edit\"><input type=\"hidden\" name=\"folder\" value=\"{folder}\"><label>File mới <input name=\"name\" placeholder=\"ten.{}\"></label> <button>Tạo</button></form>",
+                "<h2>.ai-sdlc/{folder}</h2><p class=\"group-note\">{about}</p><ul>{list}</ul><form method=\"get\" action=\"/files/edit\"><input type=\"hidden\" name=\"folder\" value=\"{folder}\"><label>File mới <input name=\"name\" placeholder=\"ten.{}\"></label> <button>Tạo</button></form>",
                 exts[0]
             ));
         }
@@ -504,10 +682,11 @@ impl App {
 
     fn file_form(&self, s: &Session, path: &str, text: &str, note: &str) -> Response {
         let body = format!(
-            "{note}<p><code>.ai-sdlc/{0}</code> · <a href=\"/files\">Danh sách</a></p><form method=\"post\" action=\"/files/save\">{1}<input type=\"hidden\" name=\"path\" value=\"{0}\"><textarea name=\"content\" rows=\"24\">{2}</textarea><label>PIN <input type=\"password\" name=\"pin\" required></label> <button>Lưu</button></form><p class=\"hint\">Không ghi mật khẩu vào đây: cất vào vault rồi viết <code>secret:&lt;tên&gt;</code>.</p>",
+            "{note}<p><code>.ai-sdlc/{0}</code> · <a href=\"/files\">Danh sách</a></p><form method=\"post\" action=\"/files/save\">{1}<input type=\"hidden\" name=\"path\" value=\"{0}\"><textarea name=\"content\" rows=\"24\" placeholder=\"{3}\">{2}</textarea><label>PIN <input type=\"password\" name=\"pin\" required></label> <button>Lưu</button></form><p class=\"hint\">Không ghi mật khẩu vào đây: cất vào vault rồi viết <code>secret:&lt;tên&gt;</code>.</p>",
             escape(path),
             Self::hidden_csrf(s),
-            escape(text)
+            escape(text),
+            escape(SAMPLES.iter().find(|s| path.starts_with(s.0)).map_or("", |s| s.1))
         );
         page(200, "Sửa cấu hình", Some(s), "console", &body)
     }
@@ -585,7 +764,7 @@ mod tests {
         let c = call("vault-add", &[("name", "n"), ("kind", "dev"), ("env", "T"), ("allow", "env:x"), ("value", "-abc")]).unwrap();
         assert_eq!(c.stdin.as_deref(), Some("-abc"), "a secret goes on stdin, never in the arguments");
         assert!(!c.args.iter().any(|a| a.contains("abc")));
-        let c = call("json-diff", &[("a", "1"), ("b", "2")]).unwrap();
+        let c = call("json-check", &[("schema", "1"), ("json", "2")]).unwrap();
         assert_eq!((c.files.len(), c.args.len()), (2, 4));
     }
 

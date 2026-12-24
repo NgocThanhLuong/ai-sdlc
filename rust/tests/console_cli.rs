@@ -128,7 +128,7 @@ fn the_console_is_an_interface_for_the_tools() {
     let get = |path: &str| request(port, "GET", path, &cookie, &[]);
     // with "no-referrer" a real browser posts "Origin: null" and every form is refused
     assert!(get("/tools").contains("Referrer-Policy: same-origin\r\n"));
-    let csrf = get("/tools/run?t=kit").split("name=\"csrf\" value=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
+    let csrf = get("/tools/run?t=text_encode").split("name=\"csrf\" value=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
     let post = |path: &str, fields: &[(&str, &str)]| {
         let mut all = vec![("csrf", csrf.as_str())];
         all.extend_from_slice(fields);
@@ -141,8 +141,8 @@ fn the_console_is_an_interface_for_the_tools() {
     assert!(get("/kb?q=ho%C3%A0n").contains("href=\"/kb/page?path=refund.md\""), "search finds the page");
     let wiki = get("/kb/page?path=refund.md");
     assert!(wiki.contains("Trang liên kết tới đây") && wiki.contains("index.md") && wiki.contains("docs: refunds"), "{wiki}");
-    let out = post("/tools/run", &[("tool", "kit"), ("op", "sha256"), ("text", "abc")]);
-    assert!(out.contains("Xong") && out.contains("ba7816bf8f01cfea"), "{out}");
+    let out = post("/tools/run", &[("tool", "text_encode"), ("operation", "sha256"), ("input", "abc")]);
+    assert!(out.contains("Kết quả") && out.contains("ba7816bf8f01cfea"), "{out}");
     assert!(post("/tools/run", &[("tool", "code-outline"), ("file", "app.py")]).contains("function charge"));
     assert!(post("/tools/run", &[("tool", "guard-try"), ("command", "git push origin main")]).contains("blocked"));
     assert!(post("/tools/run", &[("tool", "code-outline"), ("file", "--root")]).contains("không được bắt đầu"));

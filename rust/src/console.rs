@@ -77,6 +77,7 @@ impl App {
 
     pub fn handle(&self, req: &Request) -> Response {
         let mut r = self.route(req);
+        ui::decorate(&mut r, &req.path, &self.root);
         for (k, v) in [
             ("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),
             ("X-Content-Type-Options", "nosniff"),
@@ -158,7 +159,7 @@ impl App {
     fn login_form(&self, error: &str) -> Response {
         let note = if error.is_empty() { String::new() } else { format!("<p class=\"error\">{}</p>", escape(error)) };
         let body = format!(
-            "{note}<form method=\"post\" action=\"/login\"><label>PIN hoặc passphrase <input type=\"password\" name=\"pin\" autocomplete=\"current-password\" autofocus></label> <button>Đăng nhập</button></form>\
+            "{note}<form method=\"post\" action=\"/login\"><label class=\"field\">PIN hoặc passphrase<input type=\"password\" name=\"pin\" autocomplete=\"current-password\" autofocus></label><button>Đăng nhập</button></form>\
              <p class=\"hint\">Chưa có? Chạy <code>aisdlc identity init</code> trong terminal.</p>"
         );
         page(200, "Đăng nhập", None, "", &body)
@@ -215,9 +216,9 @@ impl App {
             (Mode::Console, "/board") => self.board_page(s, &req.query),
             (Mode::Console, "/issue") => self.issue_page(s, q("id")),
             (Mode::Console, "/issue/new") => self.issue_new(s),
-            (Mode::Console, "/tools") => self.tools_page(s),
-            (Mode::Console, "/tools/run") => self.tool_page(s, q("t")),
-            (Mode::Console, "/services") => self.services_page(s, ""),
+            (Mode::Console, "/tools") => self.tools_page(s, q("q")),
+            (Mode::Console, "/tools/run") => self.tool_page(s, q("t"), q("example") == "1"),
+            (Mode::Console, "/services") => self.services_page(s, "", q("example")),
             (Mode::Console, "/files") => self.files_page(s),
             (Mode::Console, "/files/edit") => self.file_edit(s, &req.query),
             (_, "/kb") => self.kb_index(s, q("q")),
@@ -234,29 +235,6 @@ impl App {
             Mode::Console => "console",
             Mode::Kb => "kb",
         }
-    }
-
-    fn overview(&self, s: &Session) -> Response {
-        let mut rows = String::new();
-        if let Ok(hub) = Hub::open(&self.root) {
-            let _ = hub.refresh();
-            rows.push_str(&format!(
-                "<tr><td>Bài học</td><td>{}</td></tr><tr><td>Trang kho tri thức</td><td>{}</td></tr><tr><td>Lỗi đã ghi</td><td>{}</td></tr>",
-                hub.count("lesson").unwrap_or(0),
-                hub.count("kb").unwrap_or(0),
-                hub.incidents().unwrap_or(0)
-            ));
-        }
-        let chain = self.chain_status();
-        let body = format!(
-            "<h2>Tổng quan</h2><table>{rows}<tr><td>Chuỗi audit</td><td>{}</td></tr></table>\
-             <h3>Dừng khẩn cấp</h3><p>Thu hồi mọi token đã cấp (khóa ký đổi ngay). Worker dừng sau khi có hub (M9).</p>\
-             <form method=\"post\" action=\"/stop\"><input type=\"hidden\" name=\"csrf\" value=\"{}\"><label>PIN <input type=\"password\" name=\"pin\"></label> <button class=\"danger\">Thu hồi token</button></form>\
-             <p class=\"hint\">Worker, task, câu hỏi, báo cáo, ngân sách: xem các trang ở thanh trên.</p>",
-            chain.0,
-            escape(&s.csrf)
-        );
-        page(200, "Tổng quan", Some(s), self.nav(), &body)
     }
 
     /// (html, intact?) for the audit chain of the home folder.
@@ -284,7 +262,7 @@ impl App {
                 }
             }
         }
-        let body = format!("<h2>Audit</h2><p>Chuỗi hash: {status}</p><table><tr><th>#</th><th>Giờ (UTC)</th><th>Ai</th><th>Việc</th><th>Đối tượng</th><th>Kết quả</th><th>Chi tiết</th></tr>{rows}</table><p class=\"hint\">200 dòng mới nhất.</p>");
+        let body = format!("<p>Chuỗi hash: {status}</p><table><tr><th>#</th><th>Giờ (UTC)</th><th>Ai</th><th>Việc</th><th>Đối tượng</th><th>Kết quả</th><th>Chi tiết</th></tr>{rows}</table><p class=\"hint\">200 dòng mới nhất.</p>");
         page(200, "Audit", Some(s), self.nav(), &body)
     }
 
@@ -294,14 +272,14 @@ impl App {
         let some = |k: &str| Some(q(k).to_string()).filter(|v| !v.is_empty());
         let field = |name: &str, label: &str| format!("<label>{label} <input name=\"{name}\" value=\"{}\"></label> ", escape(q(name)));
         let mut body = format!(
-            "<h2>Log</h2><form method=\"get\" action=\"/logs\">{}{}{}{}<button>Lọc</button></form>",
+            "<form method=\"get\" action=\"/logs\">{}{}{}{}<button>Lọc</button></form>",
             field("q", "Chữ"),
             field("container", "Container"),
             field("level", "Mức"),
             field("trace", "trace_id")
         );
         if !self.root.join(".ai-sdlc/logs.db").is_file() {
-            body.push_str("<p>Chưa có log: chạy <code>aisdlc logs collect</code>.</p>");
+            body.push_str("<div class=\"empty\"><b>Chưa có log</b><p>Bật Gom log container ở trang <a href=\"/services\">Dịch vụ</a>, hoặc dán log bằng công cụ <a href=\"/tools/run?t=logs-ingest&amp;example=1\">Nạp log từ văn bản</a>.</p></div>");
             return page(200, "Log", Some(s), self.nav(), &body);
         }
         let filter = crate::logs::Query { text: q("q").split_whitespace().map(str::to_string).collect(), container: some("container"), level: some("level"), trace: some("trace"), limit: 200, ..Default::default() };
@@ -369,7 +347,8 @@ impl App {
                 ));
             }
         }
-        let body = format!("<h2>Bài học</h2><p>Duyệt hay ngừng một bài học cần nhập lại PIN. Thay đổi nằm trong file <code>.ai-sdlc/lessons/*.json</code>: xem <code>git diff</code> rồi commit.</p><table><tr><th>Mã</th><th>Khi</th><th>Nên</th><th>Bằng chứng</th><th></th></tr>{rows}</table>");
+        let table = if rows.is_empty() { ui::empty("Chưa có bài học nào", "Khi một lệnh test hay build hỏng lặp lại, AI đề xuất bài học và nó hiện ở đây để bạn duyệt.") } else { format!("<table><tr><th>Mã</th><th>Khi</th><th>Nên</th><th>Bằng chứng</th><th></th></tr>{rows}</table>") };
+        let body = format!("<p class=\"hint\">Duyệt hay ngừng một bài học cần nhập lại PIN. Thay đổi nằm trong file <code>.ai-sdlc/lessons/*.json</code>: xem <code>git diff</code> rồi commit.</p>{table}");
         page(200, "Bài học", Some(s), self.nav(), &body)
     }
 
@@ -676,23 +655,13 @@ fn action_form(action: &str, csrf: &str, id: &str, label: &str, reason: &str) ->
     )
 }
 
-fn page(status: u16, title: &str, session: Option<&Session>, active: &str, body: &str) -> Response {
-    let nav = match (session, active) {
-        (None, _) => String::new(),
-        (Some(s), mode) => {
-            let links = if mode == "kb" { "<a href=\"/kb\">Kho tri thức</a>" } else { "<a href=\"/\">Tổng quan</a><a href=\"/board\">Bảng việc</a><a href=\"/tools\">Công cụ</a><a href=\"/services\">Dịch vụ</a><a href=\"/files\">Cấu hình</a><a href=\"/workers\">Worker</a><a href=\"/tasks\">Task AI</a><a href=\"/questions\">Câu hỏi</a><a href=\"/reports\">Báo cáo</a><a href=\"/budget\">Ngân sách</a><a href=\"/lessons\">Bài học</a><a href=\"/kb\">Kho tri thức</a><a href=\"/logs\">Log</a><a href=\"/audit\">Audit</a>" };
-            format!("<nav>{links}<span class=\"who\">{}</span><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"{}\"><button>Thoát</button></form></nav>", escape(&s.user), escape(&s.csrf))
-        }
-    };
-    Response::html(
-        status,
-        format!("<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><title>{} · ai-sdlc</title><meta name=\"viewport\" content=\"width=device-width\"><link rel=\"stylesheet\" href=\"/app.css\"></head><body><header>ai-sdlc</header>{nav}<main><h1>{}</h1>{body}</main></body></html>", escape(title), escape(title)),
-    )
-}
-
 mod agent_pages;
+mod dash;
+mod help;
 mod tool_pages;
+mod ui;
 mod work_pages;
+use ui::page;
 
 #[cfg(test)]
 mod tests;

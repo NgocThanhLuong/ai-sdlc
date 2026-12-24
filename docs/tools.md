@@ -136,6 +136,7 @@ stdio, mỗi dòng một thông điệp JSON-RPC 2.0. Chạy trong thư mục c�
 | `issue_create`, `issue_update`, `issue_comment` | Ghi bug tìm thấy, chuyển trạng thái đến `review`, bình luận | Ghi vào `.ai-sdlc/tracker.db`. Không đặt được `done`, không mở lại issue đã `done` |
 | `code_outline`, `symbol_find` | Hàm và class của một file, tìm chỗ khai báo | Chỉ đọc, chỉ file trong project, không đọc file secret |
 | `test_report`, `json_check` | Tóm tắt báo cáo JUnit, kiểm JSON theo JSON Schema | Chỉ đọc |
+| 66 tool của `aisdlc tool` (mục 7) | Git, file, chất lượng mã, API, database, hạ tầng, bảo mật, dữ liệu, văn bản, tính toán, log | Chỉ đọc hoặc tính toán. Không có qua MCP từ xa (container, job CI) |
 
 - Không có tool để duyệt, mở khóa, đổi policy hay chạy lệnh tùy ý. Tên tool ngoài danh sách bị từ chối.
 - Mọi lệnh gọi (cả bị từ chối) vào audit log `~/.ai-sdlc/audit.db`, chuỗi hash; bí mật trong tham số bị che.
@@ -156,15 +157,17 @@ Trang web local cho người, không cần JavaScript. Cần một lần: `aisdl
 
 | Trang | Làm được gì |
 |---|---|
-| Tổng quan | Số bài học, trang kho, lỗi đã ghi; tình trạng chuỗi audit; nút **Thu hồi token** (hỏi PIN) |
+| Tổng quan | Số việc đang mở, công cụ, trang kho, bài học, lỗi đã ghi; tình trạng chuỗi audit; biểu đồ việc theo trạng thái, hoạt động 14 ngày, công cụ theo nhóm; việc nên làm tiếp, sáu dòng audit mới nhất; lối tắt; nút **Thu hồi token** (hỏi PIN) |
 | Audit | 200 dòng mới nhất, kiểm chuỗi hash: sửa một dòng thì hiện "ĐỨT tại dòng N" (ZT-05) |
 | Bài học | Duyệt (`needs-review` → `active`) hoặc ngừng dùng, hỏi PIN mỗi lần. Ghi thẳng vào `.ai-sdlc/lessons/*.json` cùng định dạng Python; xem `git diff` rồi commit |
 | Kho tri thức | Tìm, xem trang (Markdown đã escape), trang liên kết tới và lịch sử git, sửa, tạo trang mới từ mẫu, nhận đề xuất của agent (hỏi PIN) |
 | Bảng việc | Cột theo trạng thái, lọc, tạo và sửa issue, bình luận, chuyển cột bằng nút ◀ ▶, giao cho AI worker (hỏi PIN) |
-| Công cụ | Một form cho mỗi tool ở mục 7, xem output ngay trên trang. Tool ghi, xóa hoặc chạy lệnh thì hỏi PIN |
+| Công cụ | Tìm và chọn tool theo nhóm; mỗi tool có giải thích, nút **Điền ví dụ** và output ngay trên trang. Tool ghi, xóa hoặc chạy lệnh thì hỏi PIN; 66 tool của `aisdlc tool` chỉ đọc nên không hỏi |
 | Dịch vụ | Bật, tắt `mock run`, `mock record`, `mail run`, `trace run`, `fault run`, `logs collect`; tối đa 8, tắt console là tắt hết |
 | Cấu hình | Sửa file trong `.ai-sdlc/http`, `mock`, `env`, `db`: hỏi PIN, kiểm JSON, từ chối nội dung giống secret |
 | Worker, Task AI, Câu hỏi, Báo cáo, Ngân sách, Log | Theo dõi và điều khiển worker (mục 8) |
+
+Mỗi trang có một khung giải thích: trang để làm gì, cách dùng, thuật ngữ. Menu bên trái chia theo nhóm; màu theo chế độ sáng hoặc tối của máy.
 
 **Sửa kho tri thức.** Lưu một trang tạo đúng một nhánh `kb/<trang>` với một commit, bằng lệnh git cấp thấp (`commit-tree`, `update-ref`): working tree, index và nhánh hiện tại không đổi, không có gì vào nhánh chính. Sửa lần nữa cùng trang thì ra nhánh `kb/<trang>-2`. Nội dung giống bí mật bị từ chối. Kho tri thức phải nằm trong repo git có ít nhất một commit; context liên kết không có git thì chỉ xem được.
 
@@ -178,6 +181,39 @@ Trang web local cho người, không cần JavaScript. Cần một lần: `aisdl
 - Chỉ làm được ở terminal: `vault reveal`, `vault scrub --apply`, `env install`, `db --write`, `token issue|check`, `identity init`.
 
 ## 7. Tool dev local và research
+
+### Bộ công cụ `aisdlc tool`
+
+66 tool nhỏ cho việc hằng ngày, dùng được từ ba chỗ với cùng tên và cùng tham số: trang **Công cụ**, dòng lệnh và MCP.
+
+```sh
+aisdlc tool list
+aisdlc tool help cron_next
+aisdlc tool cron_next expr="0 9 * * 1-5" count=3
+```
+
+Giá trị `-` (`text=-`) đọc từ stdin.
+
+| Nhóm | Tool |
+|---|---|
+| Git | `git_status`, `git_log`, `git_diff`, `git_show`, `git_blame`, `git_branches`, `git_hotspots` |
+| File và tìm kiếm | `file_tree`, `file_find`, `file_grep`, `file_read`, `file_largest`, `file_duplicates`, `file_hygiene` |
+| Chất lượng mã | `code_long_functions`, `code_deep_nesting`, `code_duplicates`, `code_env_usage`, `code_untested`, `code_who_uses` |
+| API | `api_routes`, `api_spring_beans`, `openapi_list`, `openapi_diff`, `http_status` |
+| Database | `sql_check`, `sql_migrations`, `db_connections`, `db_schema` (chỉ kết nối có `"mcp": true`, không phải `prod`) |
+| Hạ tầng và CI/CD | `docker_check`, `compose_check`, `k8s_check`, `ci_check` |
+| Bảo mật | `security_secret_scan`, `security_risky_code`, `security_open_files` |
+| Dữ liệu | `json_format`, `json_query`, `json_compare`, `json_schema_from`, `yaml_to_json`, `csv_to_json`, `json_to_csv` |
+| Văn bản và tài liệu | `text_diff`, `text_stats`, `text_case`, `text_sort_lines`, `text_encode`, `md_toc`, `md_links`, `release_notes` |
+| Thời gian, mạng, số | `time_convert`, `time_between`, `cron_next`, `version_bump`, `net_cidr`, `net_port_check` (chỉ máy này), `num_base`, `file_mode` |
+| Log, mail, trace, test | `log_search`, `log_errors`, `trace_recent`, `trace_show`, `mail_inbox`, `mail_read`, `test_flaky` |
+
+- Không tool nào sửa file hay chạy lệnh của project. Chỉ `db_schema` có thể nối ra mạng, tới database bạn đã cho phép. Tool Git gọi `git` chỉ để đọc, tắt hook, fsmonitor, textconv và diff ngoài.
+- Chỉ đọc file trong project. Không đọc file secret, thư mục `.git`; trong `.ai-sdlc/` chỉ đọc `kb`, `lessons`, `http`, `mock`, `env`, `db`.
+- Chuỗi giống secret trong output bị thay bằng `***`; output dài quá 60 kB bị cắt. Cách nhận secret theo mẫu nên có thể sót.
+- Các tool soi code và hạ tầng tìm theo mẫu, không phân tích cú pháp đầy đủ. Kết quả là chỗ nên xem, không phải kết luận.
+
+### Các lệnh khác
 
 Mọi tool là lệnh con của `aisdlc`, cấu hình là file trong git, mặc định `--root` là thư mục hiện tại. **TLS** (crate `rustls` với provider `ring`, RS1): `http`, `mock` (forward) và `research` chạy cả `http://` lẫn `https://`; PostgreSQL chạy qua TLS. Chuỗi chứng chỉ được kiểm với chứng chỉ gốc của hệ điều hành cộng file PEM trong biến `AISDLC_CA_FILE` (CA nội bộ), và tên máy chủ được kiểm; không có cách tắt kiểm tra.
 
