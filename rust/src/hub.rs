@@ -77,10 +77,7 @@ impl Hub {
     pub fn open_with(root: &Path, plain: bool) -> Result<Hub> {
         let dir = data_dir(root);
         fs::create_dir_all(&dir).map_err(|e| Error(format!("cannot create {}: {e}", dir.display())))?;
-        let ignore = dir.join(".gitignore");
-        if !ignore.exists() {
-            let _ = fs::write(&ignore, "state.db\nstate.db-wal\nstate.db-shm\n");
-        }
+        crate::tracker::ignore(&dir, "state.db");
         let db = Db::open(&dir.join("state.db"))?;
         db.query("PRAGMA journal_mode=WAL", &[])?;
         db.exec_batch(SCHEMA)?;

@@ -2,6 +2,31 @@
 
 Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi định dạng và phần đó được ghi ở mục "Cần làm khi nâng cấp".
 
+## 0.7.0 - 2026-12-24
+
+### Thêm
+- Bảng việc tự viết, kiểu Jira: epic, story, task, bug, sprint, bình luận, lịch sử (`aisdlc issue`, trang **Bảng việc**, `.ai-sdlc/tracker.db`). Từ một issue giao được cho AI worker (tạo task nháp, hỏi PIN). Chỉ người đặt được `done`.
+- Công cụ mới, chạy hoàn toàn trên máy: `code outline|symbols|stats|todo`, `changelog`, `sbom`, `test-report` và `flaky`, `json get|diff|check`, `kit`, `wait`, `fake`.
+- Giao diện cho công cụ trên `aisdlc console`: trang **Công cụ** (form cho từng tool), **Dịch vụ** (bật, tắt mock, máy nhận mail, trace, proxy lỗi, gom log) và **Cấu hình** (sửa file của `http`, `mock`, `env`, `db`).
+- Kho tri thức: tìm kiếm, liên kết ngược, lịch sử từ git và mẫu trang (ADR, runbook, biên bản họp, hướng dẫn).
+- 9 tool MCP cho AI worker, tổng 20: `issue_list`, `issue_get`, `issue_create`, `issue_update`, `issue_comment`, `code_outline`, `symbol_find`, `test_report`, `json_check`.
+- Trình cài đặt và `status` báo khi `aisdlc` trên máy cũ hơn nguồn.
+- `backup` mang theo `.ai-sdlc/tracker.db`.
+
+### Thay đổi
+- `aisdlc` và nguồn dùng chung một số phiên bản (`VERSION`, `rust/Cargo.toml`).
+- `upgrade` tự build lại `aisdlc` khi project đang nối guard hoặc MCP, bản trên máy cũ hơn và máy có `cargo` (macOS, Linux). Giữ bản cũ thì thêm `--tools path`. Windows chỉ cảnh báo.
+- `aisdlc http send` in thêm header và body của response, secret được che.
+
+### Sửa
+- Console dùng được trên trình duyệt thật: trước đây mọi form, kể cả đăng nhập, bị từ chối "nguồn gốc sai" vì header `Referrer-Policy: no-referrer` làm trình duyệt gửi `Origin: null`.
+- `.ai-sdlc/.gitignore` không còn bỏ sót `state.db` khi một tool khác đã tạo file này trước.
+- `gate` không còn bỏ sót một lần sửa giữ nguyên kích thước file, làm ngay sau lần ghi index của git: trước đây bằng chứng cũ vẫn được coi là còn hiệu lực.
+- Test không còn chạy `cargo` hay `aisdlc` của máy (trước đây có thể build thật, hoặc tải image và chạy container).
+
+### Cần làm khi nâng cấp
+- Chạy `upgrade <project>` như thường. Trên Windows thêm `--tools build`.
+
 ## 0.6.0 - 2026-12-24
 
 ### Thêm

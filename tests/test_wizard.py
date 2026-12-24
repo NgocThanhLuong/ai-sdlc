@@ -1,3 +1,4 @@
+import hermetic  # noqa: F401  (first: hides the machine's own cargo and aisdlc)
 import importlib.util
 import json
 import os
@@ -12,8 +13,6 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-# The machine's own Rust must never be found or used by a test, wherever rustup put it.
-os.environ['CARGO_HOME'] = str(ROOT / 'no-cargo-here')
 
 
 @unittest.skipIf(os.name == 'nt', 'needs a pseudo terminal')
@@ -204,6 +203,8 @@ class ListTests(unittest.TestCase):
         self.assertEqual(set(wizard.HARNESS), set(wizard.TOOLS))
         usage = next(l for l in (ROOT / 'rust/src/main.rs').read_text(encoding='utf-8').splitlines() if 'Usage: aisdlc' in l)
         real = {part.split()[0] for part in usage.split('\\n')[4:] if part.startswith('  ')}
+        more = (ROOT / 'rust/src/toolcmd.rs').read_text(encoding='utf-8').split('pub const USAGE: &str = "')[1].split('";')[0]
+        real |= {part.split()[0] for part in more.split('\\n') if part.startswith('  ')}
         listed = {name for _, tools in wizard.AISDLC for name, _ in tools}
         self.assertEqual(listed, real - {'version', 'token', 'identity'})  # these three only serve the others
 

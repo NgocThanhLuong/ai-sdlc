@@ -43,6 +43,8 @@ pub struct Outcome {
     pub status: Option<u16>,
     pub ms: u64,
     pub failures: Vec<String>,
+    /// Response headers and body, secrets masked, cut at 100 KB (shown by `http send`).
+    pub response: String,
 }
 
 impl Outcome {
@@ -217,7 +219,7 @@ pub fn prepare(r: &Req, vars: &Vars, resolver: &mut Resolver) -> Result<Prepared
 }
 
 pub fn run_request(r: &Req, vars: &mut Vars, resolver: &mut Resolver) -> Outcome {
-    let mut o = Outcome { name: r.name.clone(), method: r.method.clone(), url: r.url.clone(), status: None, ms: 0, failures: vec![] };
+    let mut o = Outcome { name: r.name.clone(), method: r.method.clone(), url: r.url.clone(), status: None, ms: 0, failures: vec![], response: String::new() };
     let prepared = prepare(r, vars, resolver);
     let (url, headers, body) = match prepared {
         Ok(p) => p,
@@ -238,6 +240,9 @@ pub fn run_request(r: &Req, vars: &mut Vars, resolver: &mut Resolver) -> Outcome
         }
     };
     o.status = Some(resp.status);
+    let shown: String = resp.text().chars().take(100_000).collect();
+    let headers: String = resp.headers.iter().map(|(k, v)| format!("{k}: {v}\n")).collect();
+    o.response = resolver.mask(&format!("{headers}\n{shown}"));
     let json = Json::parse(&resp.text()).ok();
     for a in &r.asserts {
         if let Some(f) = check(a, resp.status, &resp, &json, o.ms) {

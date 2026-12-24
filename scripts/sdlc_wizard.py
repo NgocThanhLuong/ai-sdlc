@@ -32,7 +32,12 @@ AISDLC = (('Bảo vệ', (('guard', 'chặn lệnh nguy hiểm và mật khẩu 
                              ('db', 'xem SQLite, PostgreSQL'), ('logs', 'gom và tìm log'), ('mail', 'hộp thư giả'),
                              ('fault', 'giả lập mạng lỗi'), ('trace', 'xem đường đi của request'), ('bench', 'đo thời gian'),
                              ('profile', 'tìm chỗ chậm'))),
-          ('Nhiều AI cùng làm', (('agents', 'một AI chia việc, nhiều AI làm, bạn duyệt'),)))
+          ('Nhiều AI cùng làm', (('agents', 'một AI chia việc, nhiều AI làm, bạn duyệt'),)),
+          ('Công việc và công cụ cho AI worker', (('issue', 'bảng việc kiểu Jira'), ('code', 'khung file, tìm hàm, TODO'),
+                                                  ('test-report', 'đọc báo cáo test, tìm test chập chờn'),
+                                                  ('json', 'so sánh và kiểm hợp đồng JSON'), ('changelog', 'release note từ git'),
+                                                  ('sbom', 'danh sách thư viện, không ra mạng'), ('kit', 'mã hóa, đổi định dạng'),
+                                                  ('wait', 'chờ service sẵn sàng'), ('fake', 'dữ liệu test giả'))))
 YES, NO = ('', 'y', 'yes', 'c', 'co', 'có', '1'), ('n', 'no', 'k', 'khong', 'không', '0')
 
 
@@ -167,7 +172,12 @@ class Wizard:
             self.say('      %s:' % group)
             for name, text in tools:
                 self.say('        %-9s %s' % (name, text))
+        self.say('      Mọi công cụ đều có giao diện trên trang "aisdlc console".')
         self.say('      Các phần khác của SDLC vẫn chạy đủ khi không có nó.')
+        source_version = self.install.source_info(self.source)['engine_version']
+        old = self.install.outdated_aisdlc(source_version)
+        if old:
+            self.say('  Máy đang có bản %s, nguồn là %s: nên build lại để có công cụ mới.' % (old, source_version))
         if not have and not cargo:
             self.say('  Bỏ qua lần này: cần Rust để build mà máy chưa có. Cài từ https://rustup.rs rồi chạy lại lệnh cài này.')
             return 'path'

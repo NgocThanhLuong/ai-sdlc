@@ -89,6 +89,12 @@ pub fn last_commit(dir: &Path, path_in_repo: &str) -> Option<String> {
     (!out.is_empty()).then_some(out)
 }
 
+/// The last commits that changed `path_in_repo`: short hash, date, author, subject.
+pub fn history(dir: &Path, path_in_repo: &str, limit: usize) -> Vec<String> {
+    let out = git(dir, &["log", &format!("-{limit}"), "--format=%h · %cs · %an · %s", "--", path_in_repo], &[], None).unwrap_or_default();
+    out.lines().map(str::to_string).collect()
+}
+
 pub fn repo_path(dir: &Path, file: &Path) -> Option<String> {
     let top = PathBuf::from(git(dir, &["rev-parse", "--show-toplevel"], &[], None).ok()?).canonicalize().ok()?;
     // the file (or its folders) may not exist yet: resolve the deepest folder that does, then add the rest

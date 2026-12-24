@@ -1,3 +1,4 @@
+import hermetic  # noqa: F401  (first: hides the machine's own cargo and aisdlc)
 import contextlib
 import importlib.util
 import io
@@ -13,8 +14,6 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-# The machine's own Rust must never be found or used by a test, wherever rustup put it.
-os.environ['CARGO_HOME'] = str(ROOT / 'no-cargo-here')
 spec = importlib.util.spec_from_file_location('sdlc_for_install', ROOT / 'scripts/sdlc.py')
 core = importlib.util.module_from_spec(spec)
 sys.modules['sdlc_for_install'] = core
@@ -73,6 +72,37 @@ class InstallTests(unittest.TestCase):
         return source
 
     # --- completeness ---
+
+    def test_the_rust_program_has_the_version_of_the_source(self):
+        version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
+        for name in ('rust/Cargo.toml', 'rust/Cargo.lock'):
+            self.assertIn('name = "aisdlc"\nversion = "%s"' % version, (ROOT / name).read_text(encoding='utf-8'), name)
+
+    def test_an_older_aisdlc_on_the_machine_is_named(self):
+        with self.tool('aisdlc', 'echo 0.0.1'):
+            out = self.init()
+            self.assertIn('aisdlc trên máy là bản 0.0.1', out)
+            self.assertIn('bản 0.0.1 cũ hơn', self.cli('status', self.project)[1])
+            self.assertIn('--tools build', self.cli('upgrade', self.project, '--yes')[1])
+
+    @unittest.skipIf(os.name == 'nt', 'Windows only warns')
+    def test_upgrade_rebuilds_an_older_aisdlc(self):
+        with self.tool('aisdlc', 'echo 0.0.1'):
+            self.init()
+            with self.tool('cargo', 'echo args "$@" > "${0%/*}/cargo.log"'):
+                self.assertFalse((self.tmp / 'bin/cargo.log').exists(), 'a first install does not build unasked')
+                self.cli('upgrade', self.project, '--yes', '--tools', 'path')
+                self.assertFalse((self.tmp / 'bin/cargo.log').exists())
+                out = self.cli('upgrade', self.project, '--yes')[1]
+        self.assertIn('build lại', out)
+        self.assertRegex((self.tmp / 'bin/cargo.log').read_text(), r'args install --locked --path .*rust')
+
+    @unittest.skipIf(os.name == 'nt', 'shell')
+    def test_upgrade_does_not_build_for_a_project_that_never_used_aisdlc(self):
+        self.init()
+        with self.tool('aisdlc', 'echo 0.0.1'), self.tool('cargo', 'echo args "$@" > "${0%/*}/cargo.log"'):
+            self.cli('upgrade', self.project, '--yes')
+        self.assertFalse((self.tmp / 'bin/cargo.log').exists())
 
     def test_every_source_file_is_installed_or_explained(self):
         self.assertEqual(install.distribution_errors(ROOT), [])
@@ -488,8 +518,8 @@ class InstallTests(unittest.TestCase):
             self.assertIn('không có cargo', out)
             self.assertFalse(self.has('.mcp.json'))
             self.assertFalse(self.has('.cursor/hooks.json'))  # fail-closed without the binary would block every command
-        with self.tool('cargo', 'echo args %*> "%~dp0cargo.log" & copy "%~f0" "%~dp0aisdlc.cmd" >nul & exit 0' if os.name == 'nt' else
-                       'echo args "$@" > "${0%/*}/cargo.log"; cp "$0" "${0%/*}/aisdlc"'):
+        with self.tool('cargo', 'if not "%1"=="version" echo args %*> "%~dp0cargo.log" & copy "%~f0" "%~dp0aisdlc.cmd" >nul & exit 0' if os.name == 'nt' else
+                       '[ "$1" = version ] && exit 0; echo args "$@" > "${0%/*}/cargo.log"; cp "$0" "${0%/*}/aisdlc"'):
             code, out = self.cli('install', self.project, 'all', '--tools', 'build')
             self.assertEqual(code, 0, out)
         self.assertRegex((self.tmp / 'bin/cargo.log').read_text(), r'args install --locked --path .*rust')

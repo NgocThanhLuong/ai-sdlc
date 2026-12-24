@@ -18,7 +18,7 @@ const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const COMPONENTS: [&str; 8] = ["system-prompt", "guardrails", "memory", "tool-guidance", "subagents", "skills", "scripts", "plugins"];
 
 /// name, description, input schema. The only tools there are.
-const TOOLS: [(&str, &str, &str); 11] = [
+const TOOLS: [(&str, &str, &str); 20] = [
     ("lessons_search", "Search the project's lessons (what went wrong before and what to do). Only active lessons unless include_pending is set.",
      r#"{"type":"object","properties":{"query":{"type":"string","maxLength":200},"limit":{"type":"integer","minimum":1,"maximum":20},"include_pending":{"type":"boolean"}},"required":["query"]}"#),
     ("kb_search", "Search the project knowledge base (Markdown pages under .ai-sdlc/kb).",
@@ -41,6 +41,24 @@ const TOOLS: [(&str, &str, &str); 11] = [
      r#"{"type":"object","properties":{"connection":{"type":"string","maxLength":60},"sql":{"type":"string","maxLength":4000},"limit":{"type":"integer","minimum":1,"maximum":200}},"required":["connection","sql"]}"#),
     ("hub_status", "Counts of indexed lessons, knowledge pages and recorded incidents (read only).",
      r#"{"type":"object","properties":{}}"#),
+    ("issue_list", "List the project's issues (epics, stories, tasks, bugs), highest priority first.",
+     r#"{"type":"object","properties":{"status":{"type":"string","enum":["backlog","todo","doing","review","done"]},"assignee":{"type":"string","maxLength":40},"query":{"type":"string","maxLength":200}}}"#),
+    ("issue_get", "Read one issue with its comments.",
+     r#"{"type":"object","properties":{"key":{"type":"string","maxLength":12}},"required":["key"]}"#),
+    ("issue_create", "Create an issue (for example a bug found while working). It starts in the backlog.",
+     r#"{"type":"object","properties":{"title":{"type":"string","maxLength":200},"body":{"type":"string","maxLength":8000},"kind":{"type":"string","enum":["task","story","bug","epic"]},"priority":{"type":"integer","minimum":1,"maximum":5},"parent":{"type":"string","maxLength":12},"labels":{"type":"string","maxLength":200}},"required":["title"]}"#),
+    ("issue_update", "Move an issue or change who works on it. Only a person can set done: finish with review.",
+     r#"{"type":"object","properties":{"key":{"type":"string","maxLength":12},"status":{"type":"string","enum":["backlog","todo","doing","review"]},"assignee":{"type":"string","maxLength":40},"priority":{"type":"integer","minimum":1,"maximum":5}},"required":["key"]}"#),
+    ("issue_comment", "Add a comment to an issue.",
+     r#"{"type":"object","properties":{"key":{"type":"string","maxLength":12},"text":{"type":"string","maxLength":8000}},"required":["key","text"]}"#),
+    ("code_outline", "The functions and classes of one source file with their line numbers: read this before opening a large file.",
+     r#"{"type":"object","properties":{"file":{"type":"string","maxLength":300}},"required":["file"]}"#),
+    ("symbol_find", "Find where a function, class or type is declared, by part of its name.",
+     r#"{"type":"object","properties":{"name":{"type":"string","maxLength":100},"under":{"type":"string","maxLength":200}},"required":["name"]}"#),
+    ("test_report", "Summarise JUnit XML reports (file or folder): counts, failures with messages, slowest tests.",
+     r#"{"type":"object","properties":{"path":{"type":"string","maxLength":300}},"required":["path"]}"#),
+    ("json_check", "Check a JSON document against a JSON Schema (subset), for API and event contracts.",
+     r#"{"type":"object","properties":{"schema":{"type":"string","maxLength":20000},"document":{"type":"string","maxLength":60000}},"required":["schema","document"]}"#),
 ];
 
 pub struct Ctx {
@@ -152,6 +170,14 @@ fn call(ctx: &mut Ctx, id: Json, params: &Json) -> String {
         "gate_status" => engine(ctx, &["gate".to_string()]),
         "code_search" => code_search(ctx, &args),
         "db_query" => db_query(ctx, &args),
+        "issue_list" | "issue_get" | "issue_create" | "issue_update" | "issue_comment" => issue(ctx, name, &args),
+        "code_outline" => need(&args, "file", 300).and_then(|f| crate::codetools::outline(&ctx.root, &f)),
+        "symbol_find" => need(&args, "name", 100).and_then(|n| crate::codetools::find_symbol(&ctx.root, &n, &text_arg(&args, "under", 200, false)?.unwrap_or_default(), 50)),
+        "test_report" => need(&args, "path", 300).and_then(|p| {
+            let path = crate::codetools::inside(&ctx.root, &p)?;
+            crate::utiltools::test_report(&ctx.root, &path, false).map(|(text, _)| text)
+        }),
+        "json_check" => json_check(&args),
         _ => hub_status(ctx),
     };
     audit(ctx, name, outcome.is_ok(), &args.to_string());
@@ -174,6 +200,66 @@ fn hub_call(ctx: &mut Ctx, name: &str, args: &Json) -> ToolResult {
 
 fn audit(ctx: &Ctx, tool: &str, ok: bool, detail: &str) {
     hooks::log(&ctx.home, &ctx.actor, &format!("mcp.{tool}"), &ctx.root.to_string_lossy(), ok, detail);
+}
+
+fn json_check(args: &Json) -> ToolResult {
+    let parse = |k: &str, max: usize| need(args, k, max).and_then(|t| Json::parse(&t).map_err(|e| format!("'{k}' is not JSON: {e}")));
+    let errors = crate::utiltools::json_check(&parse("document", 60_000)?, &parse("schema", 20_000)?);
+    Ok(if errors.is_empty() { "the document matches the schema".into() } else { errors.join("\n") })
+}
+
+fn issue(ctx: &Ctx, name: &str, args: &Json) -> ToolResult {
+    use crate::tracker::{parse_key, Filter, Tracker};
+    let tracker = Tracker::open(&ctx.root)?;
+    // the fields this tool may set, each checked for size here and for content in the tracker
+    let fields = |names: &[&'static str]| -> Result<Vec<(&'static str, String)>, String> {
+        let mut out = Vec::new();
+        for n in names {
+            match args.get(n) {
+                None | Some(Json::Null) => {}
+                Some(Json::Num(_)) => out.push((*n, args.get(n).and_then(Json::as_i64).ok_or_else(|| format!("'{n}' must be a whole number"))?.to_string())),
+                Some(_) => out.extend(text_arg(args, n, 8000, false)?.map(|v| (*n, v))),
+            }
+        }
+        Ok(out)
+    };
+    let key = || need(args, "key", 12).and_then(|k| parse_key(&k));
+    match name {
+        "issue_list" => {
+            let get = |k: &str| text_arg(args, k, 200, false);
+            let found = tracker.list(&Filter { status: get("status")?, assignee: get("assignee")?, text: get("query")?, ..Default::default() })?;
+            let lines: Vec<String> = found.iter().take(100).map(|i| format!("{} [{}] {} P{} {} {}", i.key(), i.status, i.kind, i.priority, i.assignee, i.title)).collect();
+            Ok(format!("{}\n{} issue(s)", lines.join("\n"), found.len()))
+        }
+        "issue_get" => {
+            let num = key()?;
+            let mut issue = tracker.get(num)?.to_json();
+            let talk = tracker.comments(num)?.into_iter().map(|[ts, who, text]| Json::obj([("ts", ts.into()), ("who", who.into()), ("text", text.into())])).collect();
+            issue.set("comments", Json::Arr(talk));
+            Ok(issue.to_string())
+        }
+        "issue_create" => {
+            let owned = fields(&["title", "body", "kind", "priority", "parent", "labels"])?;
+            let given: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            Ok(format!("created T-{}", tracker.create(&given, &ctx.actor)?))
+        }
+        "issue_update" => {
+            let owned = fields(&["status", "assignee", "priority"])?;
+            if owned.iter().any(|(k, v)| *k == "status" && v == "done") {
+                return Err("only a person can set done: move it to review".into());
+            }
+            let num = key()?;
+            if tracker.get(num)?.status == "done" {
+                return Err("this issue is done: a person decides whether to reopen it".into());
+            }
+            let given: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            Ok(format!("{} field(s) changed", tracker.update(num, &given, &ctx.actor)?))
+        }
+        _ => {
+            tracker.comment(key()?, &need(args, "text", 8000)?, &ctx.actor)?;
+            Ok("comment added".into())
+        }
+    }
 }
 
 // --- argument checks -----------------------------------------------------------------------------
@@ -632,6 +718,20 @@ mod tests {
     }
 
     #[test]
+    fn an_ai_files_and_moves_issues_but_cannot_finish_them() {
+        let mut c = ctx("issues");
+        let (bad, text) = call_text(&mut c, "issue_create", r#"{"title":"Retry twice","kind":"bug","priority":2}"#);
+        assert!(!bad && text.contains("T-1"), "{text}");
+        assert!(!call_text(&mut c, "issue_update", r#"{"key":"T-1","status":"review","assignee":"claude"}"#).0);
+        assert!(call_text(&mut c, "issue_update", r#"{"key":"T-1","status":"done"}"#).0, "done is a person's decision");
+        assert!(!call_text(&mut c, "issue_comment", r#"{"key":"T-1","text":"fixed"}"#).0);
+        let (_, got) = call_text(&mut c, "issue_get", r#"{"key":"T-1"}"#);
+        assert!(got.contains("review") && got.contains("fixed") && got.contains("mcp:test"), "{got}");
+        crate::tracker::Tracker::open(&c.root).unwrap().update(1, &[("status", "done")], "ann").unwrap();
+        assert!(call_text(&mut c, "issue_update", r#"{"key":"T-1","status":"doing"}"#).0, "nor reopened by an AI");
+    }
+
+    #[test]
     fn replacing_the_hub_key_voids_the_token_of_a_local_server() {
         let mut c = ctx("rotate-local");
         let key = crate::cmd::hub_key(&c.home).unwrap();
@@ -672,7 +772,7 @@ mod tests {
         assert_eq!(r.get("result").unwrap().get("protocolVersion").and_then(Json::as_str), Some("2025-06-18"));
         let r = ask(&mut c, "tools/list", "{}");
         let names: Vec<String> = r.get("result").unwrap().get("tools").and_then(Json::as_array).unwrap().iter().map(|t| t.get("name").and_then(Json::as_str).unwrap().to_string()).collect();
-        assert_eq!(names.len(), 11);
+        assert_eq!(names.len(), 20);
         for forbidden in ["approve", "unlock", "policy", "token", "vault", "reveal", "merge", "exec", "run"] {
             assert!(names.iter().all(|n| !n.contains(forbidden)), "a tool must not offer {forbidden}");
         }

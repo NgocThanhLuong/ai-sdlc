@@ -1,3 +1,4 @@
+import hermetic  # noqa: F401  (first: hides the machine's own cargo and aisdlc)
 import importlib.util
 import json
 import os

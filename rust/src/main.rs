@@ -6,6 +6,7 @@ mod bench;
 mod clock;
 mod cmd;
 mod code;
+mod codetools;
 mod console;
 mod dbtool;
 mod deps;
@@ -41,9 +42,12 @@ mod secrets;
 mod shell;
 mod sqlite;
 mod tls;
+mod toolcmd;
+mod tracker;
 mod trace;
 mod tty;
 mod util;
+mod utiltools;
 mod vault;
 mod web;
 mod yaml;
@@ -54,7 +58,7 @@ use std::process::ExitCode;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn usage() {
-    println!("aisdlc {VERSION}\n\nUsage: aisdlc <command>\n\nCommands:\n  version            print the version\n  audit verify <db>  check the audit chain of a state database\n  audit append <db> <actor> <action> <target> <decision> [detail]\n  vault set|list|edit|delete|reveal|scrub   local secret store (values never on the command line)\n  guard prompt [--format claude|grok]       hook: stop pasted credentials, save them in the vault\n  run --secret NAME -- COMMAND ARGS         run an allowed command with a secret, output masked\n  run --sandbox [--image I] [--deps \"CMD\"] -- COMMAND   run in a throwaway container, no network in the test phase\n  guard tool|git|scan|install-git-hooks     block forbidden actions (tool hook, git hooks, secrets and disabled tests)\n  token issue|check                         identity tokens and permission decisions (policy engine)\n  secrets check <secrets.json>              check the committed list of secret names\n  hub status|index|search <lesson|kb> <words> [--root DIR]   the project's state.db and search index\n  mcp [--root DIR] [--http PORT | --connect URL]  MCP server on stdio for Claude Code, Codex, Copilot, Grok Build\n  hub stop                                  void every issued token (the signing key is replaced)\n  agents init|plan|task|tick|run|serve|stop|questions|answer|reports|push|merged   the leader and worker agents hub\n  env list|show|render|check|install       profiles in .ai-sdlc/env, secret:<name> from the vault, runtime versions\n  http run|send|import-postman|list        API collections in .ai-sdlc/http (assertions, exit code for CI)\n  research code index|search|repos         full-text index of source across repos (docs and deps need TLS: not yet)\n  db list|query|schema|explain|history     SQLite and PostgreSQL client, read-only by default, secret:<name> passwords\n  logs collect|ingest|search|tail|errors|trace|purge|stats   central dev logs from docker or files, SQLite, trace_id\n  mock run|record|from-openapi|list        mock HTTP server: match, scenarios, forward, request log, /__mock/ admin; record real traffic into a mock\n  mail run|list|show|wait|clear            fake SMTP inbox: keep every mail a service sends, wait for one in a test\n  fault run --to HOST:PORT                 TCP proxy that delays, refuses, black-holes or cuts connections, to test retry and timeout\n  trace run|list|show                      OTLP receiver (JSON, protobuf) and waterfall of one trace_id\n  bench [-n N] -- COMMAND ARGS             run a command N times, wall-time statistics\n  profile run --kind cprofile|tracemalloc|jfr -- CMD | list | show ID   profile with the runtime's own profiler, result kept per commit\n  identity init [--name N]                  register the person (PIN or passphrase) for the console\n  console [--root DIR] [--port N]           local web page: audit, lessons, knowledge base\n  kb serve [--root DIR] [--port N]          local web page for the knowledge base only");
+    println!("aisdlc {VERSION}\n\nUsage: aisdlc <command>\n\nCommands:\n  version            print the version\n  audit verify <db>  check the audit chain of a state database\n  audit append <db> <actor> <action> <target> <decision> [detail]\n  vault set|list|edit|delete|reveal|scrub   local secret store (values never on the command line)\n  guard prompt [--format claude|grok]       hook: stop pasted credentials, save them in the vault\n  run --secret NAME -- COMMAND ARGS         run an allowed command with a secret, output masked\n  run --sandbox [--image I] [--deps \"CMD\"] -- COMMAND   run in a throwaway container, no network in the test phase\n  guard tool|git|scan|install-git-hooks     block forbidden actions (tool hook, git hooks, secrets and disabled tests)\n  token issue|check                         identity tokens and permission decisions (policy engine)\n  secrets check <secrets.json>              check the committed list of secret names\n  hub status|index|search <lesson|kb> <words> [--root DIR]   the project's state.db and search index\n  mcp [--root DIR] [--http PORT | --connect URL]  MCP server on stdio for Claude Code, Codex, Copilot, Grok Build\n  hub stop                                  void every issued token (the signing key is replaced)\n  agents init|plan|task|tick|run|serve|stop|questions|answer|reports|push|merged   the leader and worker agents hub\n  env list|show|render|check|install       profiles in .ai-sdlc/env, secret:<name> from the vault, runtime versions\n  http run|send|import-postman|list        API collections in .ai-sdlc/http (assertions, exit code for CI)\n  research code index|search|repos         full-text index of source across repos (docs and deps need TLS: not yet)\n  db list|query|schema|explain|history     SQLite and PostgreSQL client, read-only by default, secret:<name> passwords\n  logs collect|ingest|search|tail|errors|trace|purge|stats   central dev logs from docker or files, SQLite, trace_id\n  mock run|record|from-openapi|list        mock HTTP server: match, scenarios, forward, request log, /__mock/ admin; record real traffic into a mock\n  mail run|list|show|wait|clear            fake SMTP inbox: keep every mail a service sends, wait for one in a test\n  fault run --to HOST:PORT                 TCP proxy that delays, refuses, black-holes or cuts connections, to test retry and timeout\n  trace run|list|show                      OTLP receiver (JSON, protobuf) and waterfall of one trace_id\n  bench [-n N] -- COMMAND ARGS             run a command N times, wall-time statistics\n  profile run --kind cprofile|tracemalloc|jfr -- CMD | list | show ID   profile with the runtime's own profiler, result kept per commit\n  identity init [--name N]                  register the person (PIN or passphrase) for the console\n  console [--root DIR] [--port N]           local web page: audit, lessons, knowledge base\n  kb serve [--root DIR] [--port N]          local web page for the knowledge base only\n{}", toolcmd::USAGE);
 }
 
 fn open_state(path: &str) -> Result<sqlite::Db, sqlite::Error> {
@@ -103,6 +107,7 @@ fn run(args: &[String]) -> Result<ExitCode, Box<dyn std::error::Error>> {
         ["identity", rest @ ..] => return Ok(cmd::identity_cmd(rest)?),
         ["console", rest @ ..] => return Ok(cmd::serve_cmd(rest, console::Mode::Console)?),
         ["kb", "serve", rest @ ..] => return Ok(cmd::serve_cmd(rest, console::Mode::Kb)?),
+        [c @ ("issue" | "code" | "changelog" | "sbom" | "test-report" | "json" | "kit" | "wait" | "fake"), rest @ ..] => return toolcmd::run(c, rest),
         _ => {
             usage();
             return Ok(ExitCode::from(2));

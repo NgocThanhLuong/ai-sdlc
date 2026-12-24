@@ -305,6 +305,9 @@ Những phần nền tảng vẫn phải dùng: hệ điều hành, git, Docker 
 | C6 | Bảo mật theo zero trust |
 | C7 | Secret lỡ dán vào hội thoại được tự lưu vào vault Rust (SC1, SC5 của [ai-sdlc-secrets.md](design/ai-sdlc-secrets.md)) |
 | C8 | Repo `c:\Data\ai-sdlc` chỉ dùng git local, chưa có remote |
+| C9 | (2026-12-24) Tool của ai-sdlc tự viết bằng Rust, không dùng lại tool hay mã nguồn mở của bên khác, không dùng dịch vụ bên ngoài, mọi thứ chạy và lưu ở máy. Mở rộng C1 cho mọi tool; RS1 và RS2 vẫn giữ |
+| C10 | (2026-12-24) Mọi tool có giao diện trên trang `aisdlc console` |
+| C11 | (2026-12-24) Mọi thay đổi kết thúc bằng việc cập nhật phần cài đặt và nâng cấp (xem HANDOFF.md) |
 | RS1 | Crate Rust chỉ cho SQLite và mã hóa, TLS; mọi phần khác tự viết, kể cả binding Windows |
 | RS2 | Engine `sdlc.py` giữ Python; Rust cho các tool mới |
 | RS3 | Build và test chỉ trong Docker (`rust/dev.sh`), không cài toolchain lên máy dev (đổi 2026-12-23; trước đó là rustup và Build Tools trên máy) |

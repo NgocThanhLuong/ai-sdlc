@@ -1,4 +1,5 @@
 """Backup and restore (docs/roadmap.md 5.3). Uses only the engine module, no installer, so it is fast."""
+import hermetic  # noqa: F401  (first: hides the machine's own cargo and aisdlc)
 import json
 import os
 import sys

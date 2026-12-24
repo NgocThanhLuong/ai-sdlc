@@ -1,4 +1,5 @@
 """Grok Build provider, review subagents, linked contexts, guard and MCP wiring (docs/roadmap.md, M5)."""
+import hermetic  # noqa: F401  (first: hides the machine's own cargo and aisdlc)
 import json
 import os
 import subprocess

@@ -1124,6 +1124,22 @@ def add_to_path():
     return file
 
 
+def outdated_aisdlc(version, binary='aisdlc'):
+    """The version of the installed aisdlc when it is older than `version`, else None (also when it cannot be asked)."""
+    program = shutil.which(binary) or shutil.which(binary, path=str(cargo_bin()))
+    if not program:
+        return None
+    try:
+        done = subprocess.run([program, 'version'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    have = done.stdout.decode('utf-8', 'replace').strip()
+    if done.returncode or not re.fullmatch(r'\d+\.\d+\.\d+', have):
+        return None
+    return have if parse_version(have) < parse_version(version) else None
+
+
 def build_tools(source):
     """Build and install the aisdlc binary with the machine's own Rust toolchain. Nothing prebuilt is downloaded."""
     cargo = find_cargo()
@@ -1163,7 +1179,17 @@ def connect(core, source, project, record, options, args, guide):
         return 0
     if getattr(args, 'add_path', False):  # agreed to in the wizard; done only now, after "Bắt đầu cài?"
         say('Đã thêm %s vào PATH trong %s. Cài xong hãy mở lại Terminal và công cụ AI.' % (cargo_bin(), add_to_path()))
+    wanted_version = source_info(source)['engine_version']
+    # upgrade brings the program on this machine up to the source; a self-built .exe stays a person's choice
+    uses = record and any(any(core.wiring().status(core, project, what, options['providers']).values()) for what in ('guard', 'mcp'))
+    if uses and args.tools is None and os.name != 'nt' and find_cargo() and outdated_aisdlc(wanted_version):
+        say('aisdlc trên máy cũ hơn nguồn: build lại (giữ bản cũ thì thêm --tools path).')
+        args.tools = 'build'
     failed = build_tools(source) if args.tools == 'build' else 0
+    old = outdated_aisdlc(wanted_version)
+    if old:
+        say('Lưu ý: aisdlc trên máy là bản %s, nguồn là %s: công cụ mới và bản sửa chưa có. Build lại: %s scripts/sdlc.py upgrade <project> --tools build' % (
+            old, wanted_version, PY))
     full = args.preset in ('all', 'full') or bool(guide) and record is None
     absent = []
     for what, label, wanted in (('guard', 'guard chặn lệnh', (full or record is None) and not args.no_guard),
@@ -1453,6 +1479,9 @@ def tool_line(core, project, record):
             on.append('%s: %s' % (what, ', '.join(tools)))
             lost = lost or not (shutil.which(binary) or Path(binary).is_file())
     text = '; '.join(on) or 'chưa nối (không bắt buộc)'
+    old = outdated_aisdlc(record['engine_version'])
+    if old:
+        lost, text = True, '%s — bản %s cũ hơn %s: upgrade --tools build' % (text, old, record['engine_version'])
     return '–' if lost or not on else '✓', 'Công cụ aisdlc', text + (' — máy này chưa có aisdlc' if lost else '')
 
 

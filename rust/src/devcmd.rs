@@ -227,6 +227,7 @@ pub fn http_cmd(args: &[&str]) -> Result<ExitCode> {
             for f in &o.failures {
                 println!("{f}");
             }
+            print!("{}", o.response);
             return Ok(ExitCode::from(u8::from(!o.passed())));
         }
         "load" => {

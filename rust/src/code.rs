@@ -43,7 +43,7 @@ fn mask(line: &str) -> String {
     out
 }
 
-fn walk(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
+pub(crate) fn walk(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
     if depth > 20 || out.len() >= MAX_FILES {
         return;
     }
@@ -67,7 +67,7 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
 }
 
 /// Text only: no NUL byte in the first 8 KB and valid UTF-8.
-fn read_text(path: &Path) -> Option<String> {
+pub(crate) fn read_text(path: &Path) -> Option<String> {
     let bytes = fs::read(path).ok()?;
     if bytes.iter().take(8192).any(|&b| b == 0) {
         return None;

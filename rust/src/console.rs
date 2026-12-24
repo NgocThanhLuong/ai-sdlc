@@ -49,6 +49,9 @@ pub struct App {
     pub port: u16,
     clock: Box<dyn Fn() -> i64 + Send + Sync>,
     state: Mutex<State>,
+    /// The program the tool pages run: this one.
+    pub exe: PathBuf,
+    services: Mutex<Vec<tool_pages::Service>>,
 }
 
 impl App {
@@ -57,7 +60,7 @@ impl App {
     }
 
     pub fn with_clock(root: PathBuf, home: PathBuf, mode: Mode, port: u16, clock: Box<dyn Fn() -> i64 + Send + Sync>) -> App {
-        App { root, home, mode, port, clock, state: Mutex::new(State::default()) }
+        App { root, home, mode, port, clock, state: Mutex::new(State::default()), exe: std::env::current_exe().unwrap_or_else(|_| "aisdlc".into()), services: Mutex::new(Vec::new()) }
     }
 
     fn now(&self) -> i64 {
@@ -209,10 +212,18 @@ impl App {
             (Mode::Console, "/questions") => self.questions_page(s),
             (Mode::Console, "/reports") => self.reports_page(s),
             (Mode::Console, "/budget") => self.budget_page(s),
-            (_, "/kb") => self.kb_index(s),
+            (Mode::Console, "/board") => self.board_page(s, &req.query),
+            (Mode::Console, "/issue") => self.issue_page(s, q("id")),
+            (Mode::Console, "/issue/new") => self.issue_new(s),
+            (Mode::Console, "/tools") => self.tools_page(s),
+            (Mode::Console, "/tools/run") => self.tool_page(s, q("t")),
+            (Mode::Console, "/services") => self.services_page(s, ""),
+            (Mode::Console, "/files") => self.files_page(s),
+            (Mode::Console, "/files/edit") => self.file_edit(s, &req.query),
+            (_, "/kb") => self.kb_index(s, q("q")),
             (_, "/kb/page") => self.kb_page(s, q("path")),
             (_, "/kb/edit") => self.kb_edit_form(s, q("path"), false),
-            (_, "/kb/new") => self.kb_edit_form(s, "", true),
+            (_, "/kb/new") => self.kb_edit_form_from(s, q("template")),
             (_, "/kb/proposal") => self.kb_proposal(s, q("path")),
             _ => page(404, "Không có trang", Some(s), "", "<p>Không có trang này.</p>"),
         }
@@ -414,7 +425,7 @@ impl App {
         }
     }
 
-    fn kb_index(&self, s: &Session) -> Response {
+    fn kb_index(&self, s: &Session, query: &str) -> Response {
         let (mut pages, mut proposals) = (Vec::new(), Vec::new());
         self.pages(&self.kb_dir(), "", &mut pages, 6);
         self.pages(&self.kb_dir().join("_proposed"), "", &mut proposals, 6);
@@ -427,7 +438,8 @@ impl App {
             format!("<ul>{}</ul>", items.iter().map(|p| format!("<li><a href=\"{route}?path={}\">{}</a></li>", url_encode(p), escape(p))).collect::<String>())
         };
         let body = format!(
-            "<h2>Kho tri thức</h2><p><a class=\"button\" href=\"/kb/new\">Trang mới</a></p>{}<h3>Đề xuất chờ duyệt</h3>{}",
+            "<p><a class=\"button\" href=\"/kb/new\">Trang mới</a></p>{}<h3>Mọi trang</h3>{}<h3>Đề xuất chờ duyệt</h3>{}",
+            self.kb_search_box(query),
             list(&pages, "/kb/page"),
             list(&proposals, "/kb/proposal")
         );
@@ -453,10 +465,11 @@ impl App {
                 let file = self.kb_dir().join(path);
                 let last = kbgit::repo_path(&self.root, &file).and_then(|p| kbgit::last_commit(&self.root, &p)).map_or("chưa commit".to_string(), |c| escape(&c));
                 let body = format!(
-                    "<p class=\"hint\">{} · commit gần nhất: {last} · <a href=\"/kb/edit?path={}\">Sửa</a> · <a href=\"/kb\">Danh sách</a></p><article>{}</article>",
+                    "<p class=\"hint\">{} · commit gần nhất: {last} · <a href=\"/kb/edit?path={}\">Sửa</a> · <a href=\"/kb\">Danh sách</a></p><article>{}</article>{}",
                     escape(path),
                     url_encode(path),
-                    render(&text)
+                    render(&text),
+                    self.kb_extras(path)
                 );
                 page(200, path, Some(s), self.nav(), &body)
             }
@@ -464,24 +477,35 @@ impl App {
         }
     }
 
+    /// A new page, filled from one of the templates when asked.
+    fn kb_edit_form_from(&self, s: &Session, template: &str) -> Response {
+        let text = work_pages::TEMPLATES.iter().find(|t| t.0 == template).map_or("", |t| t.2);
+        let choices: String = work_pages::TEMPLATES.iter().map(|t| format!("<a href=\"/kb/new?template={}\">{}</a> ", t.0, t.1)).collect();
+        self.kb_form(s, "", true, text, &format!("<p>Mẫu: {choices}</p>"))
+    }
+
     fn kb_edit_form(&self, s: &Session, path: &str, new: bool) -> Response {
         let text = if new { String::new() } else { self.read_page(path, false).unwrap_or_default() };
         if !new && text.is_empty() && self.read_page(path, false).is_err() {
             return page(404, "Không có trang", Some(s), self.nav(), "<p>Không có trang này.</p>");
         }
+        self.kb_form(s, path, new, &text, "")
+    }
+
+    fn kb_form(&self, s: &Session, path: &str, new: bool, text: &str, above: &str) -> Response {
         let path_field = if new {
             "<label>Đường dẫn (vd. <code>design/outbox.md</code>) <input name=\"path\" required maxlength=\"200\"></label><input type=\"hidden\" name=\"new\" value=\"1\">".to_string()
         } else {
             format!("<p>Sửa <code>{0}</code></p><input type=\"hidden\" name=\"path\" value=\"{0}\">", escape(path))
         };
         let body = format!(
-            "<h2>{}</h2><form method=\"post\" action=\"/kb/save\"><input type=\"hidden\" name=\"csrf\" value=\"{}\">{path_field}\
+            "{above}<h2>{}</h2><form method=\"post\" action=\"/kb/save\"><input type=\"hidden\" name=\"csrf\" value=\"{}\">{path_field}\
              <textarea name=\"content\" rows=\"24\" maxlength=\"{MAX_PAGE}\">{}</textarea>\
              <label>Ghi chú commit <input name=\"message\" maxlength=\"100\"></label> <button>Lưu lên nhánh mới</button></form>\
              <p class=\"hint\">Lưu tạo nhánh <code>kb/&lt;trang&gt;</code> với một commit. Không có gì vào nhánh chính; người duyệt rồi merge.</p>",
             if new { "Trang mới" } else { "Sửa trang" },
             escape(&s.csrf),
-            escape(&text)
+            escape(text)
         );
         page(200, "Sửa", Some(s), self.nav(), &body)
     }
@@ -548,6 +572,11 @@ impl App {
             }
         }
         match req.path.as_str() {
+            "/tools/run" if console => self.tool_run(s, form),
+            "/services/start" if console => self.service_start(s, form),
+            "/services/stop" if console => self.service_stop(s, f("id")),
+            "/files/save" if console => self.file_save(s, form),
+            "/issue/save" | "/issue/move" | "/issue/comment" | "/issue/agent" if console => self.issue_post(s, &req.path, form),
             "/logout" => {
                 self.state().sessions.remove(token);
                 self.audit(&s.user, "logout", "console", true, "");
@@ -651,7 +680,7 @@ fn page(status: u16, title: &str, session: Option<&Session>, active: &str, body:
     let nav = match (session, active) {
         (None, _) => String::new(),
         (Some(s), mode) => {
-            let links = if mode == "kb" { "<a href=\"/kb\">Kho tri thức</a>" } else { "<a href=\"/\">Tổng quan</a><a href=\"/workers\">Worker</a><a href=\"/tasks\">Task</a><a href=\"/questions\">Câu hỏi</a><a href=\"/reports\">Báo cáo</a><a href=\"/budget\">Ngân sách</a><a href=\"/lessons\">Bài học</a><a href=\"/kb\">Kho tri thức</a><a href=\"/logs\">Log</a><a href=\"/audit\">Audit</a>" };
+            let links = if mode == "kb" { "<a href=\"/kb\">Kho tri thức</a>" } else { "<a href=\"/\">Tổng quan</a><a href=\"/board\">Bảng việc</a><a href=\"/tools\">Công cụ</a><a href=\"/services\">Dịch vụ</a><a href=\"/files\">Cấu hình</a><a href=\"/workers\">Worker</a><a href=\"/tasks\">Task AI</a><a href=\"/questions\">Câu hỏi</a><a href=\"/reports\">Báo cáo</a><a href=\"/budget\">Ngân sách</a><a href=\"/lessons\">Bài học</a><a href=\"/kb\">Kho tri thức</a><a href=\"/logs\">Log</a><a href=\"/audit\">Audit</a>" };
             format!("<nav>{links}<span class=\"who\">{}</span><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"{}\"><button>Thoát</button></form></nav>", escape(&s.user), escape(&s.csrf))
         }
     };
@@ -662,6 +691,8 @@ fn page(status: u16, title: &str, session: Option<&Session>, active: &str, body:
 }
 
 mod agent_pages;
+mod tool_pages;
+mod work_pages;
 
 #[cfg(test)]
 mod tests;

@@ -6,9 +6,9 @@ Bản 2026-12-24, viết ngay sau commit `52e603b` của nhánh `main`. File nà
 
 - ai-sdlc là bộ quy trình và công cụ phát triển phần mềm có AI, cài được vào mọi project và dùng với Claude Code, Codex, Copilot, Grok Build.
 - Có hai phần: `scripts/sdlc.py` (Python, cài đặt và quy trình) và `rust/` (binary `aisdlc`: vault, guard, sandbox, hub, console, tool dev, worker).
-- Code theo [roadmap](docs/roadmap.md) đã viết xong. 169 test Python và 425 test Rust qua, chạy trên Linux trong Docker.
-- **Chưa chạy lần nào** trên Mac thật, với tool AI thật, trên GitLab thật.
-- Việc tiếp theo: chạy `sh mac-test.sh` trên Mac rồi sửa những gì hỏng.
+- Code theo [roadmap](docs/roadmap.md) đã viết xong. Bản 0.7.0 chạy trên Mac ngày 2026-12-24: 187 test Python qua; 442 test Rust qua, 1 hỏng từ trước (`a_worker_starts_in_its_own_worktree…` trong `agents/launcher`). Console đã mở thử trên trình duyệt trong app Claude.
+- **Chưa chạy lần nào** với tool AI thật, trên GitLab thật; `mac-test.sh` (thử cả Keychain) cũng chưa chạy.
+- Việc tiếp theo: chạy `sh mac-test.sh` trên Mac, sửa test `agents/launcher` đang hỏng.
 
 ## Bắt đầu trên Mac
 
@@ -49,9 +49,9 @@ Mang bản sửa về máy Windows: commit trên Mac, chạy `git format-patch <
 | Quy trình | Workflow, skill, 6 subagent review, gate có bằng chứng, harness cho 4 công cụ AI | [harness.md](docs/harness.md), [code-review.md](docs/code-review.md) |
 | Tự học | Ghi lỗi lặp lại, người duyệt thành bài học, dùng lại ở phiên sau | [learning.md](docs/learning.md) |
 | Bảo mật | Vault, guard chặn lệnh cấm, sandbox Docker, audit log có chuỗi hash | [security.md](docs/security.md), [zero trust](docs/design/ai-sdlc-zero-trust.md) |
-| Tool dev | `env`, `http`, `mock`, `db`, `logs`, `bench`, `mail`, `fault`, `trace`, `profile`, `research` | [tools.md](docs/tools.md) mục 7 |
+| Tool dev | `env`, `http`, `mock`, `db`, `logs`, `bench`, `mail`, `fault`, `trace`, `profile`, `research`, `issue`, `code`, `changelog`, `sbom`, `test-report`, `json`, `kit`, `wait`, `fake` | [tools.md](docs/tools.md) mục 7 |
 | Worker | Leader, spec-writer, planner, worker; chạy trên máy, trong container hoặc trong job CI; người duyệt spec, task và MR | [tools.md](docs/tools.md) mục 8, [thiết kế](docs/design/ai-sdlc-workers.md) |
-| Console | Trang web local: audit, bài học, kho tri thức, worker, task, câu hỏi, báo cáo, ngân sách, log | [tools.md](docs/tools.md) mục 6 |
+| Console | Trang web local: audit, bài học, kho tri thức, bảng việc, công cụ, dịch vụ, cấu hình, worker, task, câu hỏi, báo cáo, ngân sách, log | [tools.md](docs/tools.md) mục 6 |
 
 Code của worker và hub đã qua ba lượt review bảo mật; mọi phát hiện đã sửa hoặc ghi thành giới hạn trong tài liệu.
 
@@ -78,6 +78,9 @@ Danh sách đầy đủ từng việc: [roadmap mục 13](docs/roadmap.md#13-vi�
 
 Bảng đầy đủ ở [roadmap mục 12](docs/roadmap.md#12-quyết-định). Những điều hay bị hỏi lại nhất:
 
+- **Tool của ai-sdlc tự viết và chạy trên máy (C9).** Cần code thì viết bằng Rust. Không dùng lại tool hay mã nguồn mở của bên khác, không dùng dịch vụ bên ngoài, dữ liệu nằm ở máy. Ngoại lệ đã chốt: crate cho SQLite, mã hóa, TLS (RS1) và engine `sdlc.py` giữ Python (RS2). Thêm ngoại lệ thì hỏi owner trước. Phần có từ trước mà chưa theo C9 thì không lấy làm mẫu cho tool mới.
+- **Mọi tool phải có giao diện (C10).** Người dùng được trên trang `aisdlc console`, không chỉ bằng lệnh.
+- **Bước cuối của mọi thay đổi là cập nhật phần cài đặt và nâng cấp (C11).** Trước khi báo xong, kiểm và sửa: `VERSION` cùng `rust/Cargo.toml` và `rust/Cargo.lock` (cùng một số), `CHANGELOG.md`, `.ai-sdlc/distribution.json`, `scripts/sdlc_install.py` (cài, `upgrade`, gỡ), câu hỏi trong `scripts/sdlc_wizard.py`, `docs/install.md`, `docs/tools.md`, rồi chạy test cài đặt. `upgrade` phải đưa được thay đổi tới máy đã cài.
 - Tool mới viết bằng Rust. Crate ngoài chỉ dùng cho SQLite, mã hóa và TLS; phần khác tự viết.
 - `sdlc.py` giữ Python và chỉ dùng thư viện chuẩn.
 - Lưu trữ bằng SQLite. Kho tri thức là Markdown trong git, sửa trên nhánh.

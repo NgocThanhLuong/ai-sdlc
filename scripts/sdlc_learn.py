@@ -147,8 +147,12 @@ def connect(core, root):
     path = install.target_path(root, STATE_DB)
     path.parent.mkdir(parents=True, exist_ok=True)
     ignore = install.target_path(root, '.ai-sdlc/.gitignore')
-    if not ignore.exists():
-        install.store(ignore, b'state.db\nstate.db-wal\nstate.db-shm\n')
+    # other tools share this file: add our lines when they are missing, keep theirs
+    listed = ignore.read_bytes() if ignore.exists() else b''
+    if b'state.db' not in listed.splitlines():
+        if listed and not listed.endswith(b'\n'):
+            listed += b'\n'
+        install.store(ignore, listed + b'state.db\nstate.db-wal\nstate.db-shm\n')
     conn = sqlite3.connect(str(path), timeout=15, isolation_level=None)
     conn.execute('PRAGMA busy_timeout=15000')
     conn.execute('PRAGMA journal_mode=WAL')

@@ -19,7 +19,7 @@ Trên Windows mọi lệnh `python3` trong tài liệu gõ là `python`.
 
 ### Công cụ `aisdlc`
 
-`aisdlc` là binary Rust: chặn lệnh nguy hiểm (guard), vault, MCP, hub cho worker. Không có nó thì các phần khác vẫn chạy đủ.
+`aisdlc` là binary Rust: chặn lệnh nguy hiểm (guard), vault, MCP, hub cho worker, bảng việc, các tool dev và trang web để dùng chúng. Không có nó thì các phần khác vẫn chạy đủ.
 
 | `--tools` | Tác dụng |
 |---|---|
@@ -28,6 +28,8 @@ Trên Windows mọi lệnh `python3` trong tài liệu gõ là `python`.
 | `skip` | Không build, không nối |
 
 `all` trên macOS và Linux mặc định là `build`, trên Windows là `path`: file `.exe` tự build không có chữ ký, phần mềm giám sát của công ty có thể cảnh báo, nên bạn phải tự thêm `--tools build`.
+
+`aisdlc` cùng số phiên bản với nguồn. Trên macOS và Linux có `cargo`, `upgrade` một project đang nối guard hoặc MCP mà thấy bản trên máy cũ hơn thì tự build lại (tải thư viện từ crates.io); giữ bản cũ thì thêm `--tools path`. Windows chỉ cảnh báo, bạn thêm `--tools build`. Công cụ mới dùng được trên trang `aisdlc console`, xem [tools.md](tools.md) mục 6.
 
 Lần nâng cấp nào cũng làm mới các mục guard và MCP đã nối, giữ nguyên đường dẫn `--binary` bạn đã chọn, và gỡ chúng khỏi công cụ AI không còn dùng. Gói `all` nối thêm phần chưa có. Git hook (`pre-commit`, `pre-push`) không tự cài vì nó chặn commit vào nhánh chính; bật bằng `python3 scripts/sdlc.py guard enable --git`.
 

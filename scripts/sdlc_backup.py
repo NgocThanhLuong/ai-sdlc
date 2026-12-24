@@ -70,13 +70,13 @@ def selected(root, only, with_incidents, hub, user, user_home):
     return found
 
 
-def snapshot_state(root):
-    """A consistent copy of state.db taken with VACUUM INTO, safe while a hook is writing."""
-    source = Path(root) / '.ai-sdlc' / 'state.db'
+def snapshot_state(root, name='state.db'):
+    """A consistent copy of a database of .ai-sdlc taken with VACUUM INTO, safe while a hook is writing."""
+    source = Path(root) / '.ai-sdlc' / name
     if not source.is_file():
         return None
     with tempfile.TemporaryDirectory() as tmp:
-        target = Path(tmp) / 'state.db'
+        target = Path(tmp) / name
         conn = sqlite3.connect(str(source), timeout=15)
         try:
             conn.execute("VACUUM INTO '%s'" % str(target).replace("'", "''"))
@@ -89,7 +89,8 @@ def backup(core, root, out=None, only=None, with_incidents=False, hub=False, use
     root = Path(root).resolve()
     files = selected(root, only, with_incidents, hub, user, user_home)
     state = snapshot_state(root) if with_incidents and not only else None  # raw incidents live in state.db
-    if not files and state is None:
+    issues = None if only else snapshot_state(root, 'tracker.db')  # the issues are in no git branch
+    if not files and state is None and issues is None:
         raise ValueError('Không có dữ liệu ai-sdlc để sao lưu trong %s' % root)
     out = Path(out) if out else root.parent / ('%s-ai-sdlc-backup-%s.zip' % (root.name, time.strftime('%Y%m%d-%H%M%S')))
     entries = []
@@ -97,6 +98,8 @@ def backup(core, root, out=None, only=None, with_incidents=False, hub=False, use
         blobs = [(name, path.read_bytes()) for name, path in files]
         if state is not None:
             blobs.append(('.ai-sdlc/state.db', state))
+        if issues is not None:
+            blobs.append(('.ai-sdlc/tracker.db', issues))
         for name, data in blobs:
             entries.append({'path': name, 'sha256': sha256(data), 'size': len(data)})
             zf.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
@@ -192,7 +195,7 @@ def restore(core, path, root, dry_run=False, replace=False, user_home=None):
                 saved.parent.mkdir(parents=True, exist_ok=True)
                 saved.write_bytes(target.read_bytes())
             target.parent.mkdir(parents=True, exist_ok=True)
-            if target.name == 'state.db':  # leftovers of the old database would be replayed over the restored one
+            if target.name in ('state.db', 'tracker.db'):  # leftovers of the old database would be replayed over the restored one
                 for extra in ('-wal', '-shm'):
                     target.with_name(target.name + extra).unlink(missing_ok=True)
             target.write_bytes(blob)

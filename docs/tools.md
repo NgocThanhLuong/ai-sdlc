@@ -132,6 +132,10 @@ stdio, mỗi dòng một thông điệp JSON-RPC 2.0. Chạy trong thư mục c�
 | `kb_propose` | Đề xuất trang mới hoặc bản sửa | Ghi vào `.ai-sdlc/kb/_proposed/`, không ghi đè, từ chối nội dung giống bí mật |
 | `incident_record` | Ghi một lần chạy lệnh build hoặc test (cho công cụ không có hook) | Gọi `sdlc.py learn record` |
 | `review_plan`, `gate_status`, `hub_status` | Category review cần dùng, tình trạng gate, số liệu chỉ mục | Chỉ đọc |
+| `issue_list`, `issue_get` | Xem bảng việc và một issue kèm bình luận | Chỉ đọc |
+| `issue_create`, `issue_update`, `issue_comment` | Ghi bug tìm thấy, chuyển trạng thái đến `review`, bình luận | Ghi vào `.ai-sdlc/tracker.db`. Không đặt được `done`, không mở lại issue đã `done` |
+| `code_outline`, `symbol_find` | Hàm và class của một file, tìm chỗ khai báo | Chỉ đọc, chỉ file trong project, không đọc file secret |
+| `test_report`, `json_check` | Tóm tắt báo cáo JUnit, kiểm JSON theo JSON Schema | Chỉ đọc |
 
 - Không có tool để duyệt, mở khóa, đổi policy hay chạy lệnh tùy ý. Tên tool ngoài danh sách bị từ chối.
 - Mọi lệnh gọi (cả bị từ chối) vào audit log `~/.ai-sdlc/audit.db`, chuỗi hash; bí mật trong tham số bị che.
@@ -146,7 +150,7 @@ Trang web local cho người, không cần JavaScript. Cần một lần: `aisdl
 
 | Lệnh | Việc |
 |---|---|
-| `aisdlc console [--root DIR] [--port N]` | Trang tổng quan, Audit, Bài học, Kho tri thức (mặc định cổng 7788, `127.0.0.1`) |
+| `aisdlc console [--root DIR] [--port N]` | Toàn bộ trang dưới đây (mặc định cổng 7788, `127.0.0.1`) |
 | `aisdlc kb serve [--root DIR] [--port N]` | Chỉ trang Kho tri thức, cho người không quen git |
 | `aisdlc hub stop` | Đổi khóa ký token (`hub.key`): mọi token đã cấp hết hiệu lực ngay (ZT-07, phần token). Bằng chứng test đã ghi cũng hết hiệu lực, phải chạy lại |
 
@@ -155,16 +159,23 @@ Trang web local cho người, không cần JavaScript. Cần một lần: `aisdl
 | Tổng quan | Số bài học, trang kho, lỗi đã ghi; tình trạng chuỗi audit; nút **Thu hồi token** (hỏi PIN) |
 | Audit | 200 dòng mới nhất, kiểm chuỗi hash: sửa một dòng thì hiện "ĐỨT tại dòng N" (ZT-05) |
 | Bài học | Duyệt (`needs-review` → `active`) hoặc ngừng dùng, hỏi PIN mỗi lần. Ghi thẳng vào `.ai-sdlc/lessons/*.json` cùng định dạng Python; xem `git diff` rồi commit |
-| Kho tri thức | Xem trang (Markdown đã escape), sửa, tạo trang mới, nhận đề xuất của agent (hỏi PIN) |
+| Kho tri thức | Tìm, xem trang (Markdown đã escape), trang liên kết tới và lịch sử git, sửa, tạo trang mới từ mẫu, nhận đề xuất của agent (hỏi PIN) |
+| Bảng việc | Cột theo trạng thái, lọc, tạo và sửa issue, bình luận, chuyển cột bằng nút ◀ ▶, giao cho AI worker (hỏi PIN) |
+| Công cụ | Một form cho mỗi tool ở mục 7, xem output ngay trên trang. Tool ghi, xóa hoặc chạy lệnh thì hỏi PIN |
+| Dịch vụ | Bật, tắt `mock run`, `mock record`, `mail run`, `trace run`, `fault run`, `logs collect`; tối đa 8, tắt console là tắt hết |
+| Cấu hình | Sửa file trong `.ai-sdlc/http`, `mock`, `env`, `db`: hỏi PIN, kiểm JSON, từ chối nội dung giống secret |
+| Worker, Task AI, Câu hỏi, Báo cáo, Ngân sách, Log | Theo dõi và điều khiển worker (mục 8) |
 
 **Sửa kho tri thức.** Lưu một trang tạo đúng một nhánh `kb/<trang>` với một commit, bằng lệnh git cấp thấp (`commit-tree`, `update-ref`): working tree, index và nhánh hiện tại không đổi, không có gì vào nhánh chính. Sửa lần nữa cùng trang thì ra nhánh `kb/<trang>-2`. Nội dung giống bí mật bị từ chối. Kho tri thức phải nằm trong repo git có ít nhất một commit; context liên kết không có git thì chỉ xem được.
 
 **Bảo mật.**
 - Chỉ nghe `127.0.0.1`; từ chối mọi `Host` khác (chống DNS rebinding).
 - Cookie `HttpOnly; SameSite=Strict`, hết hạn sau 8 giờ không dùng (ZT-06); mỗi form có mã CSRF và kiểm `Origin`; header `Content-Security-Policy: default-src 'none'`, không có script.
+- Form công cụ chạy chính binary `aisdlc`, không qua shell, tối đa 90 giây và 200 KB output. Giá trị bắt đầu bằng `-` bị từ chối, secret đi qua stdin.
 - Việc nhạy cảm (duyệt bài học, nhận đề xuất, thu hồi token) hỏi PIN trong chính form đó, mỗi lần. Sai 5 lần thì khóa đăng nhập 5 phút.
 - Mọi đăng nhập, từ chối và thay đổi vào audit log với tên người; PIN không bao giờ được ghi.
-- Chưa có: Windows Hello, trang Worker, Task, Câu hỏi, Báo cáo, Duyệt MR, Ngân sách (cùng M9), và dừng worker (chưa có worker).
+- Chưa có: Windows Hello; kéo thả trên bảng việc (trang không dùng JavaScript).
+- Chỉ làm được ở terminal: `vault reveal`, `vault scrub --apply`, `env install`, `db --write`, `token issue|check`, `identity init`.
 
 ## 7. Tool dev local và research
 
@@ -199,7 +210,7 @@ Token chỉ cần quyền `read_api`. Mặc định đọc MR của nhánh đang
 
 **MCP qua HTTP.** `aisdlc mcp --http PORT` cho công cụ không tự khởi chạy được tiến trình: mỗi `POST /mcp` là một thông điệp JSON-RPC. Chỉ nghe `127.0.0.1`; mỗi lần chạy sinh một key mới, ghi vào `.ai-sdlc/mcp-http.key` (git bỏ qua, không in ra màn hình) và client gửi `Authorization: Bearer <key>`; `Host` hoặc `Origin` không phải máy này bị từ chối, để trang web trong trình duyệt không gọi được. Không có SSE, không có batch. Named pipe (Windows) không làm (owner, 2026-12-23).
 
-**Qua MCP** (thêm 2 tool, tổng 11): `code_search` (chỉ đọc) và `db_query` (một SELECT, tối đa 200 dòng, chỉ trên kết nối chủ project đã đặt `"mcp": true`, không bao giờ `prod`).
+**Qua MCP** (thêm 2 tool): `code_search` (chỉ đọc) và `db_query` (một SELECT, tối đa 200 dòng, chỉ trên kết nối chủ project đã đặt `"mcp": true`, không bao giờ `prod`).
 
 **Giới hạn của `db`.** Bộ kiểm câu lệnh là lớp phụ: từ chối nhiều câu lệnh, ghi, `SELECT INTO`, vài hàm nguy hiểm. Ranh giới thật là tài khoản database: cấp cho kết nối một tài khoản chỉ có quyền đọc. PostgreSQL: khóa `sslmode` của kết nối là `verify-full` (mặc định với mọi host trừ `localhost`, `127.0.0.1`, `::1`) hoặc `disable` (phải ghi rõ); `sslrootcert` trỏ tới PEM của CA nội bộ. Chế độ mã hóa mà không kiểm chứng chỉ không được cung cấp. Chỉ đăng nhập SCRAM-SHA-256.
 
@@ -209,6 +220,20 @@ Token chỉ cần quyền `read_api`. Mặc định đọc MR của nhánh đang
 |---|---|
 | `research docs URL\|crate:NAME\|py:NAME\|npm:NAME [--print] [--out FILE]` | Tải trang tài liệu chính thức (registry cho biết địa chỉ trang tài liệu; theo tối đa 5 redirect, không bao giờ từ https xuống http), đổi sang Markdown, che secret, ghi nguồn, ngày, sha256 và dòng "chưa ai kiểm", rồi lưu lên **một nhánh `kb/research-...` với một commit**; không động tới working tree hay nhánh chính. Là lệnh cho người, không có tool MCP: một tool tải URL tùy ý cho agent là đường cho prompt injection và để đưa dữ liệu ra ngoài |
 | `research deps [DIR] [--json] [--fail-on any\|high\|none] [--licenses [--deny-license A,B]]` | Đọc `Cargo.lock`, `poetry.lock`, `package-lock.json`, `pom.xml` (có tính `${property}`), `requirements.txt` (`==`), hỏi osv.dev (`api.osv.dev`, đổi bằng `AISDLC_OSV_URL`) về từng phiên bản chính xác, in lỗ hổng theo mức độ kèm phiên bản sửa. Thoát 1 khi có lỗ hổng (mặc định), nên chạy được trong CI. Phiên bản không cố định trong file (khoảng, POM cha, BOM) được liệt kê là "không kiểm", không bao giờ là "an toàn"; OSV không trả lời thì lệnh lỗi, không phải "sạch". `--licenses` hỏi thêm deps.dev (`api.deps.dev`, đổi bằng `AISDLC_DEPSDEV_URL`, tối đa 1000 dependency mỗi lần) license của từng phiên bản và thoát 1 khi gặp license trong danh sách chặn. Danh sách mặc định `GPL-2.0, GPL-3.0, AGPL-3.0, SSPL-1.0` là **tạm, chủ dự án quyết định** (đổi bằng `--deny-license`). Biểu thức SPDX đọc đơn giản: `A OR B` ổn khi một vế ổn, `A AND B` bị chặn khi một vế bị chặn, `WITH` bỏ qua; biểu thức có ngoặc mà nhắc tới license bị chặn thì in `REVIEW` cho người đọc. Không tìm thấy license thì in `license unknown`, không bao giờ là "ổn" |
+
+**Bảng việc và tiện ích cho worker.** Tất cả đều có form ở trang Công cụ (bảng việc có trang riêng).
+
+| Lệnh | Việc |
+|---|---|
+| `issue add\|list\|show\|set\|move\|comment` | Bảng việc trong `.ai-sdlc/tracker.db` (git bỏ qua, có trong `backup`). Loại `task`, `story`, `bug`, `epic`; trạng thái `backlog`, `todo`, `doing`, `review`, `done`. Đặt `done` hoặc mở lại cần terminal thật hoặc bảng trên console |
+| `code outline\|symbols\|stats\|todo` | Đọc cấu trúc project mà không mở từng file. Nhận diện theo dạng dòng khai báo, không phải parser đầy đủ |
+| `changelog [--from REF]` | Ghi chú phát hành từ commit, gom theo loại |
+| `sbom [DIR] [--json]` | Danh sách thư viện đọc từ file khóa, không ra mạng |
+| `test-report PATH [--save]`, `test-report flaky` | Đọc JUnit XML; `--save` giữ lịch sử trong `.ai-sdlc/tests.db` để tìm test lúc đỗ lúc hỏng |
+| `json get\|diff\|check` | Lấy giá trị, so hai file, kiểm theo một phần của JSON Schema (từ khóa chưa hỗ trợ thì báo lỗi) |
+| `kit OP [TEXT]` | base64, url, hex, sha256, đọc JWT (không kiểm chữ ký), uuid, thời gian |
+| `wait HOST:PORT\|URL` | Chờ service sẵn sàng; chỉ địa chỉ trên máy, trừ khi thêm `--allow-remote` |
+| `fake FIELDS [--rows N] [--format json\|csv\|sql]` | Dữ liệu test giả, cùng `--seed` cho cùng kết quả |
 
 **Ba tool test luồng gửi mail, lỗi mạng và trace** (không có tool MCP cho cả ba, chỉ chạy bằng tay hoặc trong test; cả ba mặc định chỉ nghe ở `127.0.0.1`):
 
