@@ -30,7 +30,7 @@ fn a_tasks_evidence_run_sees_the_whole_commit_and_nothing_else_with_a_throwaway_
     std::fs::create_dir_all(&bin).unwrap();
     std::fs::write(bin.join("docker"), DOCKER).unwrap();
     std::fs::set_permissions(bin.join("docker"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    std::fs::write(root.join(".ai-sdlc/project.json"), r#"{"commands":{"unit":"true"},"sandbox":{"image":"img:1","cache":"/root/.m2"}}"#).unwrap();
+    std::fs::write(root.join(".ai-sdlc/project.json"), r#"{"commands":{"unit":"true"},"sandbox":{"image":"img:1","cache":"/root/.m2"},"agents":{"schedule":{"utc_offset":"+00:00","hours":"00:00-23:59","workdays":["mon","tue","wed","thu","fri","sat","sun"]}}}"#).unwrap();
     std::fs::write(root.join(".gitignore"), ".ai-sdlc/\nignored.txt\n").unwrap();
     // names that a copy of a live folder leaves out, but that are part of this commit
     for f in ["src/A.java", "src/target/T.java", ".env.test"] {
