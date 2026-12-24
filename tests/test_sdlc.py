@@ -3,6 +3,7 @@ import copy
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -171,6 +172,15 @@ class StarterTests(unittest.TestCase):
         src = copy.deepcopy(self.sources)
         src['catalog']['profiles'][0]['id'] = '../../escape'
         with self.assertRaises(ValueError): sdlc.projection_files(src)
+
+    def test_windows_reserved_category_rejected(self):
+        src = copy.deepcopy(self.sources)
+        cat = src['review-checks']['categories'][0]
+        for check in src['review-checks']['checks']:
+            if check['category'] == cat['id']:
+                check['category'], check['id'] = 'AUX', 'AUX-' + check['id'].split('-')[-1]
+        cat['id'] = 'AUX'
+        self.assertTrue(any('reserved device name' in e for e in sdlc.definition_errors(src)))
 
     def test_skill_suffix_and_missing_skill_file(self):
         src = copy.deepcopy(self.sources)
@@ -411,6 +421,31 @@ class StarterTests(unittest.TestCase):
         sdlc.generate(self.root)
         (self.root / 'generated/.DS_Store').write_bytes(b'x')
         self.assertEqual(sdlc.check_projections(self.root), [])
+
+
+@unittest.skipUnless(shutil.which('git'), 'git is required')
+class MetricsTests(unittest.TestCase):
+    def test_counts_per_week_from_git_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args, date='2026-09-02T12:00:00'):
+                env = dict(os.environ, GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+                subprocess.run(['git', '-C', tmp, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
+                                '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=none'] + list(args),
+                               env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            git('init', '-b', 'trunk')
+            git('commit', '--allow-empty', '-m', 'start')
+            git('checkout', '-b', 'hotfix/login')
+            git('commit', '--allow-empty', '-m', 'fix: login')
+            git('checkout', 'trunk')
+            git('merge', '--no-ff', '-m', "Merge branch 'hotfix/login'", 'hotfix/login')
+            git('commit', '--allow-empty', '-m', 'Revert "start"')
+            self.assertEqual(sdlc.delivery_metrics(tmp, '2026-09-01').split('\n'),
+                             ['week,merges,hotfix_merges,reverts,fix_commits,revert_rate', '2026-W36,1,1,1,1,1.00'])
+            with self.assertRaises(ValueError):
+                sdlc.delivery_metrics(tmp, '--all')
+            with self.assertRaises(ValueError):
+                sdlc.delivery_metrics(tmp, '2026-09-01', '--all')
 
 
 if __name__ == '__main__':

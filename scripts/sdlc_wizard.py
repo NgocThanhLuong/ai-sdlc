@@ -5,10 +5,11 @@ One rule everywhere: pressing Enter picks the complete option, and a wrong answe
 import os
 from pathlib import Path
 import re
+import shutil
 
 STACKS = {'java-spring': 'Java / Spring', 'typescript-node': 'JavaScript, TypeScript, React, Node.js',
           'python-fastapi': 'Python', 'csharp-aspnet': 'C# / .NET', 'go': 'Go', 'rust': 'Rust', 'c-cpp': 'C / C++'}
-TOOLS = {'claude': 'Claude Code', 'codex': 'OpenAI Codex', 'copilot': 'GitHub Copilot'}
+TOOLS = {'claude': 'Claude Code', 'codex': 'OpenAI Codex', 'copilot': 'GitHub Copilot', 'grok': 'Grok Build'}
 YES, NO = ('', 'y', 'yes', 'c', 'co', 'có', '1'), ('n', 'no', 'k', 'khong', 'không', '0')
 
 
@@ -94,7 +95,7 @@ class Wizard:
     def tools(self):
         self.title('Bạn dùng công cụ AI nào?', 'Mỗi công cụ cần file riêng thì mới đọc được quy trình. Cài dư không ảnh hưởng gì.')
         while True:
-            picked = self.many([(k, v, '') for k, v in TOOLS.items()], list(TOOLS), 'cả ba')
+            picked = self.many([(k, v, '') for k, v in TOOLS.items()], list(TOOLS), 'tất cả')
             if picked:
                 return picked
             self.say('  Cần ít nhất một công cụ.')
@@ -122,6 +123,21 @@ class Wizard:
     def ci(self):
         self.title('Thêm bước kiểm tra tự động trên GitHub?', 'Mỗi lần push, GitHub kiểm tra cấu hình SDLC có hợp lệ không.')
         return self.yes('Thêm?')
+
+    def aisdlc(self):
+        """build, path (use the one on PATH) or skip. Not asked when this machine has neither aisdlc nor cargo."""
+        have, cargo = shutil.which('aisdlc'), shutil.which('cargo')
+        if not have and not cargo:
+            return 'path'
+        self.steps = 0
+        self.title('Cài công cụ aisdlc?', 'Chặn lệnh nguy hiểm, giữ bí mật (vault), MCP cho công cụ AI, hub cho nhiều worker.'
+                   '\nCác phần khác của SDLC vẫn chạy đủ khi không có nó.')
+        options = [('build', 'Build từ mã nguồn rồi nối vào công cụ AI', 'Lần đầu mất vài phút, tải thư viện từ crates.io.' + (
+            ' Máy công ty có phần mềm giám sát: hỏi IT trước.' if os.name == 'nt' else ''))] if cargo else []
+        options += [('path', 'Dùng bản đang có và nối vào công cụ AI', have)] if have else []
+        options.append(('skip', 'Không', ''))
+        # On Windows a program built here is unsigned, so Enter never picks it.
+        return self.one(sorted(options, key=lambda o: os.name == 'nt' and o[0] == 'build'))
 
     def fill(self, args, project, found, need_stack):
         """Turn the answers into the same options the command line takes."""

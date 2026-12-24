@@ -1,6 +1,6 @@
 # AI SDLC: codebase lớn, memory và làm việc chung
 
-> **Trạng thái:** Draft
+> **Trạng thái:** Đã duyệt (owner, 2026-12-23)
 > **Tài liệu cha:** [ai-sdlc-portable.md](ai-sdlc-portable.md)
 > **Liên quan:** [ai-sdlc-optimize.md](ai-sdlc-optimize.md), [ai-sdlc-subagents.md](ai-sdlc-subagents.md), [ai-sdlc-feedback.md](ai-sdlc-feedback.md)
 

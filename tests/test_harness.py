@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -84,8 +85,8 @@ class HarnessTests(unittest.TestCase):
         self.assertIn('Đã cài đủ mọi thành phần', out)
         self.assertTrue({'harness', 'harness-evolve', 'code-review-ai'} <= self.names('.claude/skills'))
         self.assertTrue({'harness', 'code-review-ai'} <= self.names('.agents/skills'))
-        self.assertEqual(len(self.names('.codex/agents')), 5)
-        self.assertEqual(len(self.names('.github/agents')), 73)
+        self.assertEqual(len(self.names('.codex/agents')), 11)  # 5 harness + 6 review
+        self.assertEqual(len(self.names('.github/agents')), 79)  # 73 harness + 6 review
         self.assertTrue({'pipeline-reviewer.md', 'data-pipeline-reviewer.md'} <= self.names('.github/agents'))
         self.assertEqual(len(self.names('.github/skills')), 44)
         self.assertEqual(self.names('.ai-sdlc/licenses'), {'PROVENANCE.json', 'claude-harness', 'codex-harness', 'copilot-harness'})
@@ -118,7 +119,7 @@ class HarnessTests(unittest.TestCase):
     def test_detection_uses_project_files(self):
         self.put('.codex/agents/mine.toml', 'name = "mine"\n')
         self.put('.github/copilot-instructions.md', 'mine')
-        git = Path(subprocess.run(['which', 'git'], stdout=subprocess.PIPE).stdout.decode().strip()).parent
+        git = Path(shutil.which('git')).parent  # `which` in Git Bash prints /c/... paths Windows cannot use
         out = self.cli('init', self.project, path=str(git))
         self.assertRegex(out, r'phát hiện được: .*codex, copilot')
         self.assertTrue((self.project / '.codex/agents/mine.toml').is_file())
@@ -129,7 +130,7 @@ class HarnessTests(unittest.TestCase):
         self.cli('upgrade', self.project, '--yes')
         self.assertEqual(self.files(), before)
         self.cli('upgrade', self.project, '--yes', '--providers', 'all', '--harness', 'all')
-        self.assertEqual(len(self.names('.github/agents')), 73)
+        self.assertEqual(len(self.names('.github/agents')), 79)  # 73 harness + 6 review
         self.put('.github/agents/mine.md', 'mine')
         self.cli('upgrade', self.project, '--yes', '--providers', 'claude', '--harness', 'none')
         self.assertEqual(self.files(), before | {'.github/agents/mine.md'})
@@ -170,6 +171,48 @@ class HarnessTests(unittest.TestCase):
                                             'work er': "cd 'work er' && python3 -m pytest -q"})
         self.assertIsNone(commands['security'])
 
+    def test_java_and_python_projects_get_a_dependency_check_and_a_proposed_sandbox_image(self):
+        self.put('pom.xml', '<project><dependencies><dependency><artifactId>spring-boot-starter</artifactId>'
+                            '</dependency></dependencies></project>')
+        commands = self.commands()
+        self.assertEqual(commands['unit'], 'mvn -B test')
+        self.assertEqual(commands['security'], 'mvn -B -q dependency:list -DoutputFile=target/aisdlc-deps.txt '
+                                               '&& aisdlc research deps . --fail-on high')
+        config = json.loads((self.project / '.ai-sdlc/project.json').read_text(encoding='utf-8'))
+        self.assertEqual(config['profiles'], ['java-spring'])
+        self.assertEqual(config['sandbox']['image'], 'maven:3.9-eclipse-temurin-21')
+
+    def test_a_python_project_without_a_dependency_file_declares_no_security_command(self):
+        self.put('pyproject.toml', '[project]\ndependencies = ["fastapi"]\n[tool.pytest]\n')
+        commands = self.commands()
+        self.assertEqual(commands['unit'], 'python3 -m pytest -q')
+        self.assertIsNone(commands['security'], 'a pyproject.toml is not a lock file: the check would have nothing to read')
+        self.put('requirements.txt', 'fastapi==0.115.0\n')
+        self.cli('uninstall', '--purge', '--confirm', 'my project', root=self.project)
+        self.assertEqual(self.commands()['security'], 'aisdlc research deps . --fail-on high')
+        config = json.loads((self.project / '.ai-sdlc/project.json').read_text(encoding='utf-8'))
+        self.assertEqual(config['sandbox']['image'], 'python:3.13-slim')
+
+    def test_run_sandbox_hands_each_command_to_aisdlc_with_no_shell_of_its_own(self):
+        self.put('pom.xml', '<project>spring-boot</project>')
+        self.commands()
+        fake = self.project.parent / 'bin'
+        fake.mkdir()
+        record = self.project.parent / 'args.json'
+        (fake / 'record.py').write_text('import json, sys\njson.dump(sys.argv[1:], open(%r, "w"))\n' % str(record), encoding='utf-8')
+        if os.name == 'nt':
+            (fake / 'aisdlc.bat').write_text('@"%s" "%s" %%*\r\n' % (sys.executable, fake / 'record.py'), encoding='utf-8')
+        else:
+            script = fake / 'aisdlc'
+            script.write_text('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, fake / 'record.py'), encoding='utf-8')
+            script.chmod(0o755)
+        path = str(fake) + os.pathsep + os.environ['PATH']
+        out = self.cli('run', '--sandbox', '--deps', 'mvn -B dependency:go-offline', 'unit', root=self.project, path=path)
+        self.assertIn('exit=0', out)
+        self.assertEqual(json.loads(record.read_text(encoding='utf-8')),
+                         ['run', '--sandbox', '--deps', 'mvn -B dependency:go-offline', '--', 'sh', '-c', 'mvn -B test'])
+        self.cli('run', '--sandbox', 'unit', root=self.project, code=2)  # no aisdlc on this PATH
+
     def test_single_component_and_empty_project(self):
         self.assertEqual(self.commands()['unit'], None)
         self.cli('uninstall', '--purge', '--confirm', 'my project', root=self.project)
@@ -198,10 +241,12 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(run()[0], 2)
         self.assertEqual(run(self.project, 'all', '--dry-run')[0], 0)
         self.assertEqual(self.files(), set())
-        code, out = run(self.project, 'all')
+        code, out = run(self.project, 'all', '--tools', 'path')
         self.assertEqual(code, 0, out)
         self.assertIn('Đã cài đủ mọi thành phần', out)
-        self.assertEqual(run(self.project)[0], 2)
+        code, out = run(self.project)  # a second run brings the project up to date instead of refusing
+        self.assertEqual(code, 0, out)
+        self.assertIn('Đã là bản mới nhất', out)
 
 
 if __name__ == '__main__':

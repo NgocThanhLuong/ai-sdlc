@@ -7,3 +7,9 @@ __pycache__/
 artifacts/
 node_modules/
 .DS_Store
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+/rust/vendor/
+mac-test.log
+tools-test.log

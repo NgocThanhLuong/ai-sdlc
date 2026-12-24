@@ -1,0 +1,2 @@
+# LF everywhere: a CRLF install.sh stops at "set -eu" (Windows clones with core.autocrlf=true).
+* text=auto eol=lf

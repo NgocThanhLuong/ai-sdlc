@@ -1,6 +1,6 @@
 # THIẾT KẾ NHÁP — Tối ưu context, token, output và quan sát prompt
 
-Phiên bản 0.1 · Ngày 06/12/2026 · Trạng thái **Draft — chưa được duyệt**
+Phiên bản 0.1 · Ngày 06/12/2026 · Trạng thái **Đã duyệt** (owner, 2026-12-23)
 
 Tài liệu con của [ai-sdlc-portable.md](ai-sdlc-portable.md). Chạy ở **bước 5 khi cài đặt**, ngay trước `doctor` ([ai-sdlc-install.md](ai-sdlc-install.md) mục 5.6) và chạy lại được bất cứ lúc nào bằng `ai-sdlc optimize`.
 

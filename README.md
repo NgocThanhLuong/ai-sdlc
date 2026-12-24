@@ -15,16 +15,17 @@ Nền tảng chuẩn hóa và điều phối phát triển phần mềm với AI
 
 ## Cài vào project
 
-```bash
-./install.sh
-```
+| Máy | Lệnh |
+|---|---|
+| macOS, Linux | `./install.sh <project> all` |
+| Windows | `.\install.ps1 <project> all`, hoặc `python scripts\sdlc.py install <project> all` |
 
-Trả lời vài câu hỏi, hoặc nhấn Enter hết để cài đầy đủ. Không muốn bị hỏi: `./install.sh <project> all`.
+Project chưa có thì cài mới, đã có thì nâng cấp và bổ sung phần thiếu. Bỏ `all` để được hỏi từng phần. Trên macOS và Linux có Rust, lệnh build luôn công cụ `aisdlc`.
 
 | Việc | Lệnh |
 |---|---|
 | Kiểm tra đủ hay thiếu | `python3 scripts/sdlc.py status <project>` |
-| Lên bản mới và bổ sung cho đủ | `python3 scripts/sdlc.py upgrade <project> --preset all` |
+| Lên bản mới và bổ sung cho đủ | Chạy lại lệnh cài ở trên |
 | Gỡ, giữ dữ liệu của project | `python3 scripts/sdlc.py uninstall <project>` |
 
 Chi tiết: [Cài đặt, nâng cấp và quản lý phiên bản](docs/install.md).
@@ -41,11 +42,13 @@ Canonical sources nằm tại `.ai-sdlc/`; generated views được sinh bằng 
 
 ## Tài liệu
 
+- [Bàn giao: đang ở đâu, chạy gì trước, việc còn dở](HANDOFF.md)
 - [Cài đặt, nâng cấp và quản lý phiên bản](docs/install.md)
 - [Harness cho Claude, Codex, Copilot](docs/harness.md)
 - [Tự học từ lỗi](docs/learning.md)
 - [Bảo mật và giới hạn](docs/security.md)
 - [Lịch sử thay đổi](CHANGELOG.md)
+- [Lộ trình hoàn thiện](docs/roadmap.md)
 - [Yêu cầu nền tảng](docs/requirements-baseline.md)
 - [Kiến trúc và vận hành](docs/operations.md)
 - [Review code sau mỗi lần update](docs/code-review.md)

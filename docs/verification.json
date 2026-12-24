@@ -1,33 +1,25 @@
 {
-  "date": "2026-10-06",
-  "scope": "Offline repository starter; no live project/model/CI integration",
-  "unit_tests": 26,
+  "date": "2026-12-23",
+  "scope": "Engine 0.5.0 at commit 49f14a1 on Windows 11 Pro 10.0.22631, Python 3.13.15, git 2.55.0.windows.5. Offline: no live project, model or CI. Not run on Linux or macOS. The full run used the tree of 49f14a1 except the import order in tests/test_harness.py, changed during the run; that file and tests/test_sdlc.py were rerun at 49f14a1 (42 tests OK).",
+  "unit_tests": 115,
+  "skipped": 13,
   "all_checks_passed": true,
   "checks": [
     {
       "name": "unittest",
+      "command": "python -m unittest discover -s tests -v",
       "exit_code": 0,
-      "output": "test_always_na_rejected (test_sdlc.StarterTests.test_always_na_rejected) ... ok\ntest_applicable_na_rejected (test_sdlc.StarterTests.test_applicable_na_rejected) ... ok\ntest_blocking_finding_rejected (test_sdlc.StarterTests.test_blocking_finding_rejected) ... ok\ntest_closed_debt_needs_evidence_and_reviewer (test_sdlc.StarterTests.test_closed_debt_needs_evidence_and_reviewer) ... ok\ntest_commit_revision_hash_mismatch (test_sdlc.StarterTests.test_commit_revision_hash_mismatch) ... ok\ntest_conditional_na_reason_required (test_sdlc.StarterTests.test_conditional_na_reason_required) ... ok\ntest_context_approved_with_unknowns_rejected (test_sdlc.StarterTests.test_context_approved_with_unknowns_rejected) ... ok\ntest_deferred_debt_needs_date (test_sdlc.StarterTests.test_deferred_debt_needs_date) ... ok\ntest_demo_cannot_pass_live_validation (test_sdlc.StarterTests.test_demo_cannot_pass_live_validation) ... ok\ntest_evidence_missing_or_wrong_commit (test_sdlc.StarterTests.test_evidence_missing_or_wrong_commit) ... ok\ntest_fail_notrun_and_invalid_status_rejected (test_sdlc.StarterTests.test_fail_notrun_and_invalid_status_rejected) ... ok\ntest_generate_and_check (test_sdlc.StarterTests.test_generate_and_check) ... ok\ntest_live_draft_and_unconfigured_rejected (test_sdlc.StarterTests.test_live_draft_and_unconfigured_rejected) ... ok\ntest_manual_projection_edit_rejected (test_sdlc.StarterTests.test_manual_projection_edit_rejected) ... ok\ntest_multiple_profiles_union (test_sdlc.StarterTests.test_multiple_profiles_union) ... ok\ntest_obsolete_generated_profile_rejected (test_sdlc.StarterTests.test_obsolete_generated_profile_rejected) ... ok\ntest_omitted_and_duplicate_criteria_rejected (test_sdlc.StarterTests.test_omitted_and_duplicate_criteria_rejected) ... ok\ntest_same_criterion_ids_for_human_and_ai (test_sdlc.StarterTests.test_same_criterion_ids_for_human_and_ai) ... ok\ntest_skill_frontmatter_mismatch (test_sdlc.StarterTests.test_skill_frontmatter_mismatch) ... ok\ntest_skill_suffix_and_missing_skill_file (test_sdlc.StarterTests.test_skill_suffix_and_missing_skill_file) ... ok\ntest_skips_need_reason (test_sdlc.StarterTests.test_skips_need_reason) ... ok\ntest_stale_source_rejected (test_sdlc.StarterTests.test_stale_source_rejected) ... ok\ntest_suffix_cycle_missing_dependency_and_child (test_sdlc.StarterTests.test_suffix_cycle_missing_dependency_and_child) ... ok\ntest_unsafe_profile_path_rejected (test_sdlc.StarterTests.test_unsafe_profile_path_rejected) ... ok\ntest_valid_demo_report (test_sdlc.StarterTests.test_valid_demo_report) ... ok\ntest_zero_tests_and_failed_command_rejected (test_sdlc.StarterTests.test_zero_tests_and_failed_command_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 26 tests in 0.178s\n\nOK\n"
+      "output": "----------------------------------------------------------------------\nRan 115 tests in 1472.243s\n\nOK (skipped=13)\n"
     },
     {
       "name": "definition-check",
       "exit_code": 0,
-      "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\n"
+      "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\r\n"
     },
     {
       "name": "projection-check",
       "exit_code": 0,
-      "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\n"
-    },
-    {
-      "name": "debt-record-check",
-      "exit_code": 0,
-      "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\n"
-    },
-    {
-      "name": "example-report-demo",
-      "exit_code": 0,
-      "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\n"
+      "output": "PASS: structure/policy checks only; evidence authenticity and behavior require trusted runners/review.\r\n"
     }
   ]
 }

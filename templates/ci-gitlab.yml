@@ -1,0 +1,13 @@
+# Managed by AI SDLC. Structure/policy checks only; they do not verify test results.
+# Copy to .gitlab-ci.yml, or include it: `include: { local: ".ai-sdlc/templates/ci-gitlab.yml" }`.
+ai-sdlc-check:
+  image: python:3.12-slim
+  stage: test
+  timeout: 10 minutes
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+  script:
+    - python3 scripts/sdlc.py check-definitions
+    - python3 scripts/sdlc.py check
+    - python3 scripts/sdlc.py validate-debt .ai-sdlc/debt.json

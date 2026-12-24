@@ -189,7 +189,7 @@
       ]
     },
     {
-      "id": "CON",
+      "id": "CNC",
       "title": "Đồng thời",
       "question": "Hai luồng hoặc hai instance chạy đoạn này cùng lúc thì chuyện gì xảy ra?",
       "criterion": "G06.01",
@@ -2522,8 +2522,8 @@
       "action": "Khóa cache theo hash đầu vào và phiên bản"
     },
     {
-      "id": "CON-01",
-      "category": "CON",
+      "id": "CNC-01",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "high",
       "title": "Đọc rồi ghi không nguyên tử",
@@ -2531,8 +2531,8 @@
       "action": "UPDATE có điều kiện, unique constraint, khóa hoặc CAS"
     },
     {
-      "id": "CON-02",
-      "category": "CON",
+      "id": "CNC-02",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "high",
       "title": "Biến dùng chung không được bảo vệ",
@@ -2540,8 +2540,8 @@
       "action": "Cấu trúc an toàn luồng hoặc không chia sẻ"
     },
     {
-      "id": "CON-03",
-      "category": "CON",
+      "id": "CNC-03",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "high",
       "title": "Deadlock",
@@ -2549,8 +2549,8 @@
       "action": "Thống nhất thứ tự, thu hẹp vùng khóa, timeout"
     },
     {
-      "id": "CON-04",
-      "category": "CON",
+      "id": "CNC-04",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "high",
       "title": "Khóa trong process nhưng chạy nhiều instance",
@@ -2558,8 +2558,8 @@
       "action": "Khóa ở DB/Redis có hạn và fencing"
     },
     {
-      "id": "CON-05",
-      "category": "CON",
+      "id": "CNC-05",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "high",
       "title": "Khóa không được nhả",
@@ -2567,8 +2567,8 @@
       "action": "finally/with; khóa phân tán phải có TTL"
     },
     {
-      "id": "CON-06",
-      "category": "CON",
+      "id": "CNC-06",
+      "category": "CNC",
       "criterion": "G08.01",
       "severity": "medium",
       "title": "Giữ khóa khi làm I/O",
@@ -2576,8 +2576,8 @@
       "action": "Chuẩn bị ngoài khóa, chỉ đổi trạng thái trong khóa"
     },
     {
-      "id": "CON-07",
-      "category": "CON",
+      "id": "CNC-07",
+      "category": "CNC",
       "criterion": "G08.01",
       "severity": "high",
       "title": "Concurrency không có trần",
@@ -2585,8 +2585,8 @@
       "action": "Pool hoặc semaphore"
     },
     {
-      "id": "CON-08",
-      "category": "CON",
+      "id": "CNC-08",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "high",
       "title": "Chặn event loop",
@@ -2594,8 +2594,8 @@
       "action": "API async hoặc đẩy sang thread/process"
     },
     {
-      "id": "CON-09",
-      "category": "CON",
+      "id": "CNC-09",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "medium",
       "title": "Tác vụ không ai chờ",
@@ -2603,8 +2603,8 @@
       "action": "Giữ tham chiếu, chờ khi shutdown, bắt lỗi"
     },
     {
-      "id": "CON-10",
-      "category": "CON",
+      "id": "CNC-10",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "medium",
       "title": "Kết quả về sai thứ tự",
@@ -2612,8 +2612,8 @@
       "action": "So sequence hoặc hủy request cũ"
     },
     {
-      "id": "CON-11",
-      "category": "CON",
+      "id": "CNC-11",
+      "category": "CNC",
       "criterion": "G06.01",
       "severity": "medium",
       "title": "Ngữ cảnh rò giữa request",

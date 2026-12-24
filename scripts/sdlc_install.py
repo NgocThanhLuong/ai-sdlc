@@ -43,10 +43,15 @@ class Stopped(InstallError):
 
 # Nothing outside this list is ever deleted, whatever install.json says.
 OWNED = re.compile(r'\.ai-sdlc/((catalog|workflows|review-checks|token-options)\.json|CHANGELOG\.md|'
-                   r'(skills|schemas|examples|docs|templates|licenses)/.+)|\.claude/skills/([^/]+-ai|harness|harness-evolve)/.+|'
+                   r'(skills|schemas|examples|docs|templates|licenses|agents)/.+)|\.claude/skills/([^/]+-ai|harness|harness-evolve)/.+|'
                    r'\.agents/skills/([^/]+-ai|harness)/.+|\.codex/(agents/harness-[a-z]+\.toml|config\.toml)|'
+                   r'\.(claude|cursor)/agents/sdlc-[a-z-]+\.md|\.codex/agents/sdlc-[a-z-]+\.toml|\.github/agents/sdlc-[a-z-]+\.agent\.md|'
+                   r'\.cursor/rules/ai-sdlc\.mdc|'
                    r'\.github/(agents|references)/[^/]+\.md|\.github/skills/[^/]+/.+|generated/.+|'
-                   r'scripts/sdlc(_install|_learn)?\.py|\.github/workflows/ai-sdlc\.yml')
+                   r'scripts/sdlc(_install|_learn|_backup|_gate|_wire)?\.py|\.github/workflows/ai-sdlc\.yml')
+PY = 'python' if os.name == 'nt' else 'python3'  # the name to type in the commands we suggest
+# The exact block `sdlc.py mcp enable` puts in .codex/config.toml (sdlc_wire.codex_block).
+CODEX_MCP = re.compile(r'\n?# ai-sdlc:begin\n\[mcp_servers\.ai-sdlc\]\ncommand = "[^"\n]*aisdlc(\.(?i:exe))?"\nargs = \["mcp"\]\n# ai-sdlc:end\n')
 BLOCK_FILES = {'AGENTS.md': 'markdown', 'CLAUDE.md': 'markdown', '.gitattributes': 'hash'}
 
 
@@ -100,6 +105,15 @@ def git(repo, *args):
     return result.returncode, result.stdout.decode('utf-8', 'replace'), result.stderr.decode('utf-8', 'replace')
 
 
+def without_mcp(name, data):
+    """(content, block): the entry `mcp enable` added to Codex's own config is not an edit of the installed file."""
+    if name != '.codex/config.toml' or not data:
+        return data, b''
+    text = data.decode('utf-8').replace('\r\n', '\n')
+    block = CODEX_MCP.search(text)
+    return (text.replace(block.group(0), '').encode('utf-8'), block.group(0).encode('utf-8')) if block else (data, b'')
+
+
 def public_url(url):
     """Keep only a shareable remote URL: no local path, no embedded credentials."""
     url = url.strip()
@@ -114,6 +128,10 @@ def is_source(root):
     return (Path(root) / DISTRIBUTION).is_file()
 
 
+# Folders an editor or test run creates in an unpacked copy (no .git to filter them); never installed.
+TOOL_CACHES = {'__pycache__', '.mypy_cache', '.pytest_cache', '.ruff_cache', '.venv'}
+
+
 def source_files(source):
     if (Path(source) / '.git').exists():
         code, out, err = git(source, 'ls-files', '-z', '-c', '-o', '--exclude-standard')
@@ -122,7 +140,8 @@ def source_files(source):
         names = [n for n in out.split('\0') if n and (Path(source) / n).is_file()]
     else:
         names = [p.relative_to(source).as_posix() for p in Path(source).rglob('*') if p.is_file()]
-    return sorted({n for n in names if '__pycache__' not in n and PurePosixPath(n).name != '.DS_Store'
+    return sorted({n for n in names if not TOOL_CACHES.intersection(PurePosixPath(n).parts)
+                   and PurePosixPath(n).name != '.DS_Store'
                    and not n.startswith(('.ai-sdlc/runs/', '.ai-sdlc/backup/'))})
 
 
@@ -183,6 +202,40 @@ def relink(text, origin, target, placed):
     return re.sub(r'\]\(([^)#\s]+)(#[^)\s]*)?\)', fix, text)
 
 
+AGENT_TARGETS = {  # provider -> (folder, extension)
+    'claude': ('.claude/agents/', '.md'), 'grok': ('.cursor/agents/', '.md'),
+    'codex': ('.codex/agents/', '.toml'), 'copilot': ('.github/agents/', '.agent.md')}
+
+
+def split_agent(text):
+    head, _, body = text.partition('\n---\n')
+    meta = dict(line.split(': ', 1) for line in head.splitlines()[1:] if ': ' in line)
+    return meta, body.strip('\n')
+
+
+def render_agent(provider, meta, body):
+    name, desc = 'sdlc-' + meta['name'], meta['description']
+    if provider == 'claude':
+        return '---\nname: %s\ndescription: %s\ntools: Read, Glob, Grep\nmodel: inherit\n---\n%s\n' % (name, desc, body)
+    if provider == 'grok':  # fields from docs.grok.com/build, read 2026-12-23
+        return '---\nname: %s\ndescription: %s\nmodel: inherit\nreadonly: true\nis_background: false\n---\n%s\n' % (name, desc, body)
+    if provider == 'copilot':  # tool aliases not yet checked against Copilot
+        return '---\nname: %s\ndescription: %s\ntools: [read, search]\n---\n%s\n' % (name, desc, body)
+    return 'name = %s\ndescription = %s\ndeveloper_instructions = %s\nsandbox_mode = "read-only"\n' % (
+        json.dumps(name.replace('-', '_')), json.dumps(desc), json.dumps(body))
+
+
+def agent_files(source, groups):
+    """One canonical definition per review role (templates/agents/), rendered for every selected tool."""
+    out = {}
+    for path in sorted((Path(source) / 'templates/agents').glob('*.md')):
+        meta, body = split_agent(path.read_text(encoding='utf-8').replace('\r\n', '\n'))
+        for provider, (folder, ext) in AGENT_TARGETS.items():
+            if groups is None or provider in groups:
+                out['%ssdlc-%s%s' % (folder, meta['name'], ext)] = render_agent(provider, meta, body).encode('utf-8')
+    return out
+
+
 def package(source, groups=None):
     """Return (managed files, managed blocks, initial project files, distribution). No groups means everything."""
     source = Path(source)
@@ -202,6 +255,7 @@ def package(source, groups=None):
         if target.endswith('.md') and not origin.startswith('vendor/'):  # third-party text stays as packaged
             data = relink(data.decode('utf-8'), origin, target, placed).encode('utf-8')
         files[target] = data
+    files.update(agent_files(source, groups))
     blocks = {}
     for rule in dist['blocks']:
         if rule.get('optional') and groups is not None and rule['optional'] not in groups:
@@ -271,6 +325,8 @@ def check_project(project, source, git_init=False):
     project = project.resolve()
     if source and project == Path(source).resolve() or is_source(project):
         raise InstallError('Đây là repo nguồn ai-sdlc, không phải project đích')
+    if linked_repo(project):
+        return project, False
     code, top, _ = git(project, 'rev-parse', '--show-toplevel')
     if code:
         if not git_init:
@@ -279,6 +335,35 @@ def check_project(project, source, git_init=False):
     if Path(top.strip()).resolve() != project:
         raise InstallError('Hãy trỏ vào thư mục gốc của git repository: ' + top.strip())
     return project, False
+
+
+def linked_repo(project):
+    """The repository a linked context folder points to (absolute path), or None."""
+    raw = read_bytes(project, '.ai-sdlc/project.json')
+    try:
+        link = (json.loads(raw.decode('utf-8')).get('linked') or {}).get('repo') if raw else None
+    except ValueError:
+        return None
+    return (Path(project) / link).resolve() if link else None
+
+
+def check_context(context, repo, source):
+    """Context folder for --linked: outside the repository, which is only read."""
+    context, repo = Path(context).expanduser(), Path(repo).expanduser()
+    if not context.is_dir():
+        raise InstallError('Không có thư mục context: %s' % context)
+    context = context.resolve()
+    if not repo.is_dir():
+        raise InstallError('Không có thư mục repo: %s' % repo)
+    repo = repo.resolve()
+    code, top, _ = git(repo, 'rev-parse', '--show-toplevel')
+    if code or Path(top.strip()).resolve() != repo:
+        raise InstallError('--linked phải trỏ vào thư mục gốc của một git repository: %s' % repo)
+    if context == repo or repo in context.parents:
+        raise InstallError('Thư mục context phải nằm ngoài repo: --linked không ghi gì vào repo')
+    if is_source(context) or (source and context == Path(source).resolve()):
+        raise InstallError('Đây là repo nguồn ai-sdlc, không phải thư mục context')
+    return context, repo
 
 
 def read_record(project):
@@ -349,7 +434,7 @@ class Change:
         self.write, self.delete, self.conflicts, self.notes, self.kept = {}, [], [], [], []
 
 
-PROVIDERS = ('claude', 'codex', 'copilot')
+PROVIDERS = ('claude', 'codex', 'copilot', 'grok')
 
 
 def groups_of(options):
@@ -357,7 +442,8 @@ def groups_of(options):
     providers, harness = set(options['providers']), options['harness']
     groups = {'ci'} if options['ci'] else set()
     groups |= {'claude'} & providers
-    if providers & {'codex', 'copilot'}:  # both read .agents/skills, so one copy serves them
+    groups |= providers
+    if providers & {'codex', 'copilot', 'grok'}:  # all three read .agents/skills, so one copy serves them
         groups.add('agents')
     if harness != 'none' and providers:
         groups |= {'harness'} | {p + '-harness' for p in providers}
@@ -370,18 +456,25 @@ def choose_providers(project, given, current=None):
     if given is None and current is not None:
         return current
     signs = {'claude': ('.claude', 'CLAUDE.md'), 'codex': ('.codex',),
-             'copilot': ('.github/copilot-instructions.md', '.github/agents', '.github/skills')}
-    found = [p for p in PROVIDERS if shutil.which(p) or any((Path(project) / s).exists() for s in signs[p])]
+             'copilot': ('.github/copilot-instructions.md', '.github/agents', '.github/skills'),
+             'grok': ('.cursor', '.cursorignore')}
+    found = [p for p in PROVIDERS if shutil.which({'grok': 'grok'}.get(p, p)) or any((Path(project) / s).exists() for s in signs[p])]
     found = found or ['claude']
     if given in (None, 'auto'):
         say('Công cụ AI phát hiện được: ' + ', '.join(found))
         return found
     if given == 'all':
         return list(PROVIDERS)
-    picked = [p for p in re.split(r'[,\s]+', given) if p]
+    picked = ['grok' if p == 'cursor' else p for p in re.split(r'[,\s]+', given) if p]
     if set(picked) - set(PROVIDERS):
         raise InstallError('Không hỗ trợ: %s. Có: %s' % (', '.join(sorted(set(picked) - set(PROVIDERS))), ', '.join(PROVIDERS)))
     return [p for p in PROVIDERS if p in picked]
+
+
+# Proposed images of `aisdlc run --sandbox`; a person confirms them (sandbox.image in project.json).
+SANDBOX_IMAGES = {'java-spring': 'maven:3.9-eclipse-temurin-21', 'python-fastapi': 'python:3.13-slim'}
+# Files that `aisdlc research deps` reads: the dependency check is declared when one of them exists.
+DEPENDENCY_FILES = re.compile(r'(^|/)(pom\.xml|poetry\.lock|package-lock\.json|Cargo\.lock|requirements[^/]*\.txt)$')
 
 
 def detect_commands(project):
@@ -389,7 +482,13 @@ def detect_commands(project):
     code, out, _ = git(project, 'ls-files', '-z', '-c', '-o', '--exclude-standard')
     names = [] if code else [n for n in out.split('\0') if n and n.count('/') <= 2 and not re.search(
         r'(^|/)(node_modules|vendor|third_party|examples?|fixtures|\.[^/]+)/', n)]
-    have, found = set(names), {'build': {}, 'unit': {}}
+    have, found = set(names), {'build': {}, 'unit': {}, 'security': {}}
+    if any(DEPENDENCY_FILES.search(n) for n in names):
+        found['security']['root'] = 'aisdlc research deps . --fail-on high'
+        if 'pom.xml' in have:  # a parent POM or BOM hides the versions: ask Maven for them first
+            maven = './mvnw' if 'mvnw' in have else 'mvn'
+            found['security']['root'] = '%s -B -q dependency:list -DoutputFile=target/aisdlc-deps.txt && %s' % (
+                maven, found['security']['root'])
 
     def text(name):
         path = Path(project) / name
@@ -465,18 +564,18 @@ def build(core, project, source, record, options):
         return policy == 'keep'
 
     for name, data in list(files.items()):
-        current = read_bytes(project, name)
-        if name in optional_files and current is not None and digest(current) not in (digest(data), old_files.get(name)):
+        current, served = without_mcp(name, read_bytes(project, name))
+        if name in optional_files and current and digest(current) not in (digest(data), old_files.get(name)):
             change.notes.append('%s là của bạn nên giữ nguyên. Nội dung đề xuất:\n%s' % (name, data.decode('utf-8').strip()))
             del files[name]
             yours.append(name)
-            desired[name] = current
+            desired[name] = read_bytes(project, name)
             continue
         allowed = {digest(data), old_files.get(name)} | set(legacy.get(name, []))
-        if current is not None and digest(current) not in allowed and resolve(
+        if current is not None and (current or name not in optional_files) and digest(current) not in allowed and resolve(
                 name, 'đã sửa tay sau khi cài' if name in old_files else 'đã có sẵn, không do ai-sdlc cài'):
             data = current
-        desired[name] = data
+        desired[name] = data + served
     new_blocks = {}
     for name, (style, body) in blocks.items():
         path = Path(project) / name
@@ -499,7 +598,7 @@ def build(core, project, source, record, options):
             if found[2] == body:
                 desired[name] = raw
                 continue
-        desired[name] = put_block(text, style, body, name).encode('utf-8')
+        desired[name] = encode_like(put_block(text, style, body, name), raw)
     for name, data in initial.items():
         current = read_bytes(project, name)
         desired[name] = data if current is None else current
@@ -517,7 +616,10 @@ def build(core, project, source, record, options):
         current = read_bytes(project, name)
         if current is None:
             continue
-        if digest(current) == recorded:
+        plain, served = without_mcp(name, current)
+        if digest(plain) == recorded and served:
+            desired[name] = served.lstrip(b'\n')  # the file goes, the MCP entry stays
+        elif digest(plain) == recorded:
             change.delete.append(name)
         else:
             change.notes.append('Bản mới không còn %s; giữ lại vì bạn đã sửa' % name)
@@ -529,7 +631,7 @@ def build(core, project, source, record, options):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
         if (Path(project) / '.cursor').is_dir():
-            (stage / '.cursor').mkdir()
+            (stage / '.cursor').mkdir(exist_ok=True)
         (stage / RECORD).write_text(json.dumps({'providers': options['providers']}), encoding='utf-8')
         project_file = stage / '.ai-sdlc/project.json'
         config = json.loads(project_file.read_text(encoding='utf-8'))
@@ -540,13 +642,21 @@ def build(core, project, source, record, options):
             if config.get('profiles') != options['profiles']:
                 config['profiles'] = options['profiles']
                 project_file.write_text(json.dumps(config, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        if options.get('linked'):
+            config['linked'] = {'repo': options['linked']}
+            project_file.write_text(json.dumps(config, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         if desired['.ai-sdlc/project.json'] == initial['.ai-sdlc/project.json'] and record is None:
-            commands = detect_commands(project)
+            commands = detect_commands(options.get('linked_abs') or project)
             if commands:
                 config.setdefault('commands', {}).update(commands)
                 project_file.write_text(json.dumps(config, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
                 change.notes.append('Lệnh đọc từ file build, hãy xác nhận trong project.json: ' + '; '.join(
                     '%s = %s' % (k, v if isinstance(v, str) else ', '.join(v)) for k, v in commands.items()))
+            image = next((SANDBOX_IMAGES[p] for p in config.get('profiles') or [] if p in SANDBOX_IMAGES), None)
+            if image and not (config.get('sandbox') or {}).get('image'):
+                config.setdefault('sandbox', {})['image'] = image
+                project_file.write_text(json.dumps(config, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                change.notes.append('Image cho `run --sandbox` là đề xuất, hãy xác nhận sandbox.image trong project.json: ' + image)
         token_data = core.load_token_options(stage)
         chosen = options['tokens']
         if chosen is None and 'token_options' in config.get('optimize', {}):
@@ -753,6 +863,9 @@ def show_presets(core, source):
 
 
 COMPONENTS = (  # id, plain name, files, how to add it later
+    ('review-agents', '6 subagent review (Claude Code, Codex, Copilot, Grok Build)',
+     r'\.(claude|cursor)/agents/sdlc-.+|\.codex/agents/sdlc-.+|\.github/agents/sdlc-.+', '--providers all'),
+    ('grok', 'Rule cho Grok Build', r'\.cursor/rules/ai-sdlc\.mdc', '--providers all'),
     ('core', 'Quy trình, luật, checklist review, tài liệu và lệnh sdlc',
      r'\.ai-sdlc/(?!docs/harness/|licenses/.+/).+|scripts/.+', ''),
     ('claude', 'Skill cho Claude Code', r'\.claude/skills/[^/]+-ai/.+', '--providers all'),
@@ -789,14 +902,18 @@ def feature_errors(core, project, record, config):
         gone = [e for e in learner.HOOK_EVENTS if not any(
             learner.is_ours(h) for g in hooks.get(e, []) if isinstance(g, dict) for h in g.get('hooks') or [])]
         if gone:
-            errors.append('Tự học đang bật nhưng thiếu hook %s; chạy: python3 scripts/sdlc.py learn enable' % ', '.join(gone))
+            errors.append('Tự học đang bật nhưng thiếu hook %s; chạy: %s scripts/sdlc.py learn enable' % (', '.join(gone), PY))
+        dead = sorted(c for c in learner.hook_commands(settings) if c not in learner.INTERPRETERS or not learner.works(c))
+        if dead:
+            errors.append('Hook tự học gọi "%s" nhưng máy này không chạy được Python 3 bằng tên đó, nên hook đang im lặng '
+                          'không làm gì; chạy: python scripts/sdlc.py learn enable' % ', '.join(map(str, dead)))
     optimize = config.get('optimize') or {}
     chosen = optimize.get('token_options') or []
     if chosen:
         raw = read_bytes(project, 'AGENTS.md')
         if core.token_block(core.load_token_options(project), chosen) not in (raw or b'').decode('utf-8').replace('\r\n', '\n'):
-            errors.append('Thiếu hướng dẫn tiết kiệm token trong AGENTS.md; chạy: python3 scripts/sdlc.py token-options --select '
-                          + ','.join(chosen))
+            errors.append('Thiếu hướng dẫn tiết kiệm token trong AGENTS.md; chạy: %s scripts/sdlc.py token-options --select %s' % (
+                PY, ','.join(chosen)))
         if set(optimize.get('managed_deny') or []) - set((settings.get('permissions') or {}).get('deny') or []):
             errors.append('Thiếu luật chặn đọc file trong .claude/settings.json; chạy lại token-options')
     return errors
@@ -812,15 +929,15 @@ def choice_lines(core, project, record, config, options):
         (count > 0, 'Checklist review và PR', '%d file sinh tự động' % count),
         (bool(blocks), 'Hướng dẫn cho AI', ', '.join(blocks)),
         ((config.get('learning') or {}).get('enabled'), 'Tự học từ lỗi', 'bật' if (config.get('learning') or {}).get(
-            'enabled') else 'tắt; bật bằng: python3 scripts/sdlc.py learn enable'),
+            'enabled') else 'tắt; bật bằng: %s scripts/sdlc.py learn enable' % PY),
         (bool(chosen), 'Tiết kiệm token', '%d/%d mục' % (len(chosen), len(options)) + (
-            '' if len(chosen) == len(options) else '; thêm bằng: python3 scripts/sdlc.py token-options --select all'))]
+            '' if len(chosen) == len(options) else '; thêm bằng: %s scripts/sdlc.py token-options --select all' % PY))]
 
 
 def init(core, source, args):
     if args.preset:
         args.yes = True
-    interactive = sys.stdin.isatty() and not args.yes
+    interactive = core.has_terminal() and not args.yes
     info = source_info(source)
     guide = load_wizard(core, source) if interactive else None
     if guide:
@@ -829,7 +946,12 @@ def init(core, source, args):
         if not guide:
             raise InstallError('Thiếu thư mục project: init <project>')
         args.project = guide.project()
-    project, need_git = check_project(args.project, source, args.git_init or bool(guide))
+    linked = None
+    if getattr(args, 'linked', None):
+        project, linked = check_context(args.project, args.linked, source)
+        need_git, args.no_ci = False, True
+    else:
+        project, need_git = check_project(args.project, source, args.git_init or bool(guide))
     if guide:
         say('Project: %s' % project)
     if need_git and guide and not args.git_init:
@@ -839,12 +961,13 @@ def init(core, source, args):
     if record:
         if not guide:
             raise InstallError('Project đã cài bản %s. Để bổ sung cho đủ và lên bản mới, chạy: '
-                               'python3 %s upgrade "%s" --preset all' % (
-                                   record['engine_version'], Path(source) / 'scripts/sdlc.py', project))
+                               '%s "%s" upgrade "%s" --preset all' % (
+                                   record['engine_version'], PY, Path(source) / 'scripts/sdlc.py', project))
         choice = guide.existing(record['engine_version'], info['engine_version'])
         if choice == 'stop':
             raise Stopped('Đã dừng, chưa ghi gì.')
         args.preset, args.allow_downgrade = 'all' if choice == 'all' else None, False
+        args.tools = args.tools or (None if choice == 'all' else 'path')
         return upgrade(core, source, args)
     raw = read_bytes(project, '.ai-sdlc/project.json')
     stacks = json.loads(raw.decode('utf-8')).get('profiles') if raw else None
@@ -863,11 +986,13 @@ def init(core, source, args):
     providers = choose_providers(project, args.providers)
     options = {'ci': not args.no_ci, 'on_conflict': args.on_conflict, 'profiles': profiles, 'tokens': tokens,
                'learning': {'on': True, 'off': False}.get(args.learning), 'providers': providers, 'harness': args.harness or 'core'}
+    if linked:
+        options.update(linked=os.path.relpath(str(linked), str(project)).replace('\\', '/'), linked_abs=linked)
     if not guide and tokens is None:
         say('Chưa chọn mục tiết kiệm token: hỏi người dùng rồi chạy '
-            '`python3 scripts/sdlc.py token-options --select <id,id>`.')
+            '`%s scripts/sdlc.py token-options --select <id,id>`.' % PY)
     if not guide and options['learning'] is None:
-        say('Tự học chưa bật: hỏi người dùng rồi chạy `python3 scripts/sdlc.py learn enable`.')
+        say('Tự học chưa bật: hỏi người dùng rồi chạy `%s scripts/sdlc.py learn enable`.' % PY)
     return carry_out(core, source, project, None, options, args, guide)
 
 
@@ -891,7 +1016,7 @@ def upgrade(core, source, args):
     record = read_record(project)
     if not record:
         raise InstallError('Project chưa cài AI SDLC. Dùng lệnh init.')
-    interactive = sys.stdin.isatty() and not args.yes
+    interactive = core.has_terminal() and not args.yes
     guide = load_wizard(core, source) if interactive and is_source(source) else None
     info = source_info(source)
     old, new = record['engine_version'], info['engine_version']
@@ -902,8 +1027,9 @@ def upgrade(core, source, args):
     if args.preset:
         use_preset(core, source, args, quiet=bool(guide))
     options = {
-        'ci': False if args.no_ci else True if args.preset in ('all', 'full') else record.get('ci', True),
-        'on_conflict': args.on_conflict, 'profiles': None,
+        'ci': False if args.no_ci or linked_repo(project) else True if args.preset in ('all', 'full') else record.get('ci', True),
+        'on_conflict': args.on_conflict,
+        'profiles': choose_profiles(core, project, source, args.profiles) if getattr(args, 'profiles', None) is not None else None,
         'tokens': core.parse_selection(core.load_token_options(source), args.token_options) if args.token_options is not None else None,
         'learning': {'on': True, 'off': False}.get(args.learning),
         'providers': choose_providers(project, args.providers, record.get('providers', ['claude'])),
@@ -917,12 +1043,15 @@ def upgrade(core, source, args):
 
 def carry_out(core, source, project, record, options, args, guide):
     """Build the result, let the person decide about conflicts, write it, then check every part."""
+    if guide and args.tools is None and not args.dry_run and not linked_repo(project) and not options.get('linked'):
+        args.tools = guide.aisdlc()
     change, info = build(core, project, source, record, options)
     if record and not [n for n in change.write if n != RECORD] and not change.delete and not change.conflicts and not (
             record['ignored']) and record['engine_version'] == info['engine_version'] and all(
                 record.get(k) == info[k] for k in ('ci', 'providers', 'harness')):
         say('Đã là bản mới nhất của nguồn: ' + info['engine_version'])
-        return status(core, project, quiet=True)
+        failed = connect(core, source, project, record, options, args, guide)
+        return status(core, project, quiet=True) or failed
     if change.conflicts and options['on_conflict'] == 'stop':
         choice = guide.conflict(change.conflicts) if guide and not args.dry_run else 'stop'
         if choice == 'stop':
@@ -945,10 +1074,93 @@ def carry_out(core, source, project, record, options, args, guide):
         say('Bản cũ được lưu ở ' + backup)
     for name in change.kept:
         say('Giữ bản của bạn, chưa có nội dung mới: ' + name)
-    code = status(core, project, quiet=True)
+    failed = connect(core, source, project, record, options, args, guide)
+    code = status(core, project, quiet=True) or failed
     for line in next_steps(core, project, record is None):
         say(line)
     return 0 if change.kept else code
+
+
+def build_tools(source):
+    """Build and install the aisdlc binary with the machine's own Rust toolchain. Nothing prebuilt is downloaded."""
+    cargo = shutil.which('cargo')
+    if not cargo:
+        have = shutil.which('aisdlc')
+        say('Không build aisdlc vì máy này không có cargo; ' + (
+            'dùng bản đang có: ' + have if have else 'guard và MCP chưa được nối. Cài Rust từ https://rustup.rs rồi chạy lại lệnh này.'))
+        return 0
+    say('Build aisdlc bằng cargo, lần đầu mất vài phút...')
+    sys.stdout.flush()
+    try:
+        code = subprocess.call([cargo, 'install', '--locked', '--path', str(Path(source) / 'rust')], stdin=subprocess.DEVNULL)
+    except KeyboardInterrupt:
+        code = 130
+    if code:
+        say('Build aisdlc lỗi (mã %d), xem ở trên. Các phần khác vẫn đã cài xong.' % code)
+    elif not shutil.which('aisdlc'):
+        say('Đã build aisdlc nhưng nó chưa nằm trên PATH: thêm thư mục bin của cargo (thường là ~/.cargo/bin) vào PATH rồi chạy lại lệnh này.')
+    return 1 if code else 0
+
+
+def connect(core, source, project, record, options, args, guide):
+    """The aisdlc binary: build it when asked, then point the AI tools at it (guard hooks, MCP server).
+
+    A first install turns the guard on, the full set adds MCP, and an upgrade refreshes what is already on. Nothing
+    is turned on without the binary: Grok Build's fail-closed hook would refuse every command."""
+    if args.dry_run:
+        return 0
+    wire, providers = core.wiring(), options['providers']
+    gone = [p for p in (record or {}).get('providers', []) if p not in providers]
+    for what in ('guard', 'mcp'):
+        for tool in (p for p, on in wire.status(core, project, what, gone).items() if on):
+            wire.apply(core, project, what, False, 'aisdlc', [tool])
+    if args.tools == 'skip' or options.get('linked') or linked_repo(project):
+        return 0
+    failed = build_tools(source) if args.tools == 'build' else 0
+    full = args.preset in ('all', 'full') or bool(guide) and record is None
+    absent = []
+    for what, label, wanted in (('guard', 'guard chặn lệnh', (full or record is None) and not args.no_guard),
+                                ('mcp', 'MCP', full)):
+        able = [p for p in providers if p in wire.FILES[what]]
+        state = wire.status(core, project, what, able)
+        if not able or not (wanted or any(state.values())):
+            continue
+        binary = wire.binary_of(core, project, what, able) or 'aisdlc'
+        if not (shutil.which(binary) or Path(binary).is_file()):
+            absent.append(label)
+            continue
+        done = []
+        for tool in able:
+            try:
+                done += wire.apply(core, project, what, True, binary, [tool])
+            except ValueError as error:  # a settings file of the person's that we cannot read or must not change
+                say('Lưu ý: chưa nối %s cho %s, hãy tự sửa %s: %s' % (label, tool, wire.FILES[what][tool], error))
+                failed = 1
+        if done and not all(state.values()):
+            say('Đã nối %s: %s. Tắt: %s scripts/sdlc.py %s disable' % (label, ', '.join(done), PY, what))
+    if absent and args.tools != 'build':
+        say('Chưa nối %s: không thấy aisdlc trên PATH. Có Rust thì chạy lại với --tools build; không có thì bỏ qua được.' % (
+            ' và '.join(absent)))
+    return failed
+
+
+def unwire(core, project, record, text_of, texts):
+    """Removes what `guard enable` and `mcp enable` added, so no hook points at a tool that is gone."""
+    wire = core.load_module('sdlc_wire')
+    jobs = (('.claude/settings.json', lambda d: wire.claude_hooks(d, 'aisdlc', False)),
+            ('.cursor/hooks.json', lambda d: wire.grok_hooks(d, 'aisdlc', False)),
+            ('.mcp.json', lambda d: wire.mcp_json(d, 'mcpServers', None, False)),
+            ('.cursor/mcp.json', lambda d: wire.mcp_json(d, 'mcpServers', None, False)),
+            ('.vscode/mcp.json', lambda d: wire.mcp_json(d, 'servers', None, False)))
+    for name, strip in jobs:
+        text = text_of(name)
+        if not text.strip() or name in record['managed_files'] or not any(
+                wire.is_ours(t) for t in wire.strings(json.loads(text))):
+            continue
+        data = strip(json.loads(text))
+        texts[name] = json.dumps(data, ensure_ascii=False, indent=2) + '\n' if data else ''
+    if wire.CODEX_BEGIN in text_of(wire.CODEX) and wire.CODEX not in record['managed_files']:
+        texts[wire.CODEX] = wire.codex_block(text_of(wire.CODEX), 'aisdlc', False)
 
 
 def show_plan(core, source, change, info, options):
@@ -985,8 +1197,13 @@ def next_steps(core, project, first):
         if config.get('status') != 'configured':
             todo.append('Đổi "status" trong .ai-sdlc/project.json thành "configured" khi đã duyệt.')
         lines += ['', 'Việc còn lại của bạn:'] + ['  %d. %s' % (n, t) for n, t in enumerate(todo, 1)]
-    lines += ['', 'Lệnh này không commit. Xem lại bằng `git status` rồi tự commit. Kiểm tra lại bất cứ lúc nào: python3 scripts/sdlc.py status']
+    lines += ['', 'Lệnh này không commit. Xem lại bằng `git status` rồi tự commit. Kiểm tra lại bất cứ lúc nào: %s scripts/sdlc.py status' % PY]
     return lines
+
+
+def encode_like(text, raw):
+    """Text is edited with LF; write it back with the line endings the file had, so a CRLF file stays CRLF."""
+    return (text.replace('\n', '\r\n') if raw and b'\r\n' in raw else text).encode('utf-8')
 
 
 def cut(text, start, stop):
@@ -1014,7 +1231,7 @@ def plan_uninstall(core, project, record, policy, legacy, purge):
 
     for name, recorded in sorted(files.items()):
         data = read_bytes(project, name)
-        if data is not None and (digest(data) == recorded or resolve(name, 'đã sửa tay sau khi cài')):
+        if data is not None and (digest(without_mcp(name, data)[0]) == recorded or resolve(name, 'đã sửa tay sau khi cài')):
             change.delete.append(name)
 
     def text_of(name):
@@ -1058,12 +1275,12 @@ def plan_uninstall(core, project, record, policy, legacy, purge):
         if same or resolve(name, 'khối ai-sdlc-options có nội dung bạn đã sửa'):
             texts[name] = cut(text, start, stop)
 
+    unwire(core, project, record, text_of, texts)
     name = '.claude/settings.json'
     managed = sorted(core.known_deny_rules(options) & set(optimize.get('managed_deny', [])))
-    raw = read_bytes(project, name)
-    if raw is not None:
-        before = json.loads(raw.decode('utf-8'))
-        settings = core.learner().merge_hooks(before, False)
+    if text_of(name).strip():
+        before = json.loads(text_of(name))
+        settings = core.learner().merge_hooks(json.loads(text_of(name)), False)
         permissions = settings.get('permissions', {})
         deny = [rule for rule in permissions.get('deny', []) if rule not in managed]
         if deny != permissions.get('deny', []):
@@ -1082,7 +1299,7 @@ def plan_uninstall(core, project, record, policy, legacy, purge):
         if data is None or data.decode('utf-8').replace('\r\n', '\n') == text:
             continue
         if text.strip():
-            change.write[name] = (text.encode('utf-8'), False)
+            change.write[name] = (encode_like(text, data), False)
         else:
             change.delete.append(name)
 
@@ -1131,11 +1348,11 @@ def uninstall(core, project, args):
         return 0
     if args.purge:
         answer = args.confirm
-        if answer is None and sys.stdin.isatty():
+        if answer is None and core.has_terminal():
             answer = ask('Không hoàn tác được. Gõ tên thư mục project (%s) để xóa hết: ' % project.name)
         agreed = answer == project.name
     else:
-        agreed = args.yes or sys.stdin.isatty() and ask('Gỡ khỏi project? (y/N): ').lower() in (
+        agreed = args.yes or core.has_terminal() and ask('Gỡ khỏi project? (y/N): ').lower() in (
             'y', 'yes', 'c', 'co', 'có')
     if not agreed:
         say('Đã dừng, chưa gỡ gì. Cần người dùng xác nhận: ' + (
@@ -1167,7 +1384,7 @@ def local_state(project, record):
         data = read_bytes(project, name)
         if data is None:
             missing.append(name)
-        elif digest(data) != recorded:
+        elif digest(without_mcp(name, data)[0]) != recorded:
             changed.append(name)
     for name, recorded in sorted(record.get('blocks', {}).items()):
         data = read_bytes(project, name)
@@ -1177,6 +1394,18 @@ def local_state(project, record):
         elif digest(found[2].encode('utf-8')) != recorded:
             changed.append(name + ' (khối ai-sdlc)')
     return changed, missing
+
+
+def tool_line(core, project, record):
+    wire, on, lost = core.wiring(), [], False
+    for what in ('guard', 'mcp'):
+        tools = [p for p, yes in wire.status(core, project, what, record.get('providers', ['claude'])).items() if yes]
+        if tools:
+            binary = wire.binary_of(core, project, what, tools) or 'aisdlc'
+            on.append('%s: %s' % (what, ', '.join(tools)))
+            lost = lost or not (shutil.which(binary) or Path(binary).is_file())
+    text = '; '.join(on) or 'chưa nối (không bắt buộc)'
+    return '–' if lost or not on else '✓', 'Công cụ aisdlc', text + (' — máy này chưa có aisdlc' if lost else '')
 
 
 def status(core, project, quiet=False):
@@ -1217,6 +1446,7 @@ def status(core, project, quiet=False):
         say('  %s %-58s %s' % ('✓' if good else '–', label, text))
         if not good:
             left_out.append(label)
+    say('  %s %-58s %s' % tool_line(core, project, record))
     for label, names in (('Đã sửa tay', changed), ('Bị thiếu', missing), ('Lỗi', errors)):
         for name in names:
             say('  ✗ %s: %s' % (label, name))
@@ -1228,7 +1458,7 @@ def status(core, project, quiet=False):
             ' Cài lại phần thiếu bằng lệnh upgrade.' if missing else ''))
     elif left_out:
         say('\nKẾT QUẢ: ĐÚNG NHƯ ĐÃ CHỌN, %d/%d file. Chưa gồm: %s.' % (count, everything, '; '.join(left_out)))
-        say('Muốn đủ tất cả: python3 <ai-sdlc>/scripts/sdlc.py upgrade "%s" --preset all' % Path(project).resolve())
+        say('Muốn đủ tất cả: %s <ai-sdlc>/scripts/sdlc.py install "%s" all' % (PY, Path(project).resolve()))
     else:
         say('\nKẾT QUẢ: ĐỦ. Đã cài đủ mọi thành phần: %d/%d file, không thiếu phần nào.' % (count, everything))
     return 0 if ok else 1
@@ -1249,7 +1479,7 @@ def version(root):
     return 0
 
 
-def run_other_source(location, ref, command, extra):
+def run_other_source(core, location, ref, command, extra):
     """Run the installer that belongs to the requested source version, not this one."""
     with tempfile.TemporaryDirectory(prefix='ai-sdlc-src-') as temp:
         work = Path(location).expanduser()
@@ -1257,7 +1487,7 @@ def run_other_source(location, ref, command, extra):
             if str(location).startswith('-') or (ref or '').startswith('-'):
                 raise InstallError('Nguồn hoặc ref không hợp lệ')
             remote = not work.is_dir()
-            if remote and not sys.stdin.isatty():
+            if remote and not core.has_terminal():
                 raise InstallError('Nguồn từ xa sẽ được tải về và chạy code, nên người dùng phải tự chạy lệnh này '
                                    'trong terminal; hoặc clone, xem lại rồi dùng --source <thư mục>')
             origin = git(work, 'remote', 'get-url', 'origin')[1].strip() if work.is_dir() else ''
@@ -1287,27 +1517,35 @@ def run_other_source(location, ref, command, extra):
 
 
 def add_parsers(sub):
-    for name, text in (('init', 'Install AI SDLC into a project'), ('upgrade', 'Upgrade an installed project')):
+    for name, text in (('install', 'One command for both: set up a new project, or bring an installed one up to date'),
+                       ('init', 'Install AI SDLC into a project'), ('upgrade', 'Upgrade an installed project')):
         parser = sub.add_parser(name, help=text)
         parser.add_argument('project', nargs='?', help='Project root' + (
             ' (default: the project holding this script)' if name == 'upgrade' else ' (asked for in a terminal)'))
+        if name == 'install':
+            parser.add_argument('what', nargs='?', choices=('all', 'default'), help='A preset, without questions')
         parser.add_argument('--source', help='Path or git URL of ai-sdlc (default: the repository holding this script)')
         parser.add_argument('--ref', help='Tag, branch or commit of the source, e.g. v0.2.0')
         parser.add_argument('--dry-run', action='store_true', help='Validate and show the change, write nothing')
         parser.add_argument('--yes', action='store_true', help='Do not ask questions')
         parser.add_argument('--no-ci', action='store_true', help='Do not install the GitHub workflow')
-        parser.add_argument('--providers', help='claude, codex, copilot (comma separated), auto or all')
+        parser.add_argument('--tools', choices=('build', 'path', 'skip'),
+                            help='The aisdlc binary: build it with cargo, use the one on PATH (default), or leave it out')
+        parser.add_argument('--no-guard', action='store_true', help='Do not turn the command guard on')
+        parser.add_argument('--providers', help='claude, codex, copilot, grok (cursor is accepted as grok), comma separated, auto or all')
         parser.add_argument('--harness', choices=('none', 'core', 'all'),
                             help='Agent team harness: the generator for each tool, or every ready-made team too')
         parser.add_argument('--on-conflict', choices=('stop', 'keep', 'replace'), default='stop',
                             help='What to do with files you edited (default: stop before writing)')
         parser.add_argument('--preset', choices=('default', 'all', 'full'), help='A ready-made choice; see the presets command')
-        if name == 'init':
+        if name != 'upgrade':
             parser.add_argument('--learning', choices=('on', 'off'), help='Learn from problems through Claude Code hooks')
             parser.add_argument('--git-init', action='store_true', help='Create the git repository if missing')
+            parser.add_argument('--linked', metavar='REPO', help='PROJECT is a context folder outside REPO: '
+                                'ai-sdlc files go in PROJECT, REPO is only read (gate, review-plan)')
             parser.add_argument('--profiles', help='Comma separated stacks, or none')
             parser.add_argument('--token-options', help='Comma separated ids, "recommended" or "none"')
-        else:
+        if name != 'init':
             parser.add_argument('--allow-downgrade', action='store_true')
     parser = sub.add_parser('uninstall', help='Remove AI SDLC, keep the project data')
     parser.add_argument('project', nargs='?', help='Project root (default: the project holding this script)')
@@ -1322,8 +1560,27 @@ def add_parsers(sub):
     sub.add_parser('version', help='Show the source or installed version').add_argument('project', nargs='?')
 
 
+def one_command(core, args):
+    """`install`, called by install.sh and install.ps1: becomes `init` or `upgrade` with the same options."""
+    args.preset = args.what or args.preset
+    args.yes = args.yes or bool(args.preset)
+    interactive = core.has_terminal() and not args.yes
+    if not args.project and not interactive:
+        raise InstallError('Thiếu thư mục project: install <project> [all|default]')
+    folder = Path(args.project).expanduser() if args.project else None
+    installed = folder is not None and folder.is_dir() and read_record(folder.resolve())
+    # A program built here is unsigned: on Windows that is only done when a person asks for it.
+    if args.preset in ('all', 'full') and args.tools is None and os.name != 'nt':
+        args.tools = 'build'
+    args.command = 'upgrade' if installed and not interactive else 'init'
+    if args.command == 'init' and not interactive:
+        args.preset = args.preset or 'default'
+
+
 def main(core, args):
     root = Path(args.root).resolve()
+    if args.command == 'install':
+        one_command(core, args)
     if args.command == 'version':
         return version(Path(args.project).resolve() if args.project else root)
     if args.command == 'presets':
@@ -1354,11 +1611,13 @@ def main(core, args):
     extra += ['--on-conflict', args.on_conflict]
     extra += [flag for flag, on in (('--dry-run', args.dry_run), ('--yes', args.yes), ('--no-ci', args.no_ci),
                                     ('--git-init', getattr(args, 'git_init', False)),
-                                    ('--allow-downgrade', getattr(args, 'allow_downgrade', False))) if on]
+                                    ('--allow-downgrade', args.command == 'upgrade' and args.allow_downgrade),
+                                    ('--no-guard', args.no_guard)) if on]
     for flag, value in (('--profiles', getattr(args, 'profiles', None)),
                         ('--token-options', getattr(args, 'token_options', None)),
                         ('--preset', getattr(args, 'preset', None)), ('--learning', getattr(args, 'learning', None)),
+                        ('--linked', getattr(args, 'linked', None)), ('--tools', args.tools),
                         ('--providers', args.providers), ('--harness', args.harness)):
-        if value is not None:
+        if value is not None and (args.command == 'init' or flag not in ('--profiles', '--token-options', '--learning', '--linked')):
             extra += [flag, value]
-    return run_other_source(location, args.ref, args.command, extra)
+    return run_other_source(core, location, args.ref, args.command, extra)

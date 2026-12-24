@@ -1,0 +1,11 @@
+---
+description: AI SDLC rules of this project: workflow, review, gate, learning
+globs:
+alwaysApply: true
+---
+The AI SDLC rules of this project are in the `AI SDLC` block of `AGENTS.md`. Read it before you change code.
+
+- Skills: `.agents/skills/<name>/SKILL.md`. Review subagents: `.cursor/agents/sdlc-*.md`.
+- Pick review categories with `python3 scripts/sdlc.py review-plan --summary`.
+- Run checks through `python3 scripts/sdlc.py gate run`; the work is done only when `python3 scripts/sdlc.py gate` passes.
+- Never commit or push to a main branch, never disable a test to make a check pass, never paste a secret into the conversation.

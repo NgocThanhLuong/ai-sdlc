@@ -1,6 +1,6 @@
 # THIẾT KẾ NHÁP — Ghi nhận phản ánh của người dùng để cải tiến
 
-Phiên bản 0.1 · Ngày 06/12/2026 · Trạng thái **Draft — chưa được duyệt**
+Phiên bản 0.1 · Ngày 06/12/2026 · Trạng thái **Đã duyệt** (owner, 2026-12-23)
 
 Tài liệu con của [ai-sdlc-portable.md](ai-sdlc-portable.md). Phản ánh được **ai-sdlc** ghi nhận; việc tự đề xuất cải tiến harness dùng thêm **Google Harness²** (mục 6), theo xác nhận của người dùng ngày 06/12/2026.
 

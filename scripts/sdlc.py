@@ -20,13 +20,22 @@ DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_NAMES = ('catalog', 'workflows', 'project', 'context', 'review-checks')
 SEVERITIES = ('critical', 'high', 'medium', 'low')
 # Documentation and generated views describe code; they must not trigger code categories.
-PLAN_IGNORED = re.compile(r'(?i)(^generated/|^\.ai-sdlc/|^\.claude/(skills|agents)/|^\.agents/skills/|^\.codex/|^\.github/(agents|skills|references)/|^vendor/harness/|^scripts/sdlc(_install|_learn)?\.py$|\.(md|mdx|rst|adoc|svg|png|jpe?g|gif|webp|pdf|csv)$)')
+PLAN_IGNORED = re.compile(r'(?i)(^generated/|^\.ai-sdlc/|^\.claude/(skills|agents)/|^\.agents/skills/|^\.codex/|^\.github/(agents|skills|references)/|^vendor/harness/|^scripts/sdlc(_install|_learn|_backup|_gate|_wire)?\.py$|\.(md|mdx|rst|adoc|svg|png|jpe?g|gif|webp|pdf|csv)$)')
 PLAN_PATH_ONLY = re.compile(r'(?i)((^|/)\.env(\.(?!example$)[^/]*)?$|\.lock$|package-lock\.json$|go\.sum$)')
 PLAN_MAX_BYTES = 1000000
 
 
 def read_json(path):
     return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+WINDOWS_RESERVED = re.compile(r'(?i)CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]')
+
+
+def has_terminal(stream=None):
+    """A person types the answers. stdin alone is not enough: on Windows the NUL device that
+    subprocess.DEVNULL opens also says isatty(), so an agent or a CI job would be asked questions."""
+    return (stream or sys.stdin).isatty() and sys.stdout.isatty()
 
 
 def load_sources(root):
@@ -167,6 +176,9 @@ def review_check_errors(sources):
         cid = cat.get('id')
         if not isinstance(cid, str) or not re.fullmatch(r'[A-Z][A-Z0-9]{2}|UI', cid) or cid in categories:
             errors.append('Invalid/duplicate review category: ' + str(cid))
+        if isinstance(cid, str) and WINDOWS_RESERVED.fullmatch(cid):
+            errors.append('Review category %s names generated/review/%s.md, a reserved device name on Windows'
+                          % (cid, cid))
         categories[cid] = cat
         for key in ('title', 'question'):
             if not isinstance(cat.get(key), str) or not cat[key].strip():
@@ -394,6 +406,29 @@ def git(repo, *args):
 
 def resolve_commit(repo, ref):
     return git(repo, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').strip()
+
+
+def delivery_metrics(repo, since, ref='HEAD'):
+    """CSV of delivery proxies per ISO week, from git history only. Not DORA numbers: git holds no incidents."""
+    datetime.date.fromisoformat(since)  # ValueError before anything reaches git
+    log = git(repo, 'log', '--since=' + since, '--format=%cs%x1f%P%x1f%s', '--no-color',
+              resolve_commit(repo, ref), '--')
+    columns = ('merges', 'hotfix_merges', 'reverts', 'fix_commits')
+    weeks = {}
+    for line in filter(None, log.split('\n')):
+        date, parents, subject = line.split('\x1f', 2)
+        year, week = datetime.date.fromisoformat(date).isocalendar()[:2]
+        row = weeks.setdefault('%d-W%02d' % (year, week), dict.fromkeys(columns, 0))
+        if len(parents.split()) > 1:
+            row['merges'] += 1
+            row['hotfix_merges'] += bool(re.search(r'(?i)hotfix[/_-]', subject))
+        row['reverts'] += bool(re.match(r'(?i)revert\b', subject))
+        row['fix_commits'] += bool(re.match(r'(?i)(fix|bugfix|hotfix)(\(|:|\b)', subject))
+    lines = ['week,' + ','.join(columns) + ',revert_rate']
+    for name, row in sorted(weeks.items()):
+        rate = '%.2f' % (row['reverts'] / row['merges']) if row['merges'] else ''
+        lines.append(','.join([name] + [str(row[c]) for c in columns] + [rate]))
+    return '\n'.join(lines)
 
 
 def collect_changes(repo, base, head=None):
@@ -760,8 +795,10 @@ def parse_selection(data, text):
 
 
 def write_text(root, name, text):
+    """Write text built with LF; a file that already uses CRLF keeps CRLF."""
     install = installer()
-    install.store(install.target_path(root, name), text.encode('utf-8'))
+    path = install.target_path(root, name)
+    install.store(path, install.encode_like(text, path.read_bytes() if path.is_file() else None))
 
 
 def known_deny_rules(data):
@@ -849,7 +886,7 @@ def choose_token_options(root, select=None, stream=None):
     current = read_json(Path(root) / '.ai-sdlc/project.json').get('optimize', {}).get('token_options')
     if select is None:
         print(render_token_options(data, current or []))
-        if not (stream or sys.stdin).isatty():
+        if not has_terminal(stream):
             print('\nChưa ghi gì. Hỏi người dùng rồi chạy: token-options --select <id,id|recommended|none>')
             return 0
         select = input('\nChọn số hoặc id, cách nhau bằng dấu phẩy (Enter = đề xuất, 0 = không chọn): ')
@@ -891,18 +928,42 @@ def resolve_command(root, argv, explicit, interactive):
                      'Lệnh khác thì chạy trực tiếp, không qua `run`' % (', '.join(known) or 'chưa có'))
 
 
-def run_declared(root, argv, explicit, tail=15):
-    commands, label = resolve_command(root, argv, explicit, sys.stdin.isatty())
+def sandbox_command(command, image=None, deps=None):
+    """The `aisdlc run --sandbox` line for one command of project.json (text for a shell, or an argv).
+    The Rust tool copies the worktree, runs `deps` with a network, then the command with none."""
+    binary = os.environ.get('AISDLC_BIN') or shutil.which('aisdlc')
+    if not binary:
+        raise ValueError('Không thấy binary aisdlc (đặt AISDLC_BIN hoặc đưa vào PATH): --sandbox cần nó')
+    inner = command if isinstance(command, str) else shlex.join(command)
+    line = [binary, 'run', '--sandbox']
+    line += ['--image', image] if image else []
+    line += ['--deps', deps] if deps else []
+    return line + ['--', 'sh', '-c', inner]
+
+
+def run_declared(root, argv, explicit, tail=15, sandbox=None):
+    """`sandbox` is None, or (image, deps) to run each command in the container of `aisdlc run --sandbox`."""
+    commands, label = resolve_command(root, argv, explicit, has_terminal())
     for command in commands:
         if len(commands) > 1:
             print('$ ' + plain(command))
+        if sandbox is not None:
+            command = sandbox_command(command, *sandbox)
         code = run_compact(root, command, tail, label)
         if code:
             return code
     return 0
 
 
-def run_compact(root, command, tail=15, label=None):
+def for_cmd(command):
+    """project.json is shared by the team, so its commands are written for sh. cmd.exe does not know `./gradlew`,
+    `cd 'a b'` or, on most machines, `python3`."""
+    for pattern, new in ((r'\./', r'\1.\\'), (r"cd '([^'%]*)'", r'\1cd "\2"'), (r'python3(?=\s)', r'\1python')):
+        command = re.sub(r'(^|&& )' + pattern, new, command)
+    return command
+
+
+def run_compact(root, command, tail=15, label=None, cwd=None):
     """Keep the full log on disk and print a short summary. A string comes from project.json and uses the shell."""
     install = installer()
     logs = install.target_path(root, '.ai-sdlc/runs')
@@ -914,7 +975,8 @@ def run_compact(root, command, tail=15, label=None):
     # Logs can hold secrets printed by the command: owner only, and never through an existing link.
     with os.fdopen(os.open(str(log), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as output:
         try:
-            code = subprocess.call(command, shell=isinstance(command, str), cwd=str(root), stdout=output,
+            code = subprocess.call(for_cmd(command) if os.name == 'nt' and isinstance(command, str) else command,
+                                   shell=isinstance(command, str), cwd=str(cwd or root), stdout=output,
                                    stderr=subprocess.STDOUT)
         except OSError as exc:
             output.write(str(exc).encode('utf-8'))
@@ -980,6 +1042,18 @@ def learner():
     return load_module('sdlc_learn')
 
 
+def backups():
+    return load_module('sdlc_backup')
+
+
+def gates():
+    return load_module('sdlc_gate')
+
+
+def wiring():
+    return load_module('sdlc_wire')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT)
@@ -1003,10 +1077,16 @@ def main():
     plan.add_argument('--min-severity', choices=SEVERITIES, default='low')
     plan.add_argument('--summary', action='store_true', help='List categories only')
     plan.add_argument('--coverage', action='store_true', help='Print a review_coverage JSON skeleton')
+    metrics = sub.add_parser('metrics', help='Delivery proxies per week from git history (CSV)')
+    metrics.add_argument('--since', required=True, help='Start date, YYYY-MM-DD')
+    metrics.add_argument('--ref', default='HEAD', help='Branch or commit to read (default: HEAD)')
     tokens = sub.add_parser('token-options', help='Choose token-saving options at init')
     tokens.add_argument('--select', help='Comma separated ids, "recommended" or "none"')
     runner = sub.add_parser('run', help='Run a command declared in project.json, print a short summary')
     runner.add_argument('--tail', type=int, default=15)
+    runner.add_argument('--sandbox', action='store_true', help='Run in a container with no network (aisdlc run --sandbox)')
+    runner.add_argument('--image', help='Sandbox image (default: sandbox.image of project.json)')
+    runner.add_argument('--deps', help='Command that downloads dependencies first, with a network')
     runner.add_argument('argv', nargs=argparse.REMAINDER, metavar='name | -- command')
     for stream in (sys.stdout, sys.stderr):  # Vietnamese text on consoles with a legacy code page
         if hasattr(stream, 'reconfigure'):
@@ -1014,15 +1094,28 @@ def main():
     install = installer()
     install.add_parsers(sub)
     learner().add_parser(sub)
+    backups().add_parsers(sub)
+    gates().add_parser(sub)
+    wiring().add_parsers(sub)
     args = parser.parse_args()
     try:
-        if args.command in ('init', 'upgrade', 'uninstall', 'status', 'version', 'presets'):
+        if args.command in ('install', 'init', 'upgrade', 'uninstall', 'status', 'version', 'presets'):
             return install.main(sys.modules[__name__], args)
         if args.command == 'learn':
             return learner().main(sys.modules[__name__], args)
+        if args.command in ('guard', 'mcp'):
+            return wiring().main(sys.modules[__name__], args)
+        if args.command == 'gate':
+            return gates().main(sys.modules[__name__], args)
+        if args.command in ('backup', 'restore'):
+            return backups().main(sys.modules[__name__], args)
         if args.command == 'run':
             explicit = args.argv[:1] == ['--']
-            return run_declared(args.root, args.argv[1:] if explicit else args.argv, explicit, max(0, args.tail))
+            return run_declared(args.root, args.argv[1:] if explicit else args.argv, explicit, max(0, args.tail),
+                                (args.image, args.deps) if args.sandbox else None)
+        if args.command == 'metrics':
+            print(delivery_metrics(gates().repo_of(sys.modules[__name__], args.root), args.since, args.ref))
+            return 0
         if args.command == 'token-options':
             return choose_token_options(args.root, args.select)
         if args.command == 'review-plan':
@@ -1030,7 +1123,7 @@ def main():
             errors = definition_errors(sources)
             if errors:
                 raise ValueError('; '.join(errors))
-            repo = args.repo or args.root
+            repo = args.repo or gates().repo_of(sys.modules[__name__], args.root)  # a linked context reviews its repo
             changes = collect_changes(repo, args.base, args.head)
             selected, skipped = review_plan(sources, changes, args.profiles, args.add)
             if args.coverage:

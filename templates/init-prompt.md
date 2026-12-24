@@ -16,6 +16,8 @@ Init AI SDLC cho project này. Bạn chuẩn bị cấu hình nháp; người ph
 
 ## Bước 1: cài khung
 
+Trên Windows gõ `python` thay cho `python3` trong mọi lệnh dưới đây.
+
 Có `.ai-sdlc/install.json` thì chạy `python3 scripts/sdlc.py status` rồi sang bước 2. Chưa có thì:
 
 1. Hỏi tôi stack của project (project đã có code thì nêu stack lệnh phát hiện được để tôi xác nhận).

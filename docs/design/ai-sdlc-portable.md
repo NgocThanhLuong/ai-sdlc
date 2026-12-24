@@ -1,10 +1,10 @@
 # THIẾT KẾ NHÁP — AI SDLC dùng được cho mọi project và mọi tool AI
 
-Phiên bản 0.2 · Ngày 06/12/2026 · Trạng thái **Draft — đã chốt Q1–Q9 và PORT-01..10, toàn văn chưa được duyệt**
+Phiên bản 0.2 · Ngày 06/12/2026 · Trạng thái **Đã duyệt** (owner, 2026-12-23)
 
 Owner: chưa gán. Nguồn: tổng hợp từ trao đổi thiết kế; các quyết định ở mục 12 và 13 do người dùng chốt ngày 06/12/2026.
 
-> Tài liệu này là đề xuất. Theo AGENTS.md, nội dung còn draft thì chưa được dùng làm căn cứ triển khai. Quyết định đã chốt nằm ở mục 12 (thiết kế) và mục 13 (kịch bản nghiệm thu).
+> Quyết định đã chốt nằm ở mục 12 (thiết kế) và mục 13 (kịch bản nghiệm thu).
 
 ## 1. Bối cảnh và mục tiêu
 
@@ -237,6 +237,8 @@ Chi tiết ở các tài liệu con:
 **Project chưa có cấu hình (PORT-10):** khi hook hoặc CLI chạy trong project chưa có `.ai-sdlc/project.json`, hệ thống tự sinh một `project.json` nháp ở trạng thái `unconfigured`, báo cho người dùng biết, rồi tiếp tục bình thường. Ở trạng thái này mọi kiểm tra chỉ cảnh báo, không chặn; luật chỉ áp dụng đầy đủ sau khi người duyệt cấu hình.
 
 ## 11. Lộ trình đề xuất
+
+Đã thay bằng [roadmap.md](../roadmap.md) (2026-12-22). Bảng dưới giữ để đối chiếu.
 
 | Giai đoạn | Nội dung | Kết quả kiểm chứng được |
 |---|---|---|

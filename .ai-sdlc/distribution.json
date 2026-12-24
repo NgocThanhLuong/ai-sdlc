@@ -14,6 +14,18 @@
       "to": "scripts/sdlc_learn.py"
     },
     {
+      "from": "scripts/sdlc_backup.py",
+      "to": "scripts/sdlc_backup.py"
+    },
+    {
+      "from": "scripts/sdlc_gate.py",
+      "to": "scripts/sdlc_gate.py"
+    },
+    {
+      "from": "scripts/sdlc_wire.py",
+      "to": "scripts/sdlc_wire.py"
+    },
+    {
       "from": ".ai-sdlc/catalog.json",
       "to": ".ai-sdlc/catalog.json"
     },
@@ -62,6 +74,63 @@
     {
       "from": "templates/init-prompt.md",
       "to": ".ai-sdlc/templates/init-prompt.md"
+    },
+    {
+      "from": "templates/ci-gitlab.yml",
+      "to": ".ai-sdlc/templates/ci-gitlab.yml"
+    },
+    {
+      "from": "templates/ci-gitlab-worker.yml",
+      "to": ".ai-sdlc/templates/ci-gitlab-worker.yml"
+    },
+    {
+      "from": "templates/ops/Dockerfile.java",
+      "to": ".ai-sdlc/templates/ops/Dockerfile.java"
+    },
+    {
+      "from": "templates/ops/Dockerfile.python",
+      "to": ".ai-sdlc/templates/ops/Dockerfile.python"
+    },
+    {
+      "from": "templates/ops/adr.md",
+      "to": ".ai-sdlc/templates/ops/adr.md"
+    },
+    {
+      "from": "templates/ops/logging-standard.md",
+      "to": ".ai-sdlc/templates/ops/logging-standard.md"
+    },
+    {
+      "from": "templates/ops/openapi-first.md",
+      "to": ".ai-sdlc/templates/ops/openapi-first.md"
+    },
+    {
+      "from": "templates/ops/post-release-checklist.md",
+      "to": ".ai-sdlc/templates/ops/post-release-checklist.md"
+    },
+    {
+      "from": "templates/ops/recovery.md",
+      "to": ".ai-sdlc/templates/ops/recovery.md"
+    },
+    {
+      "from": "templates/ops/scorecard.md",
+      "to": ".ai-sdlc/templates/ops/scorecard.md"
+    },
+    {
+      "from": "templates/ops/release-note.md",
+      "to": ".ai-sdlc/templates/ops/release-note.md"
+    },
+    {
+      "from": "templates/ops/runbook.md",
+      "to": ".ai-sdlc/templates/ops/runbook.md"
+    },
+    {
+      "from": "templates/agents/",
+      "to": ".ai-sdlc/agents/"
+    },
+    {
+      "from": "templates/grok/ai-sdlc.mdc",
+      "to": ".cursor/rules/ai-sdlc.mdc",
+      "optional": "grok"
     },
     {
       "from": "templates/ci-github.yml",
@@ -198,8 +267,14 @@
     "VERSION": "Phiên bản được ghi vào .ai-sdlc/install.json",
     "README.md": "Giới thiệu repo nguồn; hướng dẫn dùng nằm trong docs/",
     ".gitignore": "Quy tắc của repo nguồn; thư mục log và backup tự có .gitignore",
+    ".gitattributes": "Giữ LF cho repo nguồn khi clone trên Windows; project nhận khối riêng từ templates/gitattributes",
     "tools/": "Công cụ cho người bảo trì ai-sdlc: đóng gói lại harness từ nguồn gốc",
+    "rust/": "Công cụ Rust aisdlc (vault, guard, sandbox, hub...): build từ nguồn bằng cargo (install --tools build) hoặc rust/dev.sh, không kèm trong bản cài",
     "install.sh": "Lối vào để cài, chạy từ repo nguồn",
+    "HANDOFF.md": "Bàn giao cho người hoặc AI làm tiếp repo nguồn",
+    "CLAUDE.md": "Nạp AGENTS.md và HANDOFF.md cho repo nguồn; project nhận bản từ templates/claude.md",
+    "mac-test.sh": "Kiểm tra repo nguồn trên máy Mac",
+    "tools-test.sh": "Chạy thử một worker thật trên project tạm, từ repo nguồn",
     "install.ps1": "Lối vào để cài trên Windows, chạy từ repo nguồn",
     "scripts/sdlc_wizard.py": "Câu hỏi của trình cài đặt, chỉ dùng khi chạy từ repo nguồn"
   },
@@ -223,7 +298,7 @@
       "learning": "on"
     },
     "all": {
-      "title": "mọi thứ: Claude, Codex và Copilot, toàn bộ gói harness, tự học, mọi mục tiết kiệm token",
+      "title": "mọi thứ: Claude, Codex, Copilot và Grok Build, toàn bộ gói harness, tự học, mọi mục tiết kiệm token",
       "providers": "all",
       "harness": "all",
       "token_options": "all",

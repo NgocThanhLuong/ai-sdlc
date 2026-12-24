@@ -1,8 +1,10 @@
 # THIẾT KẾ NHÁP — Cài đặt AI SDLC vào một project
 
-Phiên bản 0.2 · Ngày 06/12/2026 · Trạng thái **Draft — chưa được duyệt**
+Phiên bản 0.2 · Ngày 06/12/2026 · Trạng thái **Đã duyệt** (owner, 2026-12-23)
 
 Owner: chưa gán. Tài liệu con của [ai-sdlc-portable.md](ai-sdlc-portable.md), chi tiết hóa mục 10 (trải nghiệm sử dụng) và giai đoạn 1–2 của lộ trình.
+
+> **Ghi chú 2026-12-23.** Theo quyết định C1 và C7 của [lộ trình](../roadmap.md) mục 12, `sops` + `age` được thay bằng `aisdlc vault`, còn Betterleaks và Gitleaks được thay bằng `aisdlc guard scan` ([ai-sdlc-secrets.md](ai-sdlc-secrets.md)). Các mục nhắc tới chúng ở đây sẽ được viết lại ở giai đoạn 2.
 
 > Tài liệu này kế thừa các quyết định đã chốt Q1–Q9 và PORT-01..10 của tài liệu cha. Quyết định riêng của phần cài đặt (I1–I6, đã chốt) nằm ở mục 14.
 

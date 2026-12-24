@@ -1,6 +1,6 @@
 # Danh mục lỗi khi review code
 
-Generated from canonical sources. Source hash: `531da4bc4eac46708c9798f384ac06b072f50a6a1a5e558a3b1248f520c6e5a2`.
+Generated from canonical sources. Source hash: `8804c974c7f5e6af6ee1d0f04517ba0776542cb94387cdcfa4fd6cc0ffdb34ff`.
 Policy status: proposed.
 
 Chọn category cho một lần update: `python3 scripts/sdlc.py review-plan`.
@@ -30,7 +30,7 @@ Chọn category cho một lần update: `python3 scripts/sdlc.py review-plan`.
 | [API](API.md) | Hợp đồng API | khi diff chạm tới; impact: api | 14 |
 | [EVT](EVT.md) | Event, queue và webhook | khi diff chạm tới; impact: events | 11 |
 | [WFL](WFL.md) | Workflow bền vững và tác vụ nền | khi diff chạm tới | 12 |
-| [CON](CON.md) | Đồng thời | khi diff chạm tới; impact: writes | 11 |
+| [CNC](CNC.md) | Đồng thời | khi diff chạm tới; impact: writes | 11 |
 | [DAT](DAT.md) | Dữ liệu và transaction | khi diff chạm tới; impact: db, writes | 14 |
 | [MIG](MIG.md) | Migration | khi diff chạm tới; impact: migration | 11 |
 | [PER](PER.md) | Hiệu năng và tài nguyên | khi diff chạm tới; impact: performance | 11 |

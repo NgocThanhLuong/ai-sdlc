@@ -2,10 +2,72 @@
 
 Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi định dạng và phần đó được ghi ở mục "Cần làm khi nâng cấp".
 
-## Chưa phát hành
+## 0.5.0 - 2026-12-24
+
+### Thêm
+- `sdlc.py install <project> [all|default]`: một lệnh cho cả cài mới và nâng cấp, trên macOS, Linux và Windows; `install.sh`, `install.ps1` gọi lệnh này. `--tools build` build `aisdlc` bằng cargo; gói `all` nối guard và MCP cho mọi công cụ AI, nâng cấp làm mới các mục đã nối.
+- `sdlc.py backup` và `sdlc.py restore`: một file zip có `manifest.json` (sha256 từng file) mang bài học, memory, sổ nợ và cấu hình sang máy hay project khác. Restore kiểm hash trước khi ghi, từ chối đường dẫn ra ngoài project, có `--dry-run`, chỉ thay file khác khi có `--replace` (bản cũ chép vào `.ai-sdlc/backup/`). Vault và `hub.key` không bao giờ nằm trong backup. Bài học mang sang project khác (`--only lessons`) vào ở trạng thái `needs-review`.
+- `rust/`: công cụ Rust `aisdlc` (vault, guard, sandbox, policy engine, hub, MCP). Build và test bằng `rust/dev.sh` trong Docker, hoặc build khi cài bằng `--tools build`.
+- `sdlc.py gate run|stamp-review|status`: bằng chứng check và review gắn với fingerprint của code, hết hạn khi code đổi ([docs/tools.md](docs/tools.md)).
+- `sdlc.py init <thư-mục> --linked <repo>`: context nằm ngoài repo, repo chỉ được đọc.
+- Grok Build là công cụ thứ tư (`--providers grok`, nhận cả `cursor`): rule `.cursor/rules/ai-sdlc.mdc`, skill dùng chung `.agents/skills/`.
+- Sáu subagent review (architect, code-reviewer, integration, performance, security, risk-qa) viết một lần ở `templates/agents/`, sinh cho Claude Code, Codex, Copilot và Grok Build. Mẫu CI GitLab `templates/ci-gitlab.yml`.
+- `sdlc.py guard enable|disable|status` và `sdlc.py mcp enable|disable|status`: nối binary `aisdlc` vào hook và danh sách MCP của từng công cụ, chỉ động tới mục của ai-sdlc.
+- `aisdlc mcp` (9 tool: tra cứu bài học và kho tri thức, đề xuất bài học và trang, ghi lỗi, review plan, gate) và `aisdlc hub` (chỉ mục FTS5 trong `state.db`).
+- `aisdlc identity init`, `aisdlc console`, `aisdlc kb serve`, `aisdlc hub stop`: trang web local (không JavaScript) xem audit và kiểm chuỗi hash, duyệt bài học, xem và sửa kho tri thức (mỗi lần sửa là một nhánh `kb/*` với một commit), nhận đề xuất của agent. Đăng nhập bằng PIN, phiên 8 giờ, việc nhạy cảm hỏi lại PIN ([docs/tools.md](docs/tools.md) mục 6).
+- Tool dev local trong `aisdlc`: `env` (profile, secret từ vault, kiểm phiên bản runtime), `http` (collection trong git, assert, nhập Postman), `mock` (mock HTTP, kịch bản nhiều bước, forward, OpenAPI), `db` (SQLite, PostgreSQL, chỉ đọc mặc định), `logs` (gom log container, `trace_id`, nhóm lỗi), `bench`, `research code`; MCP thêm `code_search` và `db_query`. Chưa có TLS ([docs/tools.md](docs/tools.md) mục 7).
+- Leader và worker agent (`aisdlc agents`, `aisdlc console`): hub SQLite với bộ luật trong code (một task một worker, lease, chồng đường dẫn, evidence ký cho đúng commit, câu hỏi leo thang, lịch làm việc, báo cáo theo giờ), launcher (git worktree, tiến trình headless, token theo task, dừng và khởi lại leader), 12 tool MCP chỉ có khi phiên mang token, hook file giới hạn ghi theo `paths` của token, `run --sandbox --task` ghi evidence. Chưa chạy với tool AI thật ([docs/tools.md](docs/tools.md) mục 8).
+- TLS trong `aisdlc` (`rustls` + `ring`): `https://` cho `http`, `mock` forward và `research`; PostgreSQL qua TLS (`sslmode: verify-full`, mặc định trừ localhost; `sslrootcert`); chứng chỉ và tên máy chủ luôn được kiểm, `AISDLC_CA_FILE` thêm CA nội bộ. `research docs` (bản chụp tài liệu lên nhánh `kb/research-...`) và `research deps` (tra osv.dev cho `Cargo.lock`, `poetry.lock`, `package-lock.json`, `pom.xml`, `requirements.txt`). Build `--no-default-features` bỏ TLS.
+- `research deps --licenses [--deny-license A,B]`: license từng phiên bản từ deps.dev, thoát 1 khi gặp license trong danh sách chặn (mặc định `GPL-2.0, GPL-3.0, AGPL-3.0, SSPL-1.0`, tạm, chủ dự án quyết định); không tìm thấy license thì in `license unknown`.
+- `aisdlc agents pause|unpause` (và nút trên trang Worker): không task nào được nhận hay khởi chạy, worker đang chạy làm nốt. Khác `stop`, không kill.
+- `aisdlc agents agent pause|run ID` (nút Tạm dừng / Cho chạy): một worker giữ lease và tiến trình nhưng không nộp, không hỏi, không sửa file (hook từ chối); thời gian tạm dừng không tính vào giới hạn thời gian của task.
+- Tool MCP `review_request` (tool thứ 13 của hub): tạo lại review cho task `InReview` khi review cũ đã mất; có giới hạn số lần.
+- `kb_get` thêm commit cuối của trang khi trang nằm trong git.
+- `kb_search` trả thêm `commit` cho trang nằm trong git.
+- `sdlc.py run --sandbox [--image] [--deps]`; `init` điền thêm lệnh `security` (`aisdlc research deps`) và đề xuất `sandbox.image` theo profile Java và Python; 9 template vận hành trong `.ai-sdlc/templates/ops/` (Dockerfile Python và Java, runbook, release note, checklist sau release, recovery, chuẩn logging, ADR, OpenAPI trước).
+- `aisdlc db diff` (so sánh schema hai kết nối), `aisdlc http load` (độ trễ và lỗi, mặc định chỉ nhắm vào máy này), `aisdlc mock record` (ghi traffic thật thành mock, che secret), `mock from-openapi` đọc được YAML.
+- Hub kiểm task `integrate` trên git (đủ commit đã review, không đổi sau review, không file ngoài phạm vi, evidence cho commit đã gộp) và chặn push khi nhánh đổi sau lần kiểm; commit worker báo phải là đầu nhánh.
+- `ask` có `wait: true`: worker nhả task trong lúc chờ trả lời. Sửa lỗi: tiến trình còn treo sau khi đã nộp bài không còn bị tính là quá giờ.
+- macOS: khóa của vault nằm trong Keychain; guard chặn lệnh đọc Keychain.
+- Cài lần đầu tự bật guard khi có `aisdlc` (`--no-guard` để bỏ); `uninstall` gỡ hook và mục MCP.
+- `learn fix`, `learn mr` (comment MR GitLab), nhắc bài học khi bị chặn lần thứ hai.
+- `aisdlc env install` (bản ghim sha256, người xác nhận), `agents.daily_budget_usd`.
+- Worker: quyền theo vai cho Claude Code, Codex, Grok Build; tool `task_commit`, `task_test`; chạy trong container với `agents serve` và `mcp --connect` (mTLS); `tools-test.sh`.
+- Spec-writer và planner: `aisdlc agents spec new|show|approve`, `task reject`, tool `plan_propose`; người duyệt spec và từng task, trả lại kèm lý do trên CLI hoặc console.
+- Worker chạy trong job CI (mức 3): `agents.runner: "ci"`, `aisdlc agents runner-token`, `aisdlc agents work`, mẫu `templates/ci-gitlab-worker.yml`. Hub kiểm từng commit nhận về.
+- Lệnh mặc định cho Copilot CLI, chỉ trong container hoặc job CI.
+- Sửa lỗi: worker tự chọn được lệnh test khi ghi evidence; `research deps` báo đạt khi không kiểm được gì; một lỗ hổng bị liệt kê hai lần; mọi lỗi đều mang chữ `sqlite:`.
+- Sửa lỗi: file backup hỏng phần dữ liệu nén giờ báo lỗi rõ ràng thay vì traceback.
+- `sdlc.py learn trial`: chạy task mẫu có và không có bản sửa harness, chỉ đề nghị giữ khi có task tốt lên và không task nào kém đi. `learn enable` chọn tên Python chạy được trên máy; `status` báo hook đang im lặng.
+- `aisdlc logs collect --ssh user@host` và trang Log trên console.
+- `aisdlc mcp --http PORT`: MCP qua HTTP trên loopback với key sinh mỗi lần chạy; `aisdlc db diff` so thêm khóa chính, index, khóa ngoại.
+- `aisdlc mail` (SMTP giả), `aisdlc fault` (proxy TCP chèn lỗi), `aisdlc trace` (nhận OTLP JSON và protobuf, waterfall theo `trace_id`).
+- `aisdlc profile run|list|show` (`cProfile`, `tracemalloc`, JFR; kết quả theo commit), `sdlc.py metrics` (số liệu giao hàng từ git), 6 skill mới (`spike-ai`, `recover-control-ai`, `metrics-ai`, `adr-ai`, `api-contract-ai`, `quality-review-ai`), workflow `Workflow-Spike-AI`, template `scorecard.md`.
+- `rust/vendor.sh`: chép 69 crate vào Docker volume và build offline từ bản chép (RS1).
+- `sdlc.py learn record` và `learn add --propose`.
+- `sdlc.py backup --with-incidents` kèm bản chụp nhất quán của `state.db` (`VACUUM INTO`).
 
 ### Thay đổi
+- Lỗi thô và bộ đếm của tự học chuyển từ file JSON sang SQLite `.ai-sdlc/state.db` (WAL, ghi trong giao dịch): 10 hook chạy song song không mất bản ghi. File cũ được nhập một lần.
 - Trình cài đặt mặc định hỏi từng phần một (ngôn ngữ, công cụ AI, harness, tự học, tiết kiệm token, kiểm tra trên GitHub) thay vì hỏi một câu chính rồi chọn gói. Bỏ qua hỏi vẫn được bằng `--preset all|default` hoặc `--yes`.
+- Category review `CON` (Đồng thời) đổi thành `CNC`, check `CON-01`..`CON-11` thành `CNC-01`..`CNC-11`. `CON.md` là tên thiết bị dành riêng của Windows: git từ chối file `generated/review/CON.md`. `check-definitions` chặn mọi tên dành riêng.
+
+### Sửa
+- Worker, sau ba lượt review bảo mật: hub kiểm từng commit nhận từ job CI trong chỗ riêng, có giới hạn dung lượng, bộ nhớ và thời gian; `stop` và tạm dừng chặn cả lúc ghi nhánh; người duyệt thấy đúng văn bản spec mà worker đọc (không định dạng, không ký tự vô hình), và không duyệt nhầm bản đã đổi; tên file cũng được quét credential.
+- `aisdlc`: vài mẫu dò credential và trình hiển thị Markdown chạy rất chậm trên văn bản dài lặp lại; nay thời gian tăng tuyến tính.
+- Cài đặt: `install.sh` chưa có quyền chạy trong git; mỗi lần `upgrade` đảo thứ tự hook trong `.claude/settings.json`; Windows không nhận ra `aisdlc.EXE`; mục MCP trong `.codex/config.toml` bị coi là sửa tay; lệnh kiểm tra kiểu `./gradlew` hay `cd 'a b'` không chạy trên Windows.
+- Worker: review trả `changes` thì implementer của vòng làm lại không biết phải sửa gì (hub chỉ đếm finding rồi bỏ). Finding nay được lưu và in trong `handoff`.
+- Worker: nhánh của task sửa file ngoài `paths` (qua lệnh shell) vẫn được nhận. Hub nay so diff của nhánh lúc nộp và lúc duyệt.
+- Tự học: hook `UserPromptSubmit` nhắc AI khi người dùng sửa cách làm; AI phải hỏi người trước khi ghi bài học. Nội dung prompt không được lưu. Project đã cài cần `sdlc.py learn enable` để thêm hook này.
+- `aisdlc`: ghi audit log từ nhiều tiến trình cùng lúc làm đứt chuỗi hash (hai dòng cùng nhận một dòng trước). Đọc hash cuối và ghi dòng mới nay nằm trong một giao dịch `BEGIN IMMEDIATE`; thời gian chờ khóa SQLite tăng từ 5 lên 30 giây.
+- Windows: lệnh chạy không có người (test, agent, CI) không còn bị hỏi rồi dừng với "Đã dừng, chưa ghi gì". `NUL` cũng trả `isatty()`, nên chỉ coi là có người khi cả stdin và stdout là terminal.
+- Hook tự học luôn thoát 0. Trước đây thiếu `scripts/sdlc.py` hoặc `sdlc.py` cũ không có `learn hook` làm Python thoát 2, và Claude Code coi đó là hook Stop chặn agent kết thúc. Hook chạy Python ở chế độ `-I`, nên file của project như `json.py` không che được thư viện chuẩn.
+- Thư mục nguồn không có git (giải nén từ file nén): cache của editor (`.mypy_cache`, `.pytest_cache`, `.ruff_cache`) không còn chặn cài đặt.
+- Repo nguồn có `.gitattributes` (`eol=lf`): clone trên Windows không làm `install.sh` thành CRLF.
+
+### Cần làm khi nâng cấp
+- Báo cáo review cũ có `check_id` `CON-xx` cần tạo lại với `CNC-xx`.
+- Chạy `upgrade` để hook tự học trong `.claude/settings.json` được thay bằng bản mới.
 
 ## 0.4.0 - 2026-12-18
 

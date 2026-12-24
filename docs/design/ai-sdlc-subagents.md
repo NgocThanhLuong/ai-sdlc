@@ -1,6 +1,6 @@
 # THIẾT KẾ NHÁP — Sub-agent trong AI SDLC
 
-Phiên bản 0.1 · Ngày 06/12/2026 · Trạng thái **Draft — chưa được duyệt**
+Phiên bản 0.1 · Ngày 06/12/2026 · Trạng thái **Đã duyệt** (owner, 2026-12-23)
 
 Owner: chưa gán. Tài liệu con của [ai-sdlc-portable.md](ai-sdlc-portable.md); liên quan [ai-sdlc-install.md](ai-sdlc-install.md) (file adapter của sub-agent được sinh khi cài).
 

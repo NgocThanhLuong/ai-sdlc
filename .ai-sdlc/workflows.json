@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "3",
+  "revision": "4",
   "execution": "definitions-only; adapters/runner enforce actual actions",
   "workflows": [
     {
@@ -781,6 +781,111 @@
         "Scope/assumptions/unknowns",
         "Outcome evidence",
         "Review/handoff owner"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Spike",
+      "actor": "human",
+      "purpose": "question, options, sandbox prototype, measurement and draft ADR",
+      "steps": [
+        {
+          "id": "scope",
+          "depends_on": [],
+          "output": "accepted-scope"
+        },
+        {
+          "id": "ai-work",
+          "depends_on": [
+            "scope"
+          ],
+          "output": "ai-handoff",
+          "calls": "Workflow-Spike-AI"
+        },
+        {
+          "id": "review",
+          "depends_on": [
+            "ai-work"
+          ],
+          "output": "review-decision"
+        },
+        {
+          "id": "verify",
+          "depends_on": [
+            "review"
+          ],
+          "output": "verified-outcome"
+        }
+      ],
+      "evidence_obligations": [
+        "Question and judging criteria before trials",
+        "Commands and raw results",
+        "Verified and inferred marked apart",
+        "Draft ADR and knowledge page"
+      ],
+      "execution_limits": {
+        "requires_task_authorization": true,
+        "max_retry": 2,
+        "auto_merge": false,
+        "auto_deploy": false
+      }
+    },
+    {
+      "id": "Workflow-Spike-AI",
+      "actor": "ai",
+      "purpose": "question, options, sandbox prototype, measurement and draft ADR",
+      "steps": [
+        {
+          "id": "question",
+          "depends_on": [],
+          "output": "question-and-criteria"
+        },
+        {
+          "id": "options",
+          "depends_on": [
+            "question"
+          ],
+          "output": "options-with-sources"
+        },
+        {
+          "id": "prototype",
+          "depends_on": [
+            "options"
+          ],
+          "output": "sandbox-prototype"
+        },
+        {
+          "id": "measure",
+          "depends_on": [
+            "prototype"
+          ],
+          "output": "recorded-results"
+        },
+        {
+          "id": "record",
+          "depends_on": [
+            "measure"
+          ],
+          "output": "draft-adr-and-kb-page"
+        },
+        {
+          "id": "handoff",
+          "depends_on": [
+            "record"
+          ],
+          "output": "ReadyForHumanReview|Blocked|Failed"
+        }
+      ],
+      "evidence_obligations": [
+        "Question and judging criteria before trials",
+        "Commands and raw results",
+        "Verified and inferred marked apart",
+        "Draft ADR and knowledge page"
       ],
       "execution_limits": {
         "requires_task_authorization": true,
@@ -2258,6 +2363,48 @@
       "host_name": "experience-learning-ai",
       "relative_path": ".ai-sdlc/skills/experience-learning-ai/SKILL.md",
       "purpose": "Turn repeated failures and user corrections into evidence-backed lessons, reuse them, and drop the ones that do not work."
+    },
+    {
+      "id": "spike-AI",
+      "logical_name": "Skill-Spike-AI",
+      "host_name": "spike-ai",
+      "relative_path": ".ai-sdlc/skills/spike-ai/SKILL.md",
+      "purpose": "Answer a technical question with options, a sandbox prototype and measurements, then draft an ADR and a knowledge page. Use before choosing a library, design or approach nobody here has proven."
+    },
+    {
+      "id": "recover-control-AI",
+      "logical_name": "Skill-RecoverControl-AI",
+      "host_name": "recover-control-ai",
+      "relative_path": ".ai-sdlc/skills/recover-control-ai/SKILL.md",
+      "purpose": "Audit a codebase that was generated or changed faster than it was understood, rank the production risks and propose small remediation tickets. Use when the team no longer trusts or cannot explain a service."
+    },
+    {
+      "id": "metrics-AI",
+      "logical_name": "Skill-Metrics-AI",
+      "host_name": "metrics-ai",
+      "relative_path": ".ai-sdlc/skills/metrics-ai/SKILL.md",
+      "purpose": "Report delivery health from real sources, starting with git history. Use when asked whether quality or delivery is getting better, or to fill the scorecard."
+    },
+    {
+      "id": "adr-AI",
+      "logical_name": "Skill-ADR-AI",
+      "host_name": "adr-ai",
+      "relative_path": ".ai-sdlc/skills/adr-ai/SKILL.md",
+      "purpose": "Write or update an architecture decision record as a draft for a person to decide. Use when a change picks between designs, changes a contract or data ownership, or is hard to undo."
+    },
+    {
+      "id": "api-contract-AI",
+      "logical_name": "Skill-ApiContract-AI",
+      "host_name": "api-contract-ai",
+      "relative_path": ".ai-sdlc/skills/api-contract-ai/SKILL.md",
+      "purpose": "Change an HTTP API contract first - OpenAPI, compatibility check, mock for callers - and only then the code. Use when adding or changing an endpoint, field, status code or error."
+    },
+    {
+      "id": "quality-review-AI",
+      "logical_name": "Skill-QualityReview-AI",
+      "host_name": "quality-review-ai",
+      "relative_path": ".ai-sdlc/skills/quality-review-ai/SKILL.md",
+      "purpose": "Run independent reviewers on the current change, fix what they prove and stop after at most three rounds. Use before handing a change over for merge."
     }
   ]
 }

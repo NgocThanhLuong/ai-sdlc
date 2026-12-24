@@ -27,7 +27,7 @@ python3 scripts/sdlc.py review-plan --base main --head HEAD --summary
 | Nhóm | Category |
 |---|---|
 | Luôn soi | REQ, COR, ERR, DES, MNT, SEC, PRV, TST, OBS, AIC, DOC |
-| Theo nội dung thay đổi | API, EVT, WFL, CON, DAT, MIG, PER, RES, CFG, DEP, UI, LLM, FIL |
+| Theo nội dung thay đổi | API, EVT, WFL, CNC, DAT, MIG, PER, RES, CFG, DEP, UI, LLM, FIL |
 | Java/Spring | JVL, JVC, SPC, SPW, SPS, SPT, SPD, SPM, SPX, SPO, SPQ |
 | JavaScript/TypeScript | JSL, NOD, RCT |
 | Python | PYL, PYF, PYD |

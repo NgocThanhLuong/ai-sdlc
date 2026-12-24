@@ -1,26 +1,35 @@
 # Cài đặt, nâng cấp và quản lý phiên bản
 
-Cần Python 3.9 trở lên và git. `<AI_SDLC>` là thư mục clone của repo ai-sdlc. Các lệnh không tự commit, push hay cài phần mềm.
+Một lệnh cho cả hai việc: project chưa có thì cài mới, project đã có thì nâng cấp và bổ sung phần thiếu. Cần Python 3.9 trở lên và git, không cần AI. `<AI_SDLC>` là thư mục clone của repo ai-sdlc. Lệnh không commit, không push.
 
-## Cài vào project
+## Cài hoặc nâng cấp
 
-```bash
-<AI_SDLC>/install.sh
-```
+| Máy | Lệnh |
+|---|---|
+| macOS, Linux | `<AI_SDLC>/install.sh <project> all` |
+| Windows (PowerShell) | `<AI_SDLC>\install.ps1 <project> all` |
+| Windows, khi máy chặn chạy file `.ps1` | `python <AI_SDLC>\scripts\sdlc.py install <project> all` |
 
-Trên Windows dùng `install.ps1`. Lệnh hỏi cài vào thư mục nào, rồi hỏi từng phần một, có giải thích: ngôn ngữ, công cụ AI, harness, tự học, tiết kiệm token và kiểm tra tự động trên GitHub. Ở mọi câu hỏi, **nhấn Enter là chọn mục đầy đủ/không chọn**. Gõ sai thì được hỏi lại. Trước khi ghi có bảng tóm tắt để xác nhận; bấm Ctrl+C lúc nào cũng dừng được mà chưa ghi gì.
+- `all`: đủ mọi phần, không hỏi. `default`: bản gọn, không hỏi.
+- Bỏ `all` thì lệnh hỏi từng phần, có giải thích. Bỏ cả `<project>` thì lệnh hỏi thư mục trước. **Nhấn Enter là chọn mục đầy đủ**; gõ sai được hỏi lại; Ctrl+C lúc nào cũng dừng được mà chưa ghi gì.
+- Chạy trong CI hay qua agent, không có `all`: project mới nhận gói `default`, project đã cài chỉ cập nhật các phần đang có.
+- Gặp file bạn đã sửa thì dừng trước khi ghi. Thêm `--on-conflict keep` hoặc `replace` ([File nào thuộc về ai](#file-nào-thuộc-về-ai)).
 
-### Không hỏi gì
+Trên Windows mọi lệnh `python3` trong tài liệu gõ là `python`.
 
-```bash
-<AI_SDLC>/install.sh <project> all
-```
+### Công cụ `aisdlc`
 
-```bash
-<AI_SDLC>/install.sh <project> default
-```
+`aisdlc` là binary Rust: chặn lệnh nguy hiểm (guard), vault, MCP, hub cho worker. Không có nó thì các phần khác vẫn chạy đủ.
 
-Không cần AI. Ngôn ngữ, công cụ AI và lệnh build/test được đọc từ file trong project. Gặp file trùng thì dừng trước khi ghi. Tùy chọn khác thêm ở cuối, ví dụ `--git-init`.
+| `--tools` | Tác dụng |
+|---|---|
+| `build` | Build từ `rust/` bằng `cargo install`, rồi nối guard và MCP vào công cụ AI. Lần đầu mất vài phút, tải thư viện từ crates.io. Cần [Rust](https://rustup.rs), và trên macOS cần Xcode Command Line Tools |
+| `path` | Dùng bản đang có trên `PATH` |
+| `skip` | Không build, không nối |
+
+`all` trên macOS và Linux mặc định là `build`, trên Windows là `path`: file `.exe` tự build không có chữ ký, phần mềm giám sát của công ty có thể cảnh báo, nên bạn phải tự thêm `--tools build`.
+
+Lần nâng cấp nào cũng làm mới các mục guard và MCP đã nối, giữ nguyên đường dẫn `--binary` bạn đã chọn, và gỡ chúng khỏi công cụ AI không còn dùng. Gói `all` nối thêm phần chưa có. Git hook (`pre-commit`, `pre-push`) không tự cài vì nó chặn commit vào nhánh chính; bật bằng `python3 scripts/sdlc.py guard enable --git`.
 
 ### Làm sao biết đã đủ
 
@@ -35,8 +44,10 @@ Cuối lệnh cài, và mỗi lần chạy `python3 scripts/sdlc.py status`, có
 Dòng cuối là một trong ba kết luận: **ĐỦ**, **ĐÚNG NHƯ ĐÃ CHỌN** hoặc **CHƯA ỔN**. Bổ sung mọi phần còn thiếu:
 
 ```bash
-python3 <AI_SDLC>/scripts/sdlc.py upgrade <project> --preset all
+<AI_SDLC>/install.sh <project> all
 ```
+
+Dòng "Công cụ aisdlc" chỉ để biết: máy không có `aisdlc` thì kết luận vẫn là ĐỦ.
 
 Phần mềm ngoài (ast-grep, ccusage…) không bắt buộc và không được tự cài; lệnh in sẵn câu lệnh để bạn chạy.
 
@@ -46,10 +57,11 @@ Phần mềm ngoài (ast-grep, ccusage…) không bắt buộc và không đư�
 |---|---|---|
 | Khung SDLC: gate, stack, workflow, skill, danh mục lỗi review, CI, tài liệu, prompt | Có | Có |
 | Tự học từ lỗi ([chi tiết](learning.md)) | Bật | Bật |
-| Công cụ AI ([chi tiết](harness.md)) | Phát hiện được; không thấy thì Claude | Claude, Codex, Copilot |
+| Công cụ AI ([chi tiết](harness.md)) | Phát hiện được; không thấy thì Claude | Claude, Codex, Copilot, Grok Build |
 | Harness | Bộ tạo harness | Thêm 15 nhóm dựng sẵn cho Copilot |
 | Tiết kiệm token có sẵn | 5 mục đề xuất | Cả 6 mục |
 | Hướng dẫn dùng công cụ ngoài | Không | Cả 7 công cụ; bạn tự cài |
+| `aisdlc` | Lần cài đầu nối guard nếu có trên `PATH` | Build (macOS, Linux), nối guard và MCP |
 
 `all` đầy đủ nhất nhưng không phải nhẹ nhất: nhiều file hơn, và một số công cụ ngoài thêm token ở mỗi lượt. Nội dung chính xác của bản đang có: `python3 <AI_SDLC>/scripts/sdlc.py presets`.
 
@@ -60,11 +72,14 @@ Phần mềm ngoài (ast-grep, ccusage…) không bắt buộc và không đư�
 | `--dry-run` | Dựng và kiểm tra thử, in danh sách thay đổi, không ghi |
 | `--profiles java-spring,typescript-node` | Chọn stack sẵn; `none` để trống |
 | `--token-options recommended` | Chọn sẵn mục tiết kiệm token; `none` hoặc danh sách id |
-| `--preset default\|all` | Chọn sẵn gói; dùng được cho cả `init` và `upgrade` (`full` là tên khác của `all`) |
-| `--providers claude,codex,copilot` | Công cụ AI; `auto` hoặc `all` |
+| `--preset default\|all` | Chọn sẵn gói; dùng được cho cả `install`, `init` và `upgrade` (`full` là tên khác của `all`) |
+| `--providers claude,codex,copilot,grok` | Công cụ AI; `auto` hoặc `all` |
 | `--harness none\|core\|all` | Mức harness |
 | `--learning on\|off` | Tự học và hook của Claude Code |
 | `--no-ci` | Không cài GitHub workflow |
+| `--tools build\|path\|skip` | Công cụ `aisdlc`, xem ở trên |
+| `--no-guard` | Không bật guard |
+| `--git-init` | Tạo git nếu thư mục chưa có |
 | `--yes` | Không hỏi gì |
 | `--on-conflict stop\|keep\|replace` | Xử lý file đã có hoặc đã sửa tay; mặc định `stop` |
 
@@ -72,18 +87,12 @@ Sau khi cài còn hai việc của người: xác nhận lệnh trong `project.j
 
 ## Nâng cấp
 
-```bash
-python3 <AI_SDLC>/scripts/sdlc.py upgrade <project> --dry-run
-```
+Cập nhật bản clone của ai-sdlc, rồi chạy lại đúng lệnh cài. Xem trước mà không ghi: thêm `--dry-run`. Lệnh in phần CHANGELOG giữa hai phiên bản.
+
+`install` tự chọn giữa `init` và `upgrade`; hai lệnh đó vẫn dùng riêng được. `upgrade <project>` không kèm `--preset` chỉ cập nhật các phần đang có. Chạy từ chính project thì phải chỉ nguồn:
 
 ```bash
-python3 <AI_SDLC>/scripts/sdlc.py upgrade <project>
-```
-
-Lệnh in phần CHANGELOG giữa hai phiên bản. Chạy từ chính project thì phải chỉ nguồn:
-
-```bash
-python3 scripts/sdlc.py upgrade --source <đường dẫn hoặc URL> --ref v0.4.0
+python3 scripts/sdlc.py upgrade --source <đường dẫn hoặc URL> --ref v0.5.0
 ```
 
 `--ref` nhận tag, nhánh hoặc commit, và chạy đúng bộ cài của phiên bản đó. `--source` là URL nghĩa là tải và chạy code từ đó, nên lệnh chỉ nhận URL khi bạn tự chạy trong terminal và xác nhận commit. Muốn hạ phiên bản thì thêm `--allow-downgrade`; bản 0.1.0 chưa có bộ cài nên không hạ về được.

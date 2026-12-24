@@ -1,6 +1,6 @@
 # PR Checklist — Rust
 
-Generated from canonical sources. Source hash: `531da4bc4eac46708c9798f384ac06b072f50a6a1a5e558a3b1248f520c6e5a2`.
+Generated from canonical sources. Source hash: `8804c974c7f5e6af6ee1d0f04517ba0776542cb94387cdcfa4fd6cc0ffdb34ff`.
 Policy status: proposed. Configure and approve project policy before live use.
 
 ## Change and evidence

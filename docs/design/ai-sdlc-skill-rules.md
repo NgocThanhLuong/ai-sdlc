@@ -1,8 +1,10 @@
 # THIẾT KẾ NHÁP — Luật dùng skill cho tài liệu và thiết kế
 
-Phiên bản 0.1 · Ngày 06/12/2026 · Trạng thái **Draft — chưa được duyệt**
+Phiên bản 0.1 · Ngày 06/12/2026 · Trạng thái **Đã duyệt** (owner, 2026-12-23)
 
 Tài liệu con của [ai-sdlc-portable.md](ai-sdlc-portable.md); liên quan [ai-sdlc-subagents.md](ai-sdlc-subagents.md).
+
+> **Ghi chú 2026-12-23.** Theo quyết định C1 và C7 của [lộ trình](../roadmap.md) mục 12, `sops` + `age` được thay bằng `aisdlc vault`, còn Betterleaks và Gitleaks được thay bằng `aisdlc guard scan` ([ai-sdlc-secrets.md](ai-sdlc-secrets.md)). Các mục nhắc tới chúng ở đây sẽ được viết lại ở giai đoạn 2.
 
 ## 1. Mục tiêu
 

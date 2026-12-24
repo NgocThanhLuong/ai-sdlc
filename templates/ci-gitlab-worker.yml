@@ -1,0 +1,22 @@
+# Managed by AI SDLC. One AI worker per job: it takes one task from the hub, does it, hands its commits in.
+# Copy to .gitlab-ci.yml, or include it: `include: { local: ".ai-sdlc/templates/ci-gitlab-worker.yml" }`.
+#
+# CI/CD variables (all protected, the files of type File):
+#   AISDLC_HUB            https://HUB:PORT, as this runner reaches it
+#   AISDLC_WORKER_IMAGE   image with git, `aisdlc` and the AI tool
+#   AISDLC_WORKER_TOOL    claude, codex, grok or copilot: must be in agents.tools of the hub's project.json
+#   AISDLC_RUNNER_TOKEN   File: output of `aisdlc agents runner-token`
+#   AISDLC_CA_FILE, AISDLC_CLIENT_CERT, AISDLC_CLIENT_KEY   File: mutual TLS with the hub
+#   ANTHROPIC_API_KEY     or what your tool logs in with; name it in --env below
+ai-sdlc-worker:
+  image: $AISDLC_WORKER_IMAGE
+  stage: test
+  timeout: 3 hours
+  variables:
+    # the hub sends the commits: the job needs no clone, and no clone means no credential in .git/config
+    GIT_STRATEGY: none
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $AISDLC_HUB
+    - if: $CI_PIPELINE_SOURCE == "web" && $AISDLC_HUB
+  script:
+    - aisdlc agents work --hub "$AISDLC_HUB" --tool "$AISDLC_WORKER_TOOL" --token-file "$AISDLC_RUNNER_TOKEN" --env ANTHROPIC_API_KEY

@@ -61,7 +61,7 @@ class WizardTests(unittest.TestCase):
     def test_pressing_enter_installs_everything(self):
         (self.project / 'go.mod').write_text('module x')
         # project path + stacks + tools + harness + learning + tokens x2 + ci + confirm
-        code, out = self.talk([ROOT / 'install.sh'], [''] * 9)
+        code, out = self.talk([ROOT / 'install.sh', '--tools', 'skip'], [''] * 9)
         self.assertEqual(code, 0, out)
         self.assertIn('KẾT QUẢ: ĐỦ', out)
         self.assertNotIn('✗', out)
@@ -74,7 +74,7 @@ class WizardTests(unittest.TestCase):
     def test_wrong_answers_are_asked_again(self):
         # stacks: abc -> 1 9 -> 1,2 | tools: x -> 1 | harness: maybe -> 3 |
         # learning: n | tokens: 0, 0 | ci: n | "Bắt đầu cài?": Enter
-        code, out = self.talk([ROOT / 'install.sh', self.project],
+        code, out = self.talk([ROOT / 'install.sh', self.project, '--tools', 'skip'],
                               ['abc', '1 9', '1,2', 'x', '1', 'maybe', '3', 'n', '0', '0', 'n', ''])
         self.assertEqual(code, 0, out)
         self.assertEqual(out.count('Chưa hiểu'), 4)
@@ -87,7 +87,7 @@ class WizardTests(unittest.TestCase):
     def test_stopping_writes_nothing(self):
         # project given + git present: 7 settings then the final "Bắt đầu cài?" confirm
         for answers in (['', '', '', '', '', '', '', 'n'], [b'\x03'], [b'\x04']):
-            code, out = self.talk([ROOT / 'install.sh', self.project], answers)
+            code, out = self.talk([ROOT / 'install.sh', self.project, '--tools', 'skip'], answers)
             self.assertEqual(code, 1, out)
             self.assertIn('chưa ghi gì', out)
             self.assertNotIn('Traceback', out)
@@ -129,10 +129,10 @@ class WizardTests(unittest.TestCase):
     def test_folder_without_git(self):
         plain = self.project / 'plain'; plain.mkdir()
         target = Path(tempfile.mkdtemp(dir=str(self.project.parent)))
-        code, out = self.talk([ROOT / 'install.sh', target], ['n'])
+        code, out = self.talk([ROOT / 'install.sh', target, '--tools', 'skip'], ['n'])
         self.assertEqual((code, list(target.iterdir())), (1, []))
         # git-init + stacks + tools + harness + learning + tokens x2 + ci + confirm
-        code, out = self.talk([ROOT / 'install.sh', target], [''] * 9)
+        code, out = self.talk([ROOT / 'install.sh', target, '--tools', 'skip'], [''] * 9)
         self.assertEqual(code, 0, out)
 
 

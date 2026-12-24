@@ -53,6 +53,9 @@ class InstallTests(unittest.TestCase):
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return done.returncode, done.stdout.decode('utf-8')
 
+    def has(self, name):
+        return (self.project / name).is_file()
+
     def init(self, *args, code=0):
         result, out = self.cli('init', self.project, *args)
         self.assertEqual(result, code, out)
@@ -170,7 +173,7 @@ class InstallTests(unittest.TestCase):
         self.init('--on-conflict', 'replace')
         saved = list((self.project / '.ai-sdlc/backup').rglob('sdlc.py'))
         self.assertEqual([p.read_text() for p in saved], ['print("mine")\n'])
-        self.assertNotIn('backup', git(self.project, 'status', '--porcelain', '-uall'))
+        self.assertNotIn('.ai-sdlc/backup', git(self.project, 'status', '--porcelain', '-uall'))
 
     def test_foreign_generated_files_are_never_touched(self):
         self.put('generated/client/api.ts', 'mine')
@@ -385,6 +388,140 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(project['profiles'], ['go'])
         self.assertIn('compact-output', project['optimize']['token_options'])
         self.assertEqual(self.cli('status', source=self.project)[0], 0)
+
+    def test_first_install_turns_the_guard_on_only_when_aisdlc_is_there(self):
+        tools = self.tmp / 'bin'
+        tools.mkdir()
+        fake = tools / ('aisdlc.cmd' if os.name == 'nt' else 'aisdlc')
+        fake.write_text('@exit /b 0\n' if os.name == 'nt' else '#!/bin/sh\nexit 0\n', encoding='utf-8')
+        fake.chmod(0o755)
+        with mock.patch.dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH']):
+            self.init('--no-guard')
+            self.assertNotIn('guard tool', self.text('.claude/settings.json') if self.has('.claude/settings.json') else '')
+            self.remove('--yes', '--purge', '--confirm', 'my project')
+            self.init()
+            self.assertIn('aisdlc guard tool', self.text('.claude/settings.json'))
+            code, out = self.cli('--root', self.project, 'mcp', 'enable')
+            self.assertEqual(code, 0, out)
+            self.remove('--yes')
+        for name in ('.claude/settings.json', '.mcp.json'):
+            self.assertNotIn('aisdlc', self.text(name) if self.has(name) else '')
+
+    # --- one command, on every system ---
+
+    def tool(self, name, body='exit 0'):
+        """A fake program on PATH: a .cmd file on Windows, a shell script elsewhere."""
+        folder = self.tmp / 'bin'
+        folder.mkdir(exist_ok=True)
+        path = folder / (name + '.cmd' if os.name == 'nt' else name)
+        path.write_text('@%s\n' % body.replace('exit 0', 'exit /b 0') if os.name == 'nt' else '#!/bin/sh\n%s\n' % body, encoding='utf-8')
+        path.chmod(0o755)
+        # git and Python stay reachable; the machine's own cargo and aisdlc do not
+        found = [str(Path(shutil.which(n)).parent) for n in ('git',)] + [str(Path(sys.executable).parent)]
+        keep = [p for p in os.environ['PATH'].split(os.pathsep) if not any(
+            (Path(p) / (n + e)).exists() for n in ('cargo', 'aisdlc') for e in ('', '.exe', '.cmd'))]
+        return mock.patch.dict(os.environ, PATH=os.pathsep.join([str(folder)] + keep + found))
+
+    WIRED = {'.claude/settings.json': 'aisdlc guard tool', '.cursor/hooks.json': 'aisdlc guard tool', '.mcp.json': 'aisdlc',
+             '.cursor/mcp.json': 'aisdlc', '.vscode/mcp.json': 'aisdlc', '.codex/config.toml': '[mcp_servers.ai-sdlc]'}
+
+    def test_one_command_sets_up_and_upgrades_everything(self):
+        with self.tool('aisdlc'):
+            code, out = self.cli('install', self.project, 'all', '--tools', 'path')
+            self.assertEqual(code, 0, out)
+            self.assertIn('KẾT QUẢ: ĐỦ', out)
+            for name, text in self.WIRED.items():
+                self.assertIn(text, self.text(name), name)
+            self.assertIn('max_concurrent_threads_per_session', self.text('.codex/config.toml'))
+            before = self.snapshot()
+            for words in (['all'], ['all'], []):  # the same command again: up to date, nothing moves
+                code, out = self.cli('install', self.project, *words, '--tools', 'path')
+                self.assertEqual(code, 0, out)
+                self.assertIn('Đã là bản mới nhất', out)
+                self.assertEqual(self.snapshot(), before)
+            # a new version: files change, what was wired stays wired, deleted parts come back
+            (self.project / '.cursor/hooks.json').unlink()
+            (self.project / 'scripts/sdlc_gate.py').unlink()
+            code, out = self.cli('install', self.project, 'all', '--tools', 'path', source=self.new_source())
+            self.assertEqual(code, 0, out)
+            self.assertIn('Mục thử 0.9.0', out)
+            self.assertIn('KẾT QUẢ: ĐỦ', out)
+            for name, text in self.WIRED.items():
+                self.assertIn(text, self.text(name), name)
+            # tools taken out of the project lose their hooks; Codex keeps MCP when only the harness goes
+            code, out = self.cli('upgrade', self.project, '--providers', 'claude,codex', '--harness', 'none', '--allow-downgrade')
+            self.assertEqual(code, 0, out)
+            self.assertFalse(self.has('.cursor/hooks.json') or self.has('.cursor/mcp.json') or self.has('.vscode/mcp.json'), out)
+            self.assertTrue(self.text('.codex/config.toml').startswith('# ai-sdlc:begin'))
+            self.remove('--yes')
+        for name in self.WIRED:
+            self.assertNotIn('aisdlc', self.text(name) if self.has(name) else '')
+
+    def test_upgrade_keeps_the_binary_a_person_chose(self):
+        with self.tool('aisdlc'):
+            self.init('--providers', 'claude,codex')
+            path = self.put('bin/aisdlc.EXE' if os.name == 'nt' else 'bin/aisdlc', '', self.tmp).as_posix()  # which() says .EXE
+            for what in ('guard', 'mcp'):
+                self.assertEqual(self.cli('--root', self.project, what, 'enable', '--binary', path)[0], 0)
+            before = self.snapshot()
+            code, out = self.cli('install', self.project, 'all', '--tools', 'path', '--providers', 'claude,codex', '--harness', 'core')
+            self.assertEqual(code, 0, out)
+            for name in ('.claude/settings.json', '.mcp.json', '.codex/config.toml'):
+                self.assertIn(path, self.text(name))
+            self.assertEqual(before['.mcp.json'], self.snapshot()['.mcp.json'])
+
+    def test_a_settings_file_we_cannot_read_stops_only_that_tool(self):
+        self.put('.vscode/mcp.json', '{ // mine\n}')
+        with self.tool('aisdlc'):
+            code, out = self.cli('install', self.project, 'all', '--tools', 'path')
+        self.assertEqual(code, 1, out)
+        self.assertIn('hãy tự sửa .vscode/mcp.json', out)
+        self.assertEqual(self.text('.vscode/mcp.json'), '{ // mine\n}')
+        self.assertIn('[mcp_servers.ai-sdlc]', self.text('.codex/config.toml'))
+
+    def test_build_uses_cargo_and_says_when_it_cannot(self):
+        with self.tool('git-unused'):
+            code, out = self.cli('install', self.project, 'all', '--tools', 'build')
+            self.assertEqual(code, 0, out)
+            self.assertIn('không có cargo', out)
+            self.assertFalse(self.has('.mcp.json'))
+            self.assertFalse(self.has('.cursor/hooks.json'))  # fail-closed without the binary would block every command
+        with self.tool('cargo', 'echo args %*> "%~dp0cargo.log" & copy "%~f0" "%~dp0aisdlc.cmd" >nul & exit 0' if os.name == 'nt' else
+                       'echo args "$@" > "${0%/*}/cargo.log"; cp "$0" "${0%/*}/aisdlc"'):
+            code, out = self.cli('install', self.project, 'all', '--tools', 'build')
+            self.assertEqual(code, 0, out)
+        self.assertRegex((self.tmp / 'bin/cargo.log').read_text(), r'args install --locked --path .*rust')
+        self.assertIn('aisdlc', self.text('.mcp.json'))
+        (self.tmp / 'bin' / ('aisdlc.cmd' if os.name == 'nt' else 'aisdlc')).unlink()
+        with self.tool('cargo', 'exit /b 3' if os.name == 'nt' else 'exit 3'):
+            code, out = self.cli('install', self.project, 'all', '--tools', 'build')
+        self.assertEqual(code, 1, out)
+        self.assertIn('Build aisdlc lỗi (mã 3)', out)
+
+    def test_typed_answers_work_on_every_system(self):
+        """The pseudo-terminal tests cannot run on Windows; this one types into the same questions there too."""
+        self.put('go.mod', 'module x')
+        with self.tool('aisdlc'), mock.patch.object(core, 'has_terminal', lambda *_: True), \
+                mock.patch('builtins.input', lambda prompt: ''), contextlib.redirect_stdout(io.StringIO()) as out:
+            args = ['sdlc.py', 'install', str(self.project)]
+            with mock.patch.object(sys, 'argv', args):
+                self.assertEqual(core.main(), 0, out.getvalue())
+            self.assertIn('Cài công cụ aisdlc?', out.getvalue())
+            self.assertIn('KẾT QUẢ: ĐỦ', out.getvalue())
+            self.assertIn('aisdlc', self.text('.mcp.json'))
+            with mock.patch.object(sys, 'argv', args):  # again: offers to complete, Enter accepts
+                self.assertEqual(core.main(), 0, out.getvalue())
+        self.assertIn('Project này đã cài AI SDLC', out.getvalue())
+
+    def test_shared_commands_are_translated_for_cmd(self):
+        for command, expected in (("cd 'a b' && ./gradlew test", 'cd "a b" && .\\gradlew test'), ('./mvnw -B test', '.\\mvnw -B test'),
+                                  ('python3 -m pytest -q', 'python -m pytest -q'), ('npm test ./x python3', 'npm test ./x python3')):
+            self.assertEqual(core.for_cmd(command), expected)
+        self.put('a b/gradlew', '#!/bin/sh\necho built $1\n').chmod(0o755)
+        self.put('a b/gradlew.bat', '@echo built %1\n')
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(core.run_compact(self.project, "cd 'a b' && ./gradlew test"), 0, out.getvalue())
+        self.assertIn('built test', out.getvalue())
 
     def test_uninstall_respects_local_edits(self):
         self.installed()
