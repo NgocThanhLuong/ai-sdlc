@@ -96,7 +96,7 @@ Bảng đầy đủ ở [roadmap mục 12](docs/roadmap.md#12-quyết-định). 
 - File mới ở gốc repo hoặc trong `templates/` phải khai trong `.ai-sdlc/distribution.json`, nếu không test cài đặt báo lỗi.
 - Không sửa tay `generated/`: sửa nguồn trong `.ai-sdlc/` rồi chạy `python3 scripts/sdlc.py generate`.
 
-**Giới hạn trên máy Windows đang dùng.** Máy có phần mềm giám sát bảo mật và nó từng cảnh báo một lệnh do AI chạy. Vì vậy:
+**Khi làm trên Windows:**
 
 - Build và test Rust chỉ trong Docker, bằng `rust/dev.sh`.
 - Không tự build `aisdlc.exe`, không chạy code đụng tới kho mật khẩu của Windows hoặc tiến trình khác.
