@@ -13,12 +13,16 @@ Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi đ�
 ### Thay đổi
 - Câu hỏi về harness nêu mỗi công cụ được gì và tên 15 đội làm sẵn; chỉ hỏi về các đội này khi chọn Copilot.
 - Câu hỏi về `aisdlc` liệt kê các công cụ bên trong và cho chọn nối guard, MCP hay cả hai.
+- Tài liệu: guard chặn gì, chỉnh luật bằng `.ai-sdlc/policy/policy.json` và giới hạn ([docs/tools.md](docs/tools.md) mục 4).
 
 ### Sửa
 - Trình cài đặt im lặng bỏ qua câu hỏi về `aisdlc` khi `~/.cargo/bin` không nằm trên `PATH`. Nay nó tự tìm `cargo` ở đó; thật sự thiếu Rust thì nói rõ.
 - Test không còn phụ thuộc máy có sẵn công cụ AI nào.
+- Guard: AI đứng ở thư mục con không còn sửa được `.claude/settings.json` và các file bảo vệ khác của project, và `policy.json` có tác dụng ở mọi thư mục con. AI không tạo được policy mới trong thư mục con.
+- Guard: `delete_roots` có tác dụng với mọi độ dài đường dẫn; không xóa được chính thư mục đó hay thư mục chứa project.
 
 ### Cần làm khi nâng cấp
+- Đã cài `aisdlc` thì build lại để có bản sửa guard: chạy lại `install <project> --tools build`.
 - `generated/` có thêm file. Tạo lại báo cáo review nếu project khai thêm `swift`.
 
 ## 0.5.0 - 2026-12-24

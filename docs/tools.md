@@ -68,6 +68,58 @@ Cần binary `aisdlc` trên PATH (`install <project> --tools build` build bằng
 - Lần cài đầu tự nối guard cho Claude và Grok khi thấy `aisdlc` trên PATH (bỏ bằng `--no-guard`); gói `all` nối cả MCP cho mọi công cụ. Mỗi lần nâng cấp làm mới các mục đã nối. `uninstall` gỡ các hook và mục MCP của ai-sdlc.
 - Hook của Grok Build đặt `failClosed: true`: thiếu binary thì mọi lệnh shell bị chặn. Lệnh `enable` cảnh báo khi không thấy binary.
 - Không có hook thì `guard` không chạy; guard là lớp phụ, ranh giới thật là sandbox và nhánh được bảo vệ trên server.
+- Codex và Copilot chỉ được nối MCP, không có guard chặn lệnh. Nhánh chính vẫn được giữ nếu cài git hook bằng `guard enable --git`.
+
+### Guard chặn gì
+
+| Nhóm | Bị chặn | Vẫn được |
+|---|---|---|
+| Nhánh chính (`main`, `master`, `develop`, `release/*`, `staging`, `production`) | Khi đang đứng ở đó: `git commit`, `merge`, `rebase`, `pull`, `cherry-pick`, `revert`, `reset --hard`. Từ nhánh nào cũng chặn `git push origin main` | `git checkout -b feature/x`, `git push origin feature/x` |
+| Lịch sử git và hook | `git push --force`, `--all`, xóa nhánh trên remote, `git filter-branch`, `--no-verify`, đổi `core.hooksPath` | `git status`, `git diff`, `git log` |
+| Bí mật | Đọc hoặc sửa `.env`, `*.pem`, `*.key`, `id_rsa`, `.npmrc`, `.netrc`, thư mục `.ssh` và `secrets`; đọc Keychain bằng `security` | `.env.example`, `*.pub` |
+| Chính lớp bảo vệ | Sửa `.claude/settings.json`, `.cursor/hooks.json`, `.mcp.json`, `.git/hooks`, `.ai-sdlc/policy`, `.github/workflows`, `.gitlab-ci.yml` | Đọc các file đó; sửa `.ai-sdlc/project.json` |
+| Xóa file | Xóa ngoài thư mục đang làm việc, cả thư mục làm việc, trong `.git`, hoặc đường dẫn có biến (`rm -rf $X`) | `rm -rf build` |
+| Quyền máy | `sudo`, `su`, `doas` | |
+| Mạng | `curl`, `wget`, `ssh`, `scp`, `rsync`, `nc`... tới host chưa được cho phép | `localhost`, `127.0.0.1`, `host.docker.internal` |
+| Lệnh không đọc được | `curl ... \| sh`, `eval`, tên lệnh là biến, `python3 -c` có `subprocess`, `os.system`, `urllib`... | Chạy file: `python3 script.py`, `./build.sh` |
+| Hạ tầng và database | `terraform apply`, `destroy`; `kubectl`, `helm` làm thay đổi cluster production hoặc không rõ cluster; `DROP`, `TRUNCATE` trên database không ở máy này | `terraform plan`, `kubectl get pods` |
+| Câu bạn gõ | Token, khóa riêng, chuỗi kết nối có mật khẩu. Guard chặn câu đó và thử cất giá trị vào vault | |
+
+Lệnh bị chặn kèm lý do để AI đổi cách làm. Mọi quyết định ghi vào `~/.ai-sdlc/audit.db`. Lệnh bạn tự gõ trong Terminal không đi qua guard; riêng git hook áp dụng cho cả bạn.
+
+### Chỉnh luật cho project
+
+Tạo `.ai-sdlc/policy/policy.json`. Không có file thì guard dùng luật có sẵn. Khóa nào không cần thì bỏ:
+
+```json
+{
+  "allowed_hosts": ["api.github.com", "*.example.com"],
+  "protected_branches": ["uat", "hotfix/*"],
+  "protected_paths": ["deploy"],
+  "secret_paths": ["config/private"],
+  "prod_words": ["khachhang"]
+}
+```
+
+| Khóa | Ý nghĩa |
+|---|---|
+| `allowed_hosts` | Host mà `curl`, `ssh`... được gọi. `*.example.com` là mọi tên miền con, không gồm `example.com` |
+| `protected_branches` | Thêm nhánh phải bảo vệ như nhánh chính; chỉ nhận `*` ở dạng `tên/*` |
+| `protected_paths` | Thêm file hoặc thư mục AI không được sửa, tính từ gốc project |
+| `secret_paths` | Thêm file hoặc thư mục AI không được đọc |
+| `prod_words` | Thêm từ nhận ra môi trường production trong tên cluster, namespace và lệnh database |
+| `delete_roots` | Thêm thư mục ngoài project mà AI được xóa file bên trong. Không xóa được chính thư mục đó hay thư mục chứa project |
+
+- Danh sách chỉ **cộng thêm** vào luật có sẵn. Không có cách bỏ một luật có sẵn, ví dụ cho AI commit thẳng `main`; cần thế thì bạn tự chạy lệnh trong Terminal, hoặc tắt hẳn bằng `sdlc.py guard disable`.
+- AI không được sửa file này; bạn tự sửa và nên commit để cả nhóm dùng chung. Đổi xong có tác dụng ngay ở lệnh tiếp theo.
+- File sai cú pháp JSON thì mọi lệnh bị chặn, kèm vị trí lỗi.
+- `permissions` trong `.ai-sdlc/project.json` (như `"push": false`) là quy định để AI đọc; guard không dùng tới.
+
+### Giới hạn của guard
+
+- Guard đọc dòng lệnh, không đọc nội dung file được chạy: một script vẫn làm được điều mà lệnh trực tiếp bị chặn. `git clone`, `npm install`, `pip install` không bị kiểm host.
+- AI đứng ở thư mục con vẫn chịu `policy.json` và luật bảo vệ file của project. Guard nhận ra project qua `.git` hoặc `.ai-sdlc` ở các thư mục cha, và qua thư mục mà Claude Code đang mở. Ở công cụ khác, AI đứng hẳn ngoài project thì file bảo vệ của project không được nhận ra.
+- Claude Code không thấy binary `aisdlc` thì hook lỗi và lệnh vẫn chạy (theo tài liệu của Claude Code, chỉ mã thoát 2 mới chặn). Grok Build thì ngược lại, chặn hết.
 
 ## 5. MCP server `aisdlc mcp`
 

@@ -172,7 +172,7 @@ pub fn vault_cmd(args: &[&str]) -> Result<ExitCode> {
 
 fn policy_here() -> Result<rules::Policy> {
     let cwd = std::env::current_dir().unwrap_or_default();
-    rules::Policy::load(&cwd.join(".ai-sdlc").join("policy").join("policy.json")).map_err(Error)
+    rules::Policy::for_dir(&cwd, rules::opened_project()).map_err(Error)
 }
 
 fn stdin_text() -> String {

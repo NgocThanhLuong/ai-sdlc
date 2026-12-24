@@ -45,9 +45,29 @@ impl Default for Policy {
 impl Policy {
     /// Reads `.ai-sdlc/policy/policy.json`; a key that is absent keeps its default, and a list given
     /// there *extends* the default (a project can add protection, never remove the built-in rules).
+    #[cfg(test)]
     pub fn load(path: &Path) -> Result<Policy, String> {
         let mut p = Policy::default();
-        let Ok(text) = std::fs::read_to_string(path) else { return Ok(p) };
+        p.extend_from(path)?;
+        Ok(p)
+    }
+
+    /// The policy that applies in `cwd`: the files of every project it is in, added together.
+    pub fn for_dir(cwd: &Path, given: Option<PathBuf>) -> Result<Policy, String> {
+        let mut dirs = project_roots(cwd, given);
+        dirs.push(cwd.to_path_buf());
+        dirs.sort();
+        dirs.dedup();
+        let mut p = Policy::default();
+        for d in dirs {
+            p.extend_from(&d.join(".ai-sdlc").join("policy").join("policy.json"))?;
+        }
+        Ok(p)
+    }
+
+    fn extend_from(&mut self, path: &Path) -> Result<(), String> {
+        let p = self;
+        let Ok(text) = std::fs::read_to_string(path) else { return Ok(()) };
         let j = crate::json::Json::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let list = |k: &str| -> Vec<String> { j.get(k).and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|s| s.as_str().map(str::to_string)).collect()).unwrap_or_default() };
         p.protected_branches.extend(list("protected_branches"));
@@ -56,7 +76,7 @@ impl Policy {
         p.allowed_hosts.extend(list("allowed_hosts"));
         p.prod_words.extend(list("prod_words"));
         p.delete_roots.extend(list("delete_roots"));
-        Ok(p)
+        Ok(())
     }
 
     pub fn is_protected_branch(&self, b: &str) -> bool {
@@ -84,6 +104,24 @@ pub trait Env {
     fn git_branch(&self, dir: &Path) -> Option<String>;
     fn git_upstream(&self, dir: &Path) -> Option<String>;
     fn kube_context(&self) -> Option<String>;
+    /// Folders the protected paths are relative to, besides the working directory (see `project_roots`).
+    fn roots(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+}
+
+/// Every project that contains `cwd`, plus `given` (the folder the AI tool was opened in). An agent may stand in
+/// a subfolder, or make one look like a project: so all of them count, not only the nearest.
+pub fn project_roots(cwd: &Path, given: Option<PathBuf>) -> Vec<PathBuf> {
+    let marked = |d: &&Path| d.join(".git").exists() || d.join(".ai-sdlc/project.json").exists() || d.join(".ai-sdlc/policy").exists();
+    let mut out: Vec<PathBuf> = cwd.ancestors().filter(marked).map(Path::to_path_buf).collect();
+    out.extend(given.filter(|g| g.is_absolute()));
+    out
+}
+
+/// The project folder Claude Code names for its hooks.
+pub fn opened_project() -> Option<PathBuf> {
+    std::env::var_os("CLAUDE_PROJECT_DIR").map(PathBuf::from)
 }
 
 pub struct RealEnv(pub PathBuf);
@@ -113,6 +151,9 @@ impl Env for RealEnv {
     }
     fn kube_context(&self) -> Option<String> {
         run_out("kubectl", &["config", "current-context"], None)
+    }
+    fn roots(&self) -> Vec<PathBuf> {
+        project_roots(&self.0, opened_project())
     }
 }
 
@@ -562,11 +603,16 @@ impl Checker<'_> {
             return deny("a path built from an expansion cannot be checked");
         }
         let parts = self.resolve(vcwd, &w.text);
-        let rel: Vec<String> = if self.inside(&parts) { parts[self.root.len()..].to_vec() } else { parts };
-        let joined = rel.join("/");
+        // wherever it is: a policy written into a subfolder would count as soon as the agent works there
+        let new_policy = parts.windows(2).any(|w| w[0] == ".ai-sdlc" && w[1] == "policy");
+        let mut bases = vec![self.root.clone()];
+        bases.extend(self.env.roots().iter().map(|r| root_parts(r)));
+        let rels: Vec<String> = bases.iter().filter(|b| parts.starts_with(b)).map(|b| parts[b.len()..].join("/")).collect();
+        let whole = parts.join("/");
         for p in &self.policy.protected_paths {
             let p = p.to_lowercase();
-            if joined == p || joined.starts_with(&format!("{p}/")) {
+            let hit = |t: &String| *t == p || t.starts_with(&format!("{p}/"));
+            if new_policy || rels.iter().any(hit) || hit(&whole) {
                 return deny(format!("'{}' is part of the protection layer (hooks, settings, policy, CI): only a person edits it", w.text));
             }
         }
@@ -626,12 +672,14 @@ impl Checker<'_> {
                 return deny("deleting under the home folder is outside the working directory");
             }
             let parts = self.resolve(cwd, t);
-            if !self.inside(&parts) && !self.policy.delete_roots.iter().any(|r| parts.starts_with(&parts_of(r))) {
+            let extra = self.policy.delete_roots.iter().map(|r| parts_of(r)).find(|r| parts.starts_with(r));
+            let base = if self.inside(&parts) { Some(self.root.clone()) } else { extra };
+            let Some(base) = base else {
                 return deny(format!("'{t}' is outside the working directory"));
-            }
-            let rel = &parts[self.root.len().min(parts.len())..];
-            if rel.is_empty() && name != "find" {
-                return deny("deleting the whole working directory");
+            };
+            let rel = &parts[base.len()..];
+            if (rel.is_empty() && name != "find") || (parts.len() < self.root.len() && self.root.starts_with(&parts)) {
+                return deny("deleting the whole working directory, or a whole folder of delete_roots");
             }
             if rel.first().is_some_and(|c| c == ".git") {
                 return deny("deleting inside .git");
@@ -1307,6 +1355,78 @@ mod tests {
         assert_eq!(check_file(&p, &e, ".claude/settings.json", false), Decision::Allow);
         assert_eq!(check_file(&p, &e, "src/main/App.java", true), Decision::Allow);
         assert_eq!(check_file(&p, &e, ".env.example", false), Decision::Allow);
+    }
+
+    /// An agent that stands in `cwd`, with the projects it is in.
+    struct At(&'static str, &'static [&'static str]);
+
+    impl Env for At {
+        fn cwd(&self) -> PathBuf {
+            PathBuf::from(self.0)
+        }
+        fn git_branch(&self, _: &Path) -> Option<String> {
+            Some("feature/x".into())
+        }
+        fn git_upstream(&self, _: &Path) -> Option<String> {
+            None
+        }
+        fn kube_context(&self) -> Option<String> {
+            None
+        }
+        fn roots(&self) -> Vec<PathBuf> {
+            self.1.iter().map(PathBuf::from).collect()
+        }
+    }
+
+    #[test]
+    fn the_protection_layer_holds_from_a_subfolder() {
+        let p = Policy { protected_paths: [Policy::default().protected_paths, strings(&["deploy"])].concat(), ..Policy::default() };
+        let blocked = |e: &At, path: &str| matches!(check_file(&p, e, path, true), Decision::Deny(_));
+        for e in [At("/work/proj/src/ui", &["/work/proj"]), At("/tmp/x", &["/work/proj"]), At("/work/proj/src", &["/work/proj/src", "/work/proj"])] {
+            for f in [".claude/settings.json", ".git/hooks/pre-push", ".mcp.json", "deploy/run.sh"] {
+                assert!(blocked(&e, &format!("/work/proj/{f}")), "{f} from {}", e.0);
+            }
+            assert!(!blocked(&e, "/work/proj/src/ui/app.py"));
+        }
+        let e = At("/work/proj/src/ui", &["/work/proj"]);
+        assert!(blocked(&e, "../../.claude/settings.json"));
+        assert!(blocked(&e, ".ai-sdlc/policy/policy.json"), "no new policy in a subfolder either");
+        for c in ["echo '{}' > ../../.claude/settings.json", "cp x ../../.mcp.json", "cd .. && sed -i s/a/b/ ../.claude/settings.json", "mkdir -p .ai-sdlc/policy"] {
+            assert!(matches!(check_command(&p, &e, c, false), Decision::Deny(_)), "{c}");
+        }
+        for c in ["cat ../../.claude/settings.json", "cp a.py ../b.py", "echo x > notes.txt"] {
+            assert_eq!(check_command(&p, &e, c, false), Decision::Allow, "{c}");
+        }
+        // a project that lives below a folder named like a protected path is not locked as a whole
+        assert!(!blocked(&At("/srv/deploy/app", &["/srv/deploy/app"]), "/srv/deploy/app/main.py"));
+    }
+
+    #[test]
+    fn delete_roots_work_at_any_depth_and_never_reach_the_project() {
+        let p = Policy { delete_roots: strings(&["/tmp/my-build", "/work"]), ..Policy::default() };
+        let run = |c: &str| check_command(&p, &At("/work/a/b/proj", &[]), c, false);
+        for c in ["rm -rf /tmp/my-build/x", "rm -rf /tmp/my-build/x/y/z/deep/er", "rm -rf /work/other", "rm -rf build"] {
+            assert_eq!(run(c), Decision::Allow, "{c}");
+        }
+        for c in ["rm -rf /tmp/my-build", "rm -rf /tmp/other", "rm -rf /tmp", "rm -rf /work/a", "rm -rf /work/a/b/proj", "rm -rf /tmp/my-build/.git", "find /work/a -delete", "find / -delete"] {
+            assert!(matches!(run(c), Decision::Deny(_)), "{c}");
+        }
+    }
+
+    #[test]
+    fn the_policy_of_the_project_applies_in_its_subfolders() {
+        let top = std::env::temp_dir().join(format!("aisdlc-roots-{}", std::process::id()));
+        let sub = top.join("src/ui");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::create_dir_all(top.join(".ai-sdlc/policy")).unwrap();
+        std::fs::write(top.join(".ai-sdlc/policy/policy.json"), r#"{"allowed_hosts":["nexus.example.org"]}"#).unwrap();
+        assert!(project_roots(&sub, None).contains(&top));
+        assert!(Policy::for_dir(&sub, None).unwrap().host_allowed("nexus.example.org"));
+        assert!(!Policy::for_dir(&std::env::temp_dir(), None).unwrap().host_allowed("nexus.example.org"));
+        assert!(Policy::for_dir(&std::env::temp_dir(), Some(top.clone())).unwrap().host_allowed("nexus.example.org"));
+        std::fs::write(top.join(".ai-sdlc/policy/policy.json"), "{ not json").unwrap();
+        assert!(Policy::for_dir(&sub, None).is_err());
+        let _ = std::fs::remove_dir_all(&top);
     }
 
     #[test]

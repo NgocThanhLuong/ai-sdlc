@@ -10,7 +10,7 @@ Owner: Trần Ngọc Lương. Áp dụng cho mọi tool Rust của ai-sdlc (hub,
 |---|---|
 | Token ký HMAC-SHA256 (chủ thể, vai, task, phạm vi đường dẫn, hạn 15 phút) và `decide` mặc định từ chối | Có, ZT-01..04 có test (`aisdlc token issue\|check`) |
 | Audit log chuỗi hash | Có, ZT-05 có test |
-| Guard lệnh (`aisdlc guard tool`), git hook (`guard install-git-hooks`), `guard scan` | Có; chưa nối vào Claude Code và Grok Build (M5, installer) |
+| Guard lệnh (`aisdlc guard tool`), git hook (`guard install-git-hooks`), `guard scan` | Có; trình cài đặt nối vào Claude Code và Grok Build ([tools.md](../tools.md) mục 4), chưa thử trong phiên thật |
 | Kênh named pipe/Unix socket, kiểm user của tiến trình gọi, khóa Ed25519 của worker | Chưa; làm cùng hub (M6) |
 | Khóa ký token nằm ở `~/.ai-sdlc/hub.key`, cùng tài khoản OS với agent | Giới hạn mục 7: agent có shell đọc được file này. Giảm bằng tài khoản OS riêng hoặc sandbox (M4) |
 | ZT-05 phía console, ZT-06, ZT-07 (phần token) | Có, có test (M7). ZT-07 phần dừng worker làm cùng M9 |

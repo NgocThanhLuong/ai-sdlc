@@ -24,7 +24,7 @@ class LearnTests(unittest.TestCase):
         self.project.mkdir()
         subprocess.run(['git', 'init', '-q', str(self.project)], check=True)
         code, out = self.run_at(ROOT, 'init', self.project, '--token-options', 'none', '--learning', 'on',
-                                '--providers', 'claude')
+                                '--providers', 'claude', '--no-guard')  # this machine may have aisdlc
         self.assertEqual(code, 0, out)
 
     def run_at(self, root, *args, stdin=b'', env=None):
