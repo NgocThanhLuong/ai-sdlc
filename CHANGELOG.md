@@ -22,6 +22,7 @@ Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi đ�
 - Console dùng được trên trình duyệt thật: trước đây mọi form, kể cả đăng nhập, bị từ chối "nguồn gốc sai" vì header `Referrer-Policy: no-referrer` làm trình duyệt gửi `Origin: null`.
 - `.ai-sdlc/.gitignore` không còn bỏ sót `state.db` khi một tool khác đã tạo file này trước.
 - `gate` không còn bỏ sót một lần sửa giữ nguyên kích thước file, làm ngay sau lần ghi index của git: trước đây bằng chứng cũ vẫn được coi là còn hiệu lực.
+- Test `a_worker_starts_in_its_own_worktree…` hỏng trên Mac: leader và worker giả ghi cùng một file. Cấp quyền không sai; test nay kiểm thêm là worker không thấy token của leader.
 - Test không còn chạy `cargo` hay `aisdlc` của máy (trước đây có thể build thật, hoặc tải image và chạy container).
 
 ### Cần làm khi nâng cấp

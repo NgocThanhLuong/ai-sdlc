@@ -252,22 +252,28 @@ mod processes {
     fn a_worker_starts_in_its_own_worktree_with_a_token_for_its_task_only() {
         let root = repo("start");
         let mut s = sup(&root, ONE);
-        sh(&mut s, "env > \"$AISDLC_ROOT/.ai-sdlc/env.out\"; pwd > \"$AISDLC_ROOT/.ai-sdlc/pwd.out\"; cat \"$1\" > \"$AISDLC_ROOT/.ai-sdlc/handoff.out\"; sleep 30");
+        // the same round starts the leader with the same fake tool: each writes its own files
+        sh(&mut s, "case $AISDLC_TASK in A) who=worker;; *) who=leader;; esac; d=\"$AISDLC_ROOT/.ai-sdlc\"; pwd > \"$d/pwd.$who\"; cat \"$1\" > \"$d/handoff.$who\"; env > \"$d/env.tmp.$who\" && mv \"$d/env.tmp.$who\" \"$d/env.$who\"; sleep 30");
         s.fleet.task_assign("leader", "A", "implementer", "claude", "m").unwrap();
         let r = s.round().unwrap();
         assert_eq!(r.started, ["A"], "{r:?}");
         let t = s.fleet.task("A").unwrap();
         assert_eq!(t.status, "Claimed");
-        let env = wait_for(&root.join(".ai-sdlc/env.out"));
+        let env = wait_for(&root.join(".ai-sdlc/env.worker"));
         let var = |k: &str| env.lines().find_map(|l| l.strip_prefix(&format!("{k}="))).map(str::to_string);
         let token = var("AISDLC_TOKEN").expect("a token in the environment");
         let c = engine::verify(KEY, &token, s.fleet.now()).unwrap();
         assert_eq!((c.role.as_str(), c.task.as_str(), c.paths.clone()), ("implementer", "A", vec!["src/a".to_string()]));
         assert!(c.exp > s.fleet.now() + 60, "the token lives as long as the run may");
+        assert!(r.leader_started, "{r:?}");
+        let boss = wait_for(&root.join(".ai-sdlc/env.leader"));
+        let theirs = boss.lines().find_map(|l| l.strip_prefix("AISDLC_TOKEN=")).expect("the leader has a token");
+        assert_eq!(engine::verify(KEY, theirs, s.fleet.now()).unwrap().role, "leader");
+        assert!(!env.contains(theirs), "a worker never sees the leader's token");
         assert_eq!((var("AISDLC_TOOL").as_deref(), var("AISDLC_TASK").as_deref()), (Some("claude"), Some("A")));
-        let pwd = wait_for(&root.join(".ai-sdlc/pwd.out"));
+        let pwd = wait_for(&root.join(".ai-sdlc/pwd.worker"));
         assert!(pwd.trim().ends_with(".ai-sdlc/work/A"), "{pwd}");
-        assert!(wait_for(&root.join(".ai-sdlc/handoff.out")).contains("src/a"));
+        assert!(wait_for(&root.join(".ai-sdlc/handoff.worker")).contains("src/a"));
         assert_eq!(run(&root, "git", &["branch", "--list", "feature/req-1-a"]).trim_start_matches(['*', '+', ' ']), "feature/req-1-a");
         assert_eq!(run(&root.join(".ai-sdlc/work/A"), "git", &["branch", "--show-current"]), "feature/req-1-a");
         assert!(root.join(".ai-sdlc/work/A/src/a/A.java").exists(), "a full checkout");

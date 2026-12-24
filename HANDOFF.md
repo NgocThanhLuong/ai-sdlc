@@ -6,9 +6,9 @@ Bản 2026-12-24, viết ngay sau commit `52e603b` của nhánh `main`. File nà
 
 - ai-sdlc là bộ quy trình và công cụ phát triển phần mềm có AI, cài được vào mọi project và dùng với Claude Code, Codex, Copilot, Grok Build.
 - Có hai phần: `scripts/sdlc.py` (Python, cài đặt và quy trình) và `rust/` (binary `aisdlc`: vault, guard, sandbox, hub, console, tool dev, worker).
-- Code theo [roadmap](docs/roadmap.md) đã viết xong. Bản 0.7.0 chạy trên Mac ngày 2026-12-24: 187 test Python qua; 442 test Rust qua, 1 hỏng từ trước (`a_worker_starts_in_its_own_worktree…` trong `agents/launcher`). Console đã mở thử trên trình duyệt trong app Claude.
+- Code theo [roadmap](docs/roadmap.md) đã viết xong. Bản 0.7.0 chạy trên Mac ngày 2026-12-24: 187 test Python qua; 443 test Rust qua. Console đã mở thử trên trình duyệt trong app Claude.
 - **Chưa chạy lần nào** với tool AI thật, trên GitLab thật; `mac-test.sh` (thử cả Keychain) cũng chưa chạy.
-- Việc tiếp theo: chạy `sh mac-test.sh` trên Mac, sửa test `agents/launcher` đang hỏng.
+- Việc tiếp theo: chạy `sh mac-test.sh` trên Mac rồi sửa những gì hỏng.
 
 ## Bắt đầu trên Mac
 
