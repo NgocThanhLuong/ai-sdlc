@@ -4,7 +4,7 @@ Nền tảng chuẩn hóa và điều phối phát triển phần mềm với AI
 
 ## Baseline repository
 
-- 12 quality gates chung và 7 stack profiles: Java/Spring, TypeScript/Node.js, Python/FastAPI, C#/ASP.NET Core, Go, Rust và C/C++.
+- 12 quality gates chung và 8 stack profiles: Java/Spring, TypeScript/Node.js, Python/FastAPI, C#/ASP.NET Core, Go, Rust, C/C++ và Swift; tự nhận diện từ code.
 - Danh mục lỗi review code chi tiết theo category, tự chọn category theo diff của mỗi lần update.
 - Bước chọn công cụ tiết kiệm token khi init.
 - Harness nhiều agent cho Claude Code, Codex và Copilot CLI.
@@ -24,6 +24,7 @@ Project chưa có thì cài mới, đã có thì nâng cấp và bổ sung phầ
 
 | Việc | Lệnh |
 |---|---|
+| Hỏi nên làm gì tiếp | `python3 scripts/sdlc.py tips` |
 | Kiểm tra đủ hay thiếu | `python3 scripts/sdlc.py status <project>` |
 | Lên bản mới và bổ sung cho đủ | Chạy lại lệnh cài ở trên |
 | Gỡ, giữ dữ liệu của project | `python3 scripts/sdlc.py uninstall <project>` |
@@ -45,6 +46,7 @@ Canonical sources nằm tại `.ai-sdlc/`; generated views được sinh bằng 
 - [Bàn giao: đang ở đâu, chạy gì trước, việc còn dở](HANDOFF.md)
 - [Cài đặt, nâng cấp và quản lý phiên bản](docs/install.md)
 - [Harness cho Claude, Codex, Copilot](docs/harness.md)
+- [Gợi ý theo ngữ cảnh: khi nào dùng gì](docs/tips.md)
 - [Tự học từ lỗi](docs/learning.md)
 - [Bảo mật và giới hạn](docs/security.md)
 - [Lịch sử thay đổi](CHANGELOG.md)

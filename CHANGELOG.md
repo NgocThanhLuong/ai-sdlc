@@ -2,6 +2,25 @@
 
 Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi định dạng và phần đó được ghi ở mục "Cần làm khi nâng cấp".
 
+## 0.6.0 - 2026-12-24
+
+### Thêm
+- Gợi ý theo ngữ cảnh: `sdlc.py tips` cho biết nên làm gì tiếp theo tình trạng project, `tips --all` liệt kê khi nào dùng skill nào, `tips --json` cho chương trình khác. Claude Code hiện gợi ý lúc mở phiên và khi câu bạn gõ khớp một skill; mỗi gợi ý một lần, tắt bằng `tips off` ([docs/tips.md](docs/tips.md)).
+- Ngôn ngữ Swift: 5 tiêu chí, category `SWF` và `APL` với 27 lỗi cần soi.
+- Tự nhận diện ngôn ngữ từ file mã nguồn khi project không có file build quen thuộc; `--profiles auto` và lệnh `sdlc.py profiles`.
+- `--no-mcp`.
+
+### Thay đổi
+- Câu hỏi về harness nêu mỗi công cụ được gì và tên 15 đội làm sẵn; chỉ hỏi về các đội này khi chọn Copilot.
+- Câu hỏi về `aisdlc` liệt kê các công cụ bên trong và cho chọn nối guard, MCP hay cả hai.
+
+### Sửa
+- Trình cài đặt im lặng bỏ qua câu hỏi về `aisdlc` khi `~/.cargo/bin` không nằm trên `PATH`. Nay nó tự tìm `cargo` ở đó; thật sự thiếu Rust thì nói rõ.
+- Test không còn phụ thuộc máy có sẵn công cụ AI nào.
+
+### Cần làm khi nâng cấp
+- `generated/` có thêm file. Tạo lại báo cáo review nếu project khai thêm `swift`.
+
 ## 0.5.0 - 2026-12-24
 
 ### Thêm

@@ -13,6 +13,8 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
+# The machine's own Rust must never be found or used by a test, wherever rustup put it.
+os.environ['CARGO_HOME'] = str(ROOT / 'no-cargo-here')
 spec = importlib.util.spec_from_file_location('sdlc_for_install', ROOT / 'scripts/sdlc.py')
 core = importlib.util.module_from_spec(spec)
 sys.modules['sdlc_for_install'] = core
@@ -215,7 +217,7 @@ class InstallTests(unittest.TestCase):
     # --- upgrade ---
 
     def installed(self):
-        self.init('--profiles', 'go', '--token-options', 'compact-output')
+        self.init('--profiles', 'go', '--token-options', 'compact-output', '--providers', 'claude')
         path = self.project / '.ai-sdlc/context.json'
         data = json.loads(path.read_text(encoding='utf-8')); data['title'] = 'Của tôi'
         path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
@@ -396,10 +398,10 @@ class InstallTests(unittest.TestCase):
         fake.write_text('@exit /b 0\n' if os.name == 'nt' else '#!/bin/sh\nexit 0\n', encoding='utf-8')
         fake.chmod(0o755)
         with mock.patch.dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH']):
-            self.init('--no-guard')
+            self.init('--no-guard', '--providers', 'claude')
             self.assertNotIn('guard tool', self.text('.claude/settings.json') if self.has('.claude/settings.json') else '')
             self.remove('--yes', '--purge', '--confirm', 'my project')
-            self.init()
+            self.init('--providers', 'claude')
             self.assertIn('aisdlc guard tool', self.text('.claude/settings.json'))
             code, out = self.cli('--root', self.project, 'mcp', 'enable')
             self.assertEqual(code, 0, out)
@@ -600,7 +602,7 @@ class InstallTests(unittest.TestCase):
             self.assertEqual('Cần bạn tự cài' in out, name == 'all')
             self.assertEqual(self.cli('status', source=self.project)[0], 0)
         out = self.cli('presets')[1]
-        for text in ('Gói default', 'Gói all', 'explore-subagent', 'serena', '7 stack'):
+        for text in ('Gói default', 'Gói all', 'explore-subagent', 'serena', '8 stack'):
             self.assertIn(text, out)
 
     def test_preset_still_stops_on_conflict(self):
@@ -619,7 +621,7 @@ class InstallTests(unittest.TestCase):
         victim = self.outside()
         self.put('AGENTS.md', 'payload\n')
         (self.project / 'AGENTS.md.ai-sdlc-tmp').symlink_to(victim)
-        self.init('--token-options', 'none')
+        self.init('--token-options', 'none', '--providers', 'claude')
         for name, command in (('generated/pr/go.md', ['generate']),
                               ('AGENTS.md', ['token-options', '--select', 'recommended']),
                               ('.claude/settings.json', ['token-options', '--select', 'recommended'])):
@@ -640,7 +642,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(victim.read_text(), 'original')
 
     def test_project_json_cannot_remove_the_users_own_deny_rules(self):
-        self.init('--token-options', 'ignore-context')
+        self.init('--token-options', 'ignore-context', '--providers', 'claude')
         rules = ['Bash(git push:*)', 'Read(./private/**)']
         settings = json.loads(self.text('.claude/settings.json')); settings['permissions']['deny'] += rules
         self.put('.claude/settings.json', json.dumps(settings))

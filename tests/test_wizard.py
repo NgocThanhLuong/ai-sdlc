@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -8,8 +9,11 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
+# The machine's own Rust must never be found or used by a test, wherever rustup put it.
+os.environ['CARGO_HOME'] = str(ROOT / 'no-cargo-here')
 
 
 @unittest.skipIf(os.name == 'nt', 'needs a pseudo terminal')
@@ -72,10 +76,10 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(sum(a for a, _ in numbers), total)
 
     def test_wrong_answers_are_asked_again(self):
-        # stacks: abc -> 1 9 -> 1,2 | tools: x -> 1 | harness: maybe -> 3 |
+        # stacks: abc -> 1 9 -> 1,2 | tools: x -> 1 | harness (no ready-made teams without Copilot): maybe -> 2 |
         # learning: n | tokens: 0, 0 | ci: n | "Bắt đầu cài?": Enter
         code, out = self.talk([ROOT / 'install.sh', self.project, '--tools', 'skip'],
-                              ['abc', '1 9', '1,2', 'x', '1', 'maybe', '3', 'n', '0', '0', 'n', ''])
+                              ['abc', '1 9', '1,2', 'x', '1', 'maybe', '2', 'n', '0', '0', 'n', ''])
         self.assertEqual(code, 0, out)
         self.assertEqual(out.count('Chưa hiểu'), 4)
         self.assertIn('ĐÚNG NHƯ ĐÃ CHỌN', out)
@@ -126,6 +130,57 @@ class WizardTests(unittest.TestCase):
         self.assertIn('KẾT QUẢ: ĐỦ', proc.stdout)
         self.assertIn('KẾT QUẢ: ĐỦ', self.status())
 
+    def cargo(self):
+        """A home folder with rustup's layout: cargo works but its folder is not on PATH."""
+        home = self.project.parent / 'home'
+        (home / '.cargo/bin').mkdir(parents=True)
+        program = home / '.cargo/bin/cargo'
+        program.write_text('#!/bin/sh\nprintf "#!/bin/sh\\nexit 0\\n" > "${0%/*}/aisdlc"; chmod +x "${0%/*}/aisdlc"\n')
+        program.chmod(0o755)
+        path = os.pathsep.join(p for p in os.environ['PATH'].split(os.pathsep) if not (Path(p) / 'cargo').exists()
+                               and not (Path(p) / 'aisdlc').exists())
+        return home, mock.patch.dict(os.environ, HOME=str(home), CARGO_HOME=str(home / '.cargo'), SHELL='/bin/zsh', PATH=path)
+
+    def test_aisdlc_is_offered_when_cargo_is_not_on_path(self):
+        home, env = self.cargo()
+        (home / '.zshenv').write_text('# mine')
+        with env:
+            # 7 settings | aisdlc: build | connect: both | PATH line: yes | "Bắt đầu cài?"
+            code, out = self.talk([ROOT / 'install.sh', self.project], [''] * 7 + ['', '', '', ''])
+            self.assertEqual(code, 0, out)
+            for name in ('guard', 'vault', 'mcp', 'agents'):
+                self.assertRegex(out, r'\n +%s +\S' % name)
+            self.assertIn('aisdlc guard tool', (self.project / '.claude/settings.json').read_text())
+            self.assertIn('ai-sdlc', (self.project / '.mcp.json').read_text())
+            lines = (home / '.zshenv').read_text().splitlines()
+            self.assertEqual((lines[0], len(lines)), ('# mine', 2))
+            self.assertIn('.cargo/bin', lines[1])
+
+    def test_only_what_was_picked_is_connected(self):
+        home, env = self.cargo()
+        with env:
+            # connect: 2 (MCP) | PATH line: no, so nothing can be connected and the reason is printed
+            code, out = self.talk([ROOT / 'install.sh', self.project], [''] * 7 + ['1', '2', 'n', ''])
+            self.assertEqual(code, 0, out)
+            self.assertFalse((home / '.zshenv').exists())
+            self.assertIn('chưa nằm trên PATH', out)
+            self.assertFalse((self.project / '.mcp.json').exists())
+            self.assertNotIn('guard tool', (self.project / '.claude/settings.json').read_text())
+
+    def test_missing_rust_is_said_aloud(self):
+        with mock.patch.dict(os.environ, PATH='/usr/bin:/bin:/usr/sbin:/sbin'):
+            code, out = self.talk([ROOT / 'install.sh', self.project], [''] * 8)
+        self.assertEqual(code, 0, out)
+        self.assertIn('rustup.rs', out)
+
+    def test_languages_are_detected_and_shown(self):
+        for number in range(3):
+            (self.project / ('View%d.swift' % number)).write_text('import SwiftUI\n')
+        code, out = self.talk([ROOT / 'install.sh', self.project, '--tools', 'skip'], [''] * 8)
+        self.assertEqual(code, 0, out)
+        self.assertIn('nhận ra từ 3 file mã nguồn', out)
+        self.assertEqual(self.config()['profiles'], ['swift'])
+
     def test_folder_without_git(self):
         plain = self.project / 'plain'; plain.mkdir()
         target = Path(tempfile.mkdtemp(dir=str(self.project.parent)))
@@ -134,6 +189,23 @@ class WizardTests(unittest.TestCase):
         # git-init + stacks + tools + harness + learning + tokens x2 + ci + confirm
         code, out = self.talk([ROOT / 'install.sh', target, '--tools', 'skip'], [''] * 9)
         self.assertEqual(code, 0, out)
+
+
+class ListTests(unittest.TestCase):
+    """The questions describe what is really there."""
+
+    def test_lists_match_the_sources(self):
+        spec = importlib.util.spec_from_file_location('wizard_lists', ROOT / 'scripts/sdlc_wizard.py')
+        wizard = importlib.util.module_from_spec(spec); spec.loader.exec_module(wizard)
+        teams = {re.sub(r'^\d+-', '', p.stem) for p in (ROOT / 'vendor/harness/copilot/docs').glob('*.md')}
+        self.assertEqual(set(wizard.TEAMS), teams)
+        catalog = json.loads((ROOT / '.ai-sdlc/catalog.json').read_text(encoding='utf-8'))
+        self.assertEqual(set(wizard.STACKS), {p['id'] for p in catalog['profiles']})
+        self.assertEqual(set(wizard.HARNESS), set(wizard.TOOLS))
+        usage = next(l for l in (ROOT / 'rust/src/main.rs').read_text(encoding='utf-8').splitlines() if 'Usage: aisdlc' in l)
+        real = {part.split()[0] for part in usage.split('\\n')[4:] if part.startswith('  ')}
+        listed = {name for _, tools in wizard.AISDLC for name, _ in tools}
+        self.assertEqual(listed, real - {'version', 'token', 'identity'})  # these three only serve the others
 
 
 class CompletenessTests(unittest.TestCase):

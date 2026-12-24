@@ -30,7 +30,13 @@ PROFILE_SIGNS = [
     ('csharp-aspnet', r'\.csproj$', r'Microsoft\.NET\.Sdk\.Web|Microsoft\.AspNetCore'),
     ('go', r'(^|/)go\.mod$', None),
     ('rust', r'(^|/)Cargo\.toml$', None),
-    ('c-cpp', r'(^|/)(CMakeLists\.txt|conanfile\.(txt|py)|vcpkg\.json)$', None)]
+    ('c-cpp', r'(^|/)(CMakeLists\.txt|conanfile\.(txt|py)|vcpkg\.json)$', None),
+    ('swift', r'(^|/)Package\.swift$|\.xcodeproj/project\.pbxproj$', None)]
+# Projects without a build file we know (scripts, a build.sh) are recognized by their source files.
+SOURCE_SIGNS = {'swift': r'\.swift$', 'python-fastapi': r'\.py$', 'java-spring': r'\.(java|kt)$', 'csharp-aspnet': r'\.cs$',
+                'typescript-node': r'\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte)$', 'go': r'\.go$', 'rust': r'\.rs$',
+                'c-cpp': r'\.(c|cc|cpp|cxx)$'}
+SOURCE_MIN_FILES, SOURCE_MIN_SHARE = 3, 0.1  # a stray script does not make a stack
 
 
 class InstallError(ValueError):
@@ -48,7 +54,7 @@ OWNED = re.compile(r'\.ai-sdlc/((catalog|workflows|review-checks|token-options)\
                    r'\.(claude|cursor)/agents/sdlc-[a-z-]+\.md|\.codex/agents/sdlc-[a-z-]+\.toml|\.github/agents/sdlc-[a-z-]+\.agent\.md|'
                    r'\.cursor/rules/ai-sdlc\.mdc|'
                    r'\.github/(agents|references)/[^/]+\.md|\.github/skills/[^/]+/.+|generated/.+|'
-                   r'scripts/sdlc(_install|_learn|_backup|_gate|_wire)?\.py|\.github/workflows/ai-sdlc\.yml')
+                   r'scripts/sdlc(_install|_learn|_backup|_gate|_wire|_tips)?\.py|\.github/workflows/ai-sdlc\.yml')
 PY = 'python' if os.name == 'nt' else 'python3'  # the name to type in the commands we suggest
 # The exact block `sdlc.py mcp enable` puts in .codex/config.toml (sdlc_wire.codex_block).
 CODEX_MCP = re.compile(r'\n?# ai-sdlc:begin\n\[mcp_servers\.ai-sdlc\]\ncommand = "[^"\n]*aisdlc(\.(?i:exe))?"\nargs = \["mcp"\]\n# ai-sdlc:end\n')
@@ -390,7 +396,7 @@ def read_record(project):
 
 
 def detect_profiles(project):
-    """Suggest stacks from build files only; a person confirms."""
+    """{profile: what gave it away}, from build files first, then from the source files. A person confirms."""
     code, out, _ = git(project, 'ls-files', '-z', '-c', '-o', '--exclude-standard')
     names = [n for n in out.split('\0') if n and not re.search(r'(^|/)(node_modules|vendor|third_party)/', n)] if not code else []
     found = {}
@@ -400,7 +406,12 @@ def detect_profiles(project):
             if not re.search(pattern, name) or path.is_symlink() or not path.is_file():
                 continue
             if content is None or re.search(content, path.read_text(encoding='utf-8', errors='replace')):
-                found.setdefault(profile, name)
+                found.setdefault(profile, 'file ' + name)
+    sources = [n for n in names if not OWNED.fullmatch(n)]
+    counts = {p: sum(bool(re.search(pattern, n)) for n in sources) for p, pattern in SOURCE_SIGNS.items()}
+    for profile, count in sorted(counts.items(), key=lambda item: -item[1]):
+        if count >= SOURCE_MIN_FILES and count >= SOURCE_MIN_SHARE * sum(counts.values()):
+            found.setdefault(profile, '%d file mã nguồn' % count)
     return found
 
 
@@ -797,13 +808,14 @@ def ask(prompt):
 
 def choose_profiles(core, project, source, given):
     ids = [p['id'] for p in core.read_json(Path(source) / '.ai-sdlc/catalog.json')['profiles']]
-    if given is not None:
+    if given not in (None, 'auto'):
         return [] if given in ('', 'none') else [p for p in re.split(r'[,\s]+', given) if p]
     found = detect_profiles(project)
     for profile, name in found.items():
-        say('Nhận ra %s (từ file %s)' % (profile, name))
+        say('Nhận ra %s (từ %s)' % (profile, name))
     if not found:
-        say('Chưa nhận ra ngôn ngữ của project. Thêm --profiles %s, hoặc sửa "profiles" trong .ai-sdlc/project.json sau.' % ','.join(ids[:2]))
+        say('Chưa nhận ra ngôn ngữ của project. Khi có code, chạy: %s scripts/sdlc.py profiles auto (hoặc thêm --profiles %s).' % (
+            PY, ','.join(ids[:2])))
     return list(found)
 
 
@@ -1044,7 +1056,7 @@ def upgrade(core, source, args):
 def carry_out(core, source, project, record, options, args, guide):
     """Build the result, let the person decide about conflicts, write it, then check every part."""
     if guide and args.tools is None and not args.dry_run and not linked_repo(project) and not options.get('linked'):
-        args.tools = guide.aisdlc()
+        args.tools = guide.aisdlc(args, options['providers'])
     change, info = build(core, project, source, record, options)
     if record and not [n for n in change.write if n != RECORD] and not change.delete and not change.conflicts and not (
             record['ignored']) and record['engine_version'] == info['engine_version'] and all(
@@ -1081,9 +1093,40 @@ def carry_out(core, source, project, record, options, args, guide):
     return 0 if change.kept else code
 
 
+def cargo_bin():
+    """Where cargo puts programs. rustup can be installed without this folder being on PATH."""
+    return Path(os.environ.get('CARGO_HOME') or Path.home() / '.cargo') / 'bin'
+
+
+def find_cargo():
+    return shutil.which('cargo') or shutil.which('cargo', path=str(cargo_bin()))
+
+
+def path_line():
+    """(shell start file, line) that puts cargo's folder on PATH for new terminals, or None when we cannot tell."""
+    file = {'zsh': '.zshenv', 'bash': '.bash_profile' if sys.platform == 'darwin' else '.bashrc'}.get(
+        Path(os.environ.get('SHELL') or '').name)
+    if os.name == 'nt' or not file:
+        return None
+    folder = cargo_bin()
+    text = '"$HOME/.cargo/bin"' if folder == Path.home() / '.cargo/bin' else shlex.quote(str(folder))
+    return Path.home() / file, 'export PATH=%s:"$PATH"' % text
+
+
+def add_to_path():
+    """Called after a person agreed. Appends one line, once; nothing else in the file changes."""
+    file, line = path_line()
+    before = file.read_text(encoding='utf-8') if file.is_file() else ''
+    if line not in before.splitlines():
+        with file.open('a', encoding='utf-8') as out:  # follows a dotfiles link, keeps its mode
+            out.write(('' if not before or before.endswith('\n') else '\n') + line + '\n')
+    os.environ['PATH'] = str(cargo_bin()) + os.pathsep + os.environ.get('PATH', '')
+    return file
+
+
 def build_tools(source):
     """Build and install the aisdlc binary with the machine's own Rust toolchain. Nothing prebuilt is downloaded."""
-    cargo = shutil.which('cargo')
+    cargo = find_cargo()
     if not cargo:
         have = shutil.which('aisdlc')
         say('Không build aisdlc vì máy này không có cargo; ' + (
@@ -1098,7 +1141,9 @@ def build_tools(source):
     if code:
         say('Build aisdlc lỗi (mã %d), xem ở trên. Các phần khác vẫn đã cài xong.' % code)
     elif not shutil.which('aisdlc'):
-        say('Đã build aisdlc nhưng nó chưa nằm trên PATH: thêm thư mục bin của cargo (thường là ~/.cargo/bin) vào PATH rồi chạy lại lệnh này.')
+        fix = path_line()
+        say('Đã build aisdlc ở %s nhưng thư mục này chưa nằm trên PATH, nên chưa nối vào công cụ AI. %s, mở Terminal mới rồi chạy lại lệnh này.' % (
+            cargo_bin(), "Chạy: echo '%s' >> %s" % (fix[1], fix[0]) if fix else 'Thêm nó vào PATH'))
     return 1 if code else 0
 
 
@@ -1116,11 +1161,13 @@ def connect(core, source, project, record, options, args, guide):
             wire.apply(core, project, what, False, 'aisdlc', [tool])
     if args.tools == 'skip' or options.get('linked') or linked_repo(project):
         return 0
+    if getattr(args, 'add_path', False):  # agreed to in the wizard; done only now, after "Bắt đầu cài?"
+        say('Đã thêm %s vào PATH trong %s. Cài xong hãy mở lại Terminal và công cụ AI.' % (cargo_bin(), add_to_path()))
     failed = build_tools(source) if args.tools == 'build' else 0
     full = args.preset in ('all', 'full') or bool(guide) and record is None
     absent = []
     for what, label, wanted in (('guard', 'guard chặn lệnh', (full or record is None) and not args.no_guard),
-                                ('mcp', 'MCP', full)):
+                                ('mcp', 'MCP', full and not args.no_mcp)):
         able = [p for p in providers if p in wire.FILES[what]]
         state = wire.status(core, project, what, able)
         if not able or not (wanted or any(state.values())):
@@ -1191,12 +1238,13 @@ def next_steps(core, project, first):
         todo = []
         commands = {k: v for k, v in (config.get('commands') or {}).items() if v}
         todo.append(('Xem lại lệnh build/test trong .ai-sdlc/project.json: ' + ', '.join(sorted(commands)) if commands
-                                else 'Điền lệnh build/test vào "commands" trong .ai-sdlc/project.json khi project có code') + '.')
+                                else 'Chưa tự nhận ra lệnh build/test: điền vào "commands" trong .ai-sdlc/project.json, hoặc nhờ AI tìm giúp') + '.')
         if not core.read_json(Path(project) / '.ai-sdlc/context.json').get('rules'):
             todo.append('Viết quy tắc nghiệp vụ vào .ai-sdlc/context.json (tự viết, hoặc nhờ AI theo .ai-sdlc/templates/init-prompt.md).')
         if config.get('status') != 'configured':
             todo.append('Đổi "status" trong .ai-sdlc/project.json thành "configured" khi đã duyệt.')
         lines += ['', 'Việc còn lại của bạn:'] + ['  %d. %s' % (n, t) for n, t in enumerate(todo, 1)]
+    lines += ['', 'Không biết làm gì tiếp? Chạy: %s scripts/sdlc.py tips (gợi ý theo tình trạng hiện tại của project)' % PY]
     lines += ['', 'Lệnh này không commit. Xem lại bằng `git status` rồi tự commit. Kiểm tra lại bất cứ lúc nào: %s scripts/sdlc.py status' % PY]
     return lines
 
@@ -1532,6 +1580,7 @@ def add_parsers(sub):
         parser.add_argument('--tools', choices=('build', 'path', 'skip'),
                             help='The aisdlc binary: build it with cargo, use the one on PATH (default), or leave it out')
         parser.add_argument('--no-guard', action='store_true', help='Do not turn the command guard on')
+        parser.add_argument('--no-mcp', action='store_true', help='Do not register the aisdlc MCP server')
         parser.add_argument('--providers', help='claude, codex, copilot, grok (cursor is accepted as grok), comma separated, auto or all')
         parser.add_argument('--harness', choices=('none', 'core', 'all'),
                             help='Agent team harness: the generator for each tool, or every ready-made team too')
@@ -1612,7 +1661,7 @@ def main(core, args):
     extra += [flag for flag, on in (('--dry-run', args.dry_run), ('--yes', args.yes), ('--no-ci', args.no_ci),
                                     ('--git-init', getattr(args, 'git_init', False)),
                                     ('--allow-downgrade', args.command == 'upgrade' and args.allow_downgrade),
-                                    ('--no-guard', args.no_guard)) if on]
+                                    ('--no-guard', args.no_guard), ('--no-mcp', args.no_mcp)) if on]
     for flag, value in (('--profiles', getattr(args, 'profiles', None)),
                         ('--token-options', getattr(args, 'token_options', None)),
                         ('--preset', getattr(args, 'preset', None)), ('--learning', getattr(args, 'learning', None)),

@@ -512,13 +512,17 @@ def hook(core, root, payload):
     """Return the JSON to print, or None."""
     event, session = payload.get('hook_event_name'), str(payload.get('session_id') or '')
     if event == 'SessionStart':
-        text = context_text(core, root)
-        return {'hookSpecificOutput': {'hookEventName': event, 'additionalContext': text}} if text else None
+        text, result = context_text(core, root), core.tipster().on_start(core, root)
+        if text:
+            result['hookSpecificOutput'] = {'hookEventName': event, 'additionalContext': text}
+        return result or None
     if event == 'UserPromptSubmit':
         prompt = payload.get('prompt')
-        if not isinstance(prompt, str) or not CORRECTION.search(prompt[:500]):
+        if not isinstance(prompt, str):
             return None
-        return {'hookSpecificOutput': {'hookEventName': event, 'additionalContext': CORRECTION_HINT}}
+        if CORRECTION.search(prompt[:500]):
+            return {'hookSpecificOutput': {'hookEventName': event, 'additionalContext': CORRECTION_HINT}}
+        return core.tipster().on_prompt(core, root, prompt, session) or None
     if event in ('PostToolUse', 'PostToolUseFailure'):
         command = (payload.get('tool_input') or {}).get('command')
         if not isinstance(command, str) or 'sdlc.py learn' in command:

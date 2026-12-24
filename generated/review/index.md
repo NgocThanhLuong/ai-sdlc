@@ -1,6 +1,6 @@
 # Danh mục lỗi khi review code
 
-Generated from canonical sources. Source hash: `8804c974c7f5e6af6ee1d0f04517ba0776542cb94387cdcfa4fd6cc0ffdb34ff`.
+Generated from canonical sources. Source hash: `4f69fd66d781badcb458dd56ab5fe7986506abd149242fb898a80296f02db6b2`.
 Policy status: proposed.
 
 Chọn category cho một lần update: `python3 scripts/sdlc.py review-plan`.
@@ -69,5 +69,7 @@ Chọn category cho một lần update: `python3 scripts/sdlc.py review-plan`.
 | [DPL](DPL.md) | Chiến lược triển khai, phát hành và phục hồi | khi diff chạm tới; impact: release | 13 |
 | [DBO](DBO.md) | Vận hành cơ sở dữ liệu, cache và lưu trữ | khi diff chạm tới; impact: operations | 13 |
 | [SHL](SHL.md) | Shell, PowerShell và script vận hành | khi diff chạm tới; impact: operations | 12 |
+| [SWF](SWF.md) | Swift: ngôn ngữ, đồng thời và bộ nhớ | stack swift; mọi diff có stack này | 14 |
+| [APL](APL.md) | SwiftUI, AppKit và nền tảng Apple | stack swift; khi diff chạm tới | 13 |
 
-Tổng: 786 lỗi trong 53 category.
+Tổng: 813 lỗi trong 55 category.

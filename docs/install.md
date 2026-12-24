@@ -70,7 +70,7 @@ Phần mềm ngoài (ast-grep, ccusage…) không bắt buộc và không đư�
 | Tùy chọn | Tác dụng |
 |---|---|
 | `--dry-run` | Dựng và kiểm tra thử, in danh sách thay đổi, không ghi |
-| `--profiles java-spring,typescript-node` | Chọn stack sẵn; `none` để trống |
+| `--profiles java-spring,typescript-node` | Chọn stack sẵn; `auto` (mặc định) tự nhận diện từ file build và file mã nguồn; `none` để trống |
 | `--token-options recommended` | Chọn sẵn mục tiết kiệm token; `none` hoặc danh sách id |
 | `--preset default\|all` | Chọn sẵn gói; dùng được cho cả `install`, `init` và `upgrade` (`full` là tên khác của `all`) |
 | `--providers claude,codex,copilot,grok` | Công cụ AI; `auto` hoặc `all` |
@@ -78,10 +78,14 @@ Phần mềm ngoài (ast-grep, ccusage…) không bắt buộc và không đư�
 | `--learning on\|off` | Tự học và hook của Claude Code |
 | `--no-ci` | Không cài GitHub workflow |
 | `--tools build\|path\|skip` | Công cụ `aisdlc`, xem ở trên |
-| `--no-guard` | Không bật guard |
+| `--no-guard`, `--no-mcp` | Không bật guard, không nối MCP |
 | `--git-init` | Tạo git nếu thư mục chưa có |
 | `--yes` | Không hỏi gì |
 | `--on-conflict stop\|keep\|replace` | Xử lý file đã có hoặc đã sửa tay; mặc định `stop` |
+
+Đổi ngôn ngữ sau khi cài: `python3 scripts/sdlc.py profiles auto` thêm ngôn ngữ mới thấy trong code; `profiles swift,go` đặt lại danh sách.
+
+Rust cài bằng rustup nhưng `~/.cargo/bin` chưa nằm trên `PATH` thì trình cài đặt vẫn tìm thấy `cargo`. Khi hỏi từng phần, nó xin phép thêm một dòng vào file khởi động của shell (`~/.zshenv` với zsh); với `all` nó chỉ in lệnh để bạn tự chạy.
 
 Sau khi cài còn hai việc của người: xác nhận lệnh trong `project.json` và viết rule nghiệp vụ vào `context.json`. Có thể tự viết, hoặc nhờ AI theo [init-prompt.md](../templates/init-prompt.md). Người phụ trách tự đổi `status` sang `configured`.
 

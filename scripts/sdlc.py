@@ -20,7 +20,7 @@ DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_NAMES = ('catalog', 'workflows', 'project', 'context', 'review-checks')
 SEVERITIES = ('critical', 'high', 'medium', 'low')
 # Documentation and generated views describe code; they must not trigger code categories.
-PLAN_IGNORED = re.compile(r'(?i)(^generated/|^\.ai-sdlc/|^\.claude/(skills|agents)/|^\.agents/skills/|^\.codex/|^\.github/(agents|skills|references)/|^vendor/harness/|^scripts/sdlc(_install|_learn|_backup|_gate|_wire)?\.py$|\.(md|mdx|rst|adoc|svg|png|jpe?g|gif|webp|pdf|csv)$)')
+PLAN_IGNORED = re.compile(r'(?i)(^generated/|^\.ai-sdlc/|^\.claude/(skills|agents)/|^\.agents/skills/|^\.codex/|^\.github/(agents|skills|references)/|^vendor/harness/|^scripts/sdlc(_install|_learn|_backup|_gate|_wire|_tips)?\.py$|\.(md|mdx|rst|adoc|svg|png|jpe?g|gif|webp|pdf|csv)$)')
 PLAN_PATH_ONLY = re.compile(r'(?i)((^|/)\.env(\.(?!example$)[^/]*)?$|\.lock$|package-lock\.json$|go\.sum$)')
 PLAN_MAX_BYTES = 1000000
 
@@ -1054,6 +1054,10 @@ def wiring():
     return load_module('sdlc_wire')
 
 
+def tipster():
+    return load_module('sdlc_tips')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT)
@@ -1097,6 +1101,7 @@ def main():
     backups().add_parsers(sub)
     gates().add_parser(sub)
     wiring().add_parsers(sub)
+    tipster().add_parsers(sub)
     args = parser.parse_args()
     try:
         if args.command in ('install', 'init', 'upgrade', 'uninstall', 'status', 'version', 'presets'):
@@ -1105,6 +1110,8 @@ def main():
             return learner().main(sys.modules[__name__], args)
         if args.command in ('guard', 'mcp'):
             return wiring().main(sys.modules[__name__], args)
+        if args.command in ('tips', 'profiles'):
+            return tipster().main(sys.modules[__name__], args)
         if args.command == 'gate':
             return gates().main(sys.modules[__name__], args)
         if args.command in ('backup', 'restore'):

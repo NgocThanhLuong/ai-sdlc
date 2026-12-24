@@ -32,6 +32,7 @@ python3 scripts/sdlc.py review-plan --base main --head HEAD --summary
 | JavaScript/TypeScript | JSL, NOD, RCT |
 | Python | PYL, PYF, PYD |
 | Go, C/C++, C#, Rust | GOL, CCP, NET, RST |
+| Swift (macOS, iOS) | SWF, APL |
 | Hạ tầng và triển khai | DKR, K8S, IAC, NWK, CIC, DPL, DBO, SHL |
 
 ## Luật của báo cáo

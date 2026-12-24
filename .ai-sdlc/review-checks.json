@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "1",
+  "revision": "2",
   "status": "proposed",
   "severities": {
     "critical": "Mất/lộ dữ liệu, chiếm quyền, sai tiền, hỏng không phục hồi, hoặc bằng chứng giả. Chặn merge.",
@@ -15,7 +15,8 @@
     "csharp-aspnet": "(?i)\\.(cs|csproj|cshtml|json)$",
     "go": "(?i)(\\.go$|go\\.(mod|sum)$)",
     "rust": "(?i)(\\.rs$|Cargo\\.(toml|lock)$)",
-    "c-cpp": "(?i)(\\.(c|h|cc|cpp|cxx|hpp|hh|ipp|cmake|json)$|CMakeLists\\.txt$|Makefile$|conanfile[^/]*$)"
+    "c-cpp": "(?i)(\\.(c|h|cc|cpp|cxx|hpp|hh|ipp|cmake|json)$|CMakeLists\\.txt$|Makefile$|conanfile[^/]*$)",
+    "swift": "(?i)(\\.(swift|xib|storyboard|entitlements|plist|xcconfig|pbxproj)$|Package\\.(swift|resolved)$|Podfile(\\.lock)?$)"
   },
   "categories": [
     {
@@ -763,6 +764,34 @@
         "(?i)\\.(sh|bash|zsh|ps1|psm1|cmd|bat)$|(^|/)(Makefile|justfile)$"
       ],
       "content": []
+    },
+    {
+      "id": "SWF",
+      "title": "Swift: ngôn ngữ, đồng thời và bộ nhớ",
+      "question": "Optional, lỗi, Task và vòng đời object có đúng khi mọi thứ không như mong đợi?",
+      "criterion": "SW01",
+      "always": true,
+      "impacts": [],
+      "profile": "swift",
+      "paths": [
+        "\\.swift$"
+      ],
+      "content": []
+    },
+    {
+      "id": "APL",
+      "title": "SwiftUI, AppKit và nền tảng Apple",
+      "question": "Giao diện, quyền hệ thống và bản đóng gói có đúng trên máy người dùng thật?",
+      "criterion": "SW03",
+      "always": false,
+      "impacts": [],
+      "profile": "swift",
+      "paths": [
+        "(?i)\\.(entitlements|plist|xcconfig|pbxproj|xib|storyboard)$"
+      ],
+      "content": [
+        "import (SwiftUI|AppKit|UIKit|AVFoundation|ApplicationServices|Security)\\b|@(State|StateObject|ObservedObject|Observable|Published|AppStorage|Environment)\\b|NS(Workspace|Panel|Window|Application)\\b|AXIsProcessTrusted|UserDefaults|SecItem\\w+|\\bProcess\\(\\)"
+      ]
     }
   ],
   "checks": [
@@ -7839,6 +7868,249 @@
       "title": "Encoding và xuống dòng",
       "look_for": "CRLF trong .sh, .ps1 tiếng Việt thiếu BOM trên PowerShell 5",
       "action": ".gitattributes; lưu đúng encoding"
+    },
+    {
+      "id": "SWF-01",
+      "category": "SWF",
+      "criterion": "SW01",
+      "severity": "high",
+      "title": "Force unwrap trên dữ liệu ngoài",
+      "look_for": "!, try!, as!, .first!, mảng[i] với dữ liệu từ file, mạng, JSON, UserDefaults, tiến trình con",
+      "action": "guard let/if let, ném lỗi có nghĩa; chỉ dùng ! khi bất biến được chứng minh ngay tại chỗ"
+    },
+    {
+      "id": "SWF-02",
+      "category": "SWF",
+      "criterion": "SW01",
+      "severity": "high",
+      "title": "Nuốt lỗi bằng try?",
+      "look_for": "try? rồi đi tiếp như thành công, catch rỗng, chỉ print",
+      "action": "do/catch và báo người dùng hoặc trả lỗi; try? chỉ khi thất bại thật sự không quan trọng, có ghi lý do"
+    },
+    {
+      "id": "SWF-03",
+      "category": "SWF",
+      "criterion": "SW02",
+      "severity": "high",
+      "title": "Đổi trạng thái UI ngoài main thread",
+      "look_for": "@Published/@State gán trong Task.detached, completion handler, DispatchQueue.global",
+      "action": "@MainActor cho model của View, MainActor.run hoặc DispatchQueue.main"
+    },
+    {
+      "id": "SWF-04",
+      "category": "SWF",
+      "criterion": "SW02",
+      "severity": "high",
+      "title": "Chặn main thread",
+      "look_for": "waitUntilExit, readDataToEndOfFile, Data(contentsOf:), semaphore.wait, sleep trong code chạy trên MainActor",
+      "action": "Đưa ra Task.detached hoặc hàm async; View chỉ nhận kết quả"
+    },
+    {
+      "id": "SWF-05",
+      "category": "SWF",
+      "criterion": "SW02",
+      "severity": "high",
+      "title": "Data race",
+      "look_for": "var dùng chung giữa nhiều Task/thread, @unchecked Sendable, nonisolated(unsafe) không có khóa",
+      "action": "actor, khóa rõ ràng hoặc giá trị bất biến; bật strict concurrency, chạy Thread Sanitizer"
+    },
+    {
+      "id": "SWF-06",
+      "category": "SWF",
+      "criterion": "SW02",
+      "severity": "high",
+      "title": "Continuation gọi sai số lần",
+      "look_for": "withCheckedContinuation có nhánh không resume, hoặc resume hai lần (timeout và kết quả cùng đến)",
+      "action": "Mỗi đường đi resume đúng một lần; có cờ bảo vệ và test cho timeout"
+    },
+    {
+      "id": "SWF-07",
+      "category": "SWF",
+      "criterion": "SW02",
+      "severity": "medium",
+      "title": "Retain cycle",
+      "look_for": "closure lưu lại, Timer, NotificationCenter, Combine sink giữ self mạnh",
+      "action": "[weak self], hủy Timer/observer khi thôi dùng; kiểm bằng Memory Graph"
+    },
+    {
+      "id": "SWF-08",
+      "category": "SWF",
+      "criterion": "SW02",
+      "severity": "medium",
+      "title": "Task không bị hủy",
+      "look_for": "Task { } chạy tiếp sau khi View đóng hoặc yêu cầu mới tới; vòng lặp không xem Task.isCancelled",
+      "action": "Giữ Task để cancel, dùng .task(id:), kiểm Task.checkCancellation trong vòng lặp"
+    },
+    {
+      "id": "SWF-09",
+      "category": "SWF",
+      "criterion": "SW02",
+      "severity": "medium",
+      "title": "Trạng thái đổi sau await",
+      "look_for": "Đọc biến, await, rồi ghi dựa trên giá trị cũ (actor reentrancy)",
+      "action": "Đọc lại sau await hoặc tính xong rồi ghi một lần"
+    },
+    {
+      "id": "SWF-10",
+      "category": "SWF",
+      "criterion": "SW01",
+      "severity": "medium",
+      "title": "So sánh và cắt chuỗi sai đơn vị",
+      "look_for": "count, prefix, NSRange với emoji hoặc chữ có dấu; trộn String.Index và UTF-16",
+      "action": "Dùng String.Index, NSRange(range, in:); test với tiếng Việt và emoji"
+    },
+    {
+      "id": "SWF-11",
+      "category": "SWF",
+      "criterion": "SW01",
+      "severity": "medium",
+      "title": "Ngày và số theo locale",
+      "look_for": "DateFormatter không đặt locale en_US_POSIX khi đọc dữ liệu máy; String(format:) cho dữ liệu trao đổi",
+      "action": "ISO8601DateFormatter hoặc locale cố định cho dữ liệu; locale người dùng chỉ để hiển thị"
+    },
+    {
+      "id": "SWF-12",
+      "category": "SWF",
+      "criterion": "SW01",
+      "severity": "medium",
+      "title": "Codable vỡ khi dữ liệu cũ hoặc thiếu",
+      "look_for": "Thêm trường bắt buộc vào struct đã lưu; enum gặp giá trị lạ",
+      "action": "Giá trị mặc định, decodeIfPresent, trường hợp unknown; test đọc dữ liệu phiên bản trước"
+    },
+    {
+      "id": "SWF-13",
+      "category": "SWF",
+      "criterion": "SW04",
+      "severity": "medium",
+      "title": "Logic nằm trong View",
+      "look_for": "Tính toán, gọi mạng, chạy tiến trình trong body hoặc onAppear nên không test được",
+      "action": "Tách ra kiểu thường, View chỉ hiển thị; test kiểu đó"
+    },
+    {
+      "id": "SWF-14",
+      "category": "SWF",
+      "criterion": "SW02",
+      "severity": "low",
+      "title": "Kiểu tham chiếu không cần thiết",
+      "look_for": "class cho dữ liệu thuần; không đánh dấu final",
+      "action": "struct hoặc final class"
+    },
+    {
+      "id": "APL-01",
+      "category": "APL",
+      "criterion": "SW03",
+      "severity": "critical",
+      "title": "Chuỗi người dùng đi vào shell hoặc AppleScript",
+      "look_for": "Process với \"sh -c\" và chuỗi ghép, osascript, NSAppleScript ghép chuỗi",
+      "action": "Truyền mảng arguments, không qua shell; nếu buộc phải qua shell thì quote và test ký tự đặc biệt"
+    },
+    {
+      "id": "APL-02",
+      "category": "APL",
+      "criterion": "SW03",
+      "severity": "critical",
+      "title": "Bí mật lưu sai chỗ",
+      "look_for": "Token, mật khẩu trong UserDefaults, plist, file thường hoặc log",
+      "action": "Keychain với kSecAttrAccessible phù hợp; không in ra log"
+    },
+    {
+      "id": "APL-03",
+      "category": "APL",
+      "criterion": "SW03",
+      "severity": "high",
+      "title": "Quyền hệ thống (TCC) không được xử lý khi bị từ chối",
+      "look_for": "Micro, Accessibility, Screen Recording, Automation: chỉ xử lý nhánh được cấp",
+      "action": "Kiểm trạng thái, giải thích, mở đúng trang System Settings; chạy lại sau khi được cấp"
+    },
+    {
+      "id": "APL-04",
+      "category": "APL",
+      "criterion": "SW05",
+      "severity": "high",
+      "title": "Mất quyền sau khi cập nhật",
+      "look_for": "Đổi bundle ID, chữ ký hoặc file thực thi của helper giữa các bản",
+      "action": "Giữ định danh và cách ký ổn định; thử nâng cấp từ bản trước"
+    },
+    {
+      "id": "APL-05",
+      "category": "APL",
+      "criterion": "SW03",
+      "severity": "high",
+      "title": "Entitlement hoặc ngoại lệ quá rộng",
+      "look_for": "Tắt sandbox, NSAllowsArbitraryLoads, disable-library-validation không có lý do",
+      "action": "Chỉ mở đúng thứ cần; ghi lý do cho từng ngoại lệ"
+    },
+    {
+      "id": "APL-06",
+      "category": "APL",
+      "criterion": "SW05",
+      "severity": "high",
+      "title": "API mới hơn deployment target",
+      "look_for": "Gọi API không có #available, hoặc nhánh else trống",
+      "action": "#available với đường lui dùng được; test trên phiên bản thấp nhất hỗ trợ"
+    },
+    {
+      "id": "APL-07",
+      "category": "APL",
+      "criterion": "SW05",
+      "severity": "high",
+      "title": "Bundle ký hỏng",
+      "look_for": "Ghi file vào trong .app, sửa Resources sau khi ký, sao chép làm mất chữ ký",
+      "action": "Dữ liệu ghi vào Application Support; kiểm codesign --verify --strict sau khi build"
+    },
+    {
+      "id": "APL-08",
+      "category": "APL",
+      "criterion": "SW02",
+      "severity": "high",
+      "title": "Sai chủ sở hữu trạng thái SwiftUI",
+      "look_for": "@ObservedObject cho object tạo ngay trong View, @State khởi tạo từ tham số rồi mong tự cập nhật",
+      "action": "@StateObject/@State cho nơi sở hữu, truyền xuống bằng tham số hoặc @Binding"
+    },
+    {
+      "id": "APL-09",
+      "category": "APL",
+      "criterion": "SW03",
+      "severity": "high",
+      "title": "Tiến trình con bị bỏ lại hoặc treo",
+      "look_for": "Process không được terminate khi thoát; Pipe đầy vì không đọc; không có timeout",
+      "action": "Đọc cả stdout và stderr, có timeout, dọn khi app thoát hoặc bị kill"
+    },
+    {
+      "id": "APL-10",
+      "category": "APL",
+      "criterion": "SW02",
+      "severity": "medium",
+      "title": "View tính lại quá nhiều",
+      "look_for": "Việc nặng trong body, ForEach dùng id không ổn định, một ObservableObject lớn đổi liên tục",
+      "action": "Tách model, id ổn định, đo bằng Instruments"
+    },
+    {
+      "id": "APL-11",
+      "category": "APL",
+      "criterion": "SW03",
+      "severity": "medium",
+      "title": "URL scheme, file mở và kéo thả không được kiểm",
+      "look_for": "onOpenURL thực hiện hành động ngay; đường dẫn từ ngoài dùng thẳng",
+      "action": "Kiểm tham số, hỏi lại trước việc có hậu quả, chuẩn hóa đường dẫn"
+    },
+    {
+      "id": "APL-12",
+      "category": "APL",
+      "criterion": "SW01",
+      "severity": "medium",
+      "title": "Thiếu trợ năng và bàn phím",
+      "look_for": "Nút chỉ có icon không có accessibilityLabel; không dùng được bằng bàn phím hoặc VoiceOver",
+      "action": "Thêm label, thử VoiceOver và Tab"
+    },
+    {
+      "id": "APL-13",
+      "category": "APL",
+      "criterion": "SW05",
+      "severity": "low",
+      "title": "Số phiên bản không khớp",
+      "look_for": "CFBundleShortVersionString và CFBundleVersion không tăng; bản cài khác commit",
+      "action": "Tăng phiên bản mỗi lần phát hành, hiện commit trong app"
     }
   ]
 }

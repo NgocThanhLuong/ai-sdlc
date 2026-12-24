@@ -26,6 +26,10 @@
       "to": "scripts/sdlc_wire.py"
     },
     {
+      "from": "scripts/sdlc_tips.py",
+      "to": "scripts/sdlc_tips.py"
+    },
+    {
       "from": ".ai-sdlc/catalog.json",
       "to": ".ai-sdlc/catalog.json"
     },

@@ -23,7 +23,8 @@ class LearnTests(unittest.TestCase):
         self.project = self.tmp / 'my project'
         self.project.mkdir()
         subprocess.run(['git', 'init', '-q', str(self.project)], check=True)
-        code, out = self.run_at(ROOT, 'init', self.project, '--token-options', 'none', '--learning', 'on')
+        code, out = self.run_at(ROOT, 'init', self.project, '--token-options', 'none', '--learning', 'on',
+                                '--providers', 'claude')
         self.assertEqual(code, 0, out)
 
     def run_at(self, root, *args, stdin=b'', env=None):

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "revision": "2",
+  "revision": "3",
   "status": "proposed",
   "impact_types": [
     "api",
@@ -550,6 +550,52 @@
           "gate": "G11",
           "title": "Toolchain and ABI",
           "requirement": "Compiler/chuẩn ngôn ngữ/dependency ghim; cảnh báo, hardening, ABI và nền tảng hỗ trợ theo policy.",
+          "when": "always",
+          "evidence_required": true
+        }
+      ]
+    },
+    {
+      "id": "swift",
+      "title": "Swift (macOS, iOS)",
+      "criteria": [
+        {
+          "id": "SW01",
+          "gate": "G03",
+          "title": "Optionals and errors",
+          "requirement": "Không force unwrap/try!/as! trên dữ liệu ngoài; lỗi được ném hoặc báo cho người dùng, không nuốt bằng try?.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "SW02",
+          "gate": "G09",
+          "title": "Concurrency and lifetime",
+          "requirement": "UI chỉ đổi trên MainActor; Task có đường hủy; không retain cycle; dữ liệu chia sẻ có Sendable/actor hoặc khóa rõ ràng.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "SW03",
+          "gate": "G05",
+          "title": "Permissions and local secrets",
+          "requirement": "Quyền hệ thống (TCC), entitlements và sandbox ở mức tối thiểu; bí mật ở Keychain; đầu vào từ URL scheme, file, tiến trình con được kiểm.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "SW04",
+          "gate": "G04",
+          "title": "Swift tests",
+          "requirement": "XCTest/Swift Testing hoặc runner của repo; logic tách khỏi View để test được; test async có giới hạn thời gian.",
+          "when": "always",
+          "evidence_required": true
+        },
+        {
+          "id": "SW05",
+          "gate": "G11",
+          "title": "Build, signing and OS versions",
+          "requirement": "Phiên bản Swift, deployment target và dependency ghim; API mới có #available; ký, notarize và số phiên bản theo policy.",
           "when": "always",
           "evidence_required": true
         }
