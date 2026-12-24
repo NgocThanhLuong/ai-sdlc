@@ -294,8 +294,11 @@ fn the_diff_command_exits_1_on_a_difference_and_refuses_two_engines_without_a_fl
     let cfg = format!(r#"{{"one":{{"kind":"sqlite","path":{:?},"env":"dev"}},"two":{{"kind":"sqlite","path":{:?},"env":"dev"}},"pg":{{"kind":"postgres","host":"127.0.0.1","port":1,"database":"d","user":"u","password":"secret:x","env":"dev"}}}}"#, d1.join("app.db").to_string_lossy(), d2.join("app.db").to_string_lossy());
     std::fs::write(root.join(".ai-sdlc/db/connections.json"), cfg).unwrap();
     let r = root.to_string_lossy().to_string();
-    let code = |args: &[&str]| format!("{:?}", crate::devcmd::db_cmd(&[&["--root", r.as_str()], args].concat()).ok());
+    let run = |args: &[&str]| crate::devcmd::db_cmd(&[&["--root", r.as_str()], args].concat());
+    let code = |args: &[&str]| format!("{:?}", run(args).ok());
     assert_eq!(code(&["diff", "one", "one"]), format!("{:?}", Some(std::process::ExitCode::SUCCESS)));
     assert_eq!(code(&["diff", "one", "two"]), format!("{:?}", Some(std::process::ExitCode::from(1))));
-    assert_eq!(code(&["diff", "one", "pg"]), "None", "a SQLite file against PostgreSQL needs --ignore-types");
+    // a SQLite file against PostgreSQL needs --ignore-types; refused before the secret of `pg` is asked for
+    let e = run(&["diff", "one", "pg"]).unwrap_err().to_string();
+    assert!(e.contains("two different engines"), "{e}");
 }

@@ -664,11 +664,12 @@ pub fn db_cmd(args: &[&str]) -> Result<ExitCode> {
             let ignore_types = has(&mut a, "--ignore-types");
             let (Some(na), Some(nb)) = (a.first().cloned(), a.get(1).cloned()) else { return fail(usage) };
             let (ca, cb) = (dbtool::find(&root, &na).map_err(Error)?, dbtool::find(&root, &nb).map_err(Error)?);
-            let (cols_a, cols_b) = (dbtool::columns(&ca, &mut Resolver::new("db", &na)).map_err(Error)?, dbtool::columns(&cb, &mut Resolver::new("db", &nb)).map_err(Error)?);
+            // decided from the file alone: no secret is read and nothing is connected for a refused pair
             let mixed = std::mem::discriminant(&ca.kind) != std::mem::discriminant(&cb.kind);
             if mixed && !ignore_types {
                 return fail("these are two different engines: their type names never match, add --ignore-types to compare tables, columns and not null only");
             }
+            let (cols_a, cols_b) = (dbtool::columns(&ca, &mut Resolver::new("db", &na)).map_err(Error)?, dbtool::columns(&cb, &mut Resolver::new("db", &nb)).map_err(Error)?);
             let mut d = dbtool::diff(&cols_a, &cols_b, ignore_types);
             if !mixed {
                 let (keys_a, keys_b) = (dbtool::keys(&ca, &mut Resolver::new("db", &na)).map_err(Error)?, dbtool::keys(&cb, &mut Resolver::new("db", &nb)).map_err(Error)?);

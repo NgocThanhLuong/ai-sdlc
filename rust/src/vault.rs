@@ -38,6 +38,7 @@ impl Unlock {
     pub fn from_env() -> Result<Unlock> {
         match std::env::var("AISDLC_VAULT_PASSPHRASE") {
             Ok(p) if !p.is_empty() => Ok(Unlock::Passphrase(p)),
+            _ if cfg!(test) => fail("unit tests never use the OS key store: set AISDLC_VAULT_PASSPHRASE"),
             _ if cfg!(any(windows, target_os = "macos")) => Ok(Unlock::OsStore),
             _ => fail("no key store on this OS yet: set AISDLC_VAULT_PASSPHRASE"),
         }
@@ -62,8 +63,14 @@ pub struct Vault {
 }
 
 /// `AISDLC_HOME`, else `~/.ai-sdlc`. Created with owner-only permissions on Unix.
+/// Unit tests always get a temporary folder, so they never touch the vault or audit log of the machine.
 pub fn home() -> Result<PathBuf> {
-    let dir = match std::env::var_os("AISDLC_HOME") {
+    let given = if cfg!(test) {
+        Some(std::env::temp_dir().join(format!("aisdlc-test-home-{}", std::process::id())).into_os_string())
+    } else {
+        std::env::var_os("AISDLC_HOME")
+    };
+    let dir = match given {
         Some(h) => PathBuf::from(h),
         None => {
             let base = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"));
