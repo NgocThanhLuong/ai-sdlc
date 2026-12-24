@@ -14,7 +14,7 @@ Bản 2026-12-24, viết ngay sau commit `52e603b` của nhánh `main`. File nà
 
 Cần Python 3.9 trở lên, git, Xcode Command Line Tools, [Rust](https://rustup.rs) và mạng (lần đầu tải thư viện từ crates.io).
 
-1. Bản zip không có `.git`. Tạo git để xem được mình đã sửa gì:
+1. Clone từ GitHub thì bỏ qua bước này. Bản zip không có `.git`, nên tạo git để xem được mình đã sửa gì:
 
    ```sh
    cd ai-sdlc
@@ -87,7 +87,7 @@ Bảng đầy đủ ở [roadmap mục 12](docs/roadmap.md#12-quyết-định). 
 - Cài thẳng vào repo của project; để context ngoài repo (`--linked`) là tùy chọn.
 - AI không tự duyệt, không tự merge, không tự mở MR. Worker chỉ đẩy nhánh tính năng.
 - Không làm MySQL, Oracle và named pipe. Không commit `rust/vendor/`.
-- Repo chỉ có một nhánh `main`, chưa có remote.
+- Làm trên một nhánh `main`. Remote `origin` là [NgocThanhLuong/ai-sdlc](https://github.com/NgocThanhLuong/ai-sdlc) trên GitHub.
 
 ## Cách làm việc
 

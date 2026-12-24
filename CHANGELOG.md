@@ -14,6 +14,10 @@ Phiên bản theo `MAJOR.MINOR.PATCH`. Trước 1.0, MINOR có thể đổi đ�
 - Console thiết kế lại: menu bên trái theo nhóm (cửa sổ hẹp thì thu thành cột icon), trang Tổng quan có số liệu, biểu đồ việc theo trạng thái, hoạt động 14 ngày, công cụ theo nhóm, việc nên làm tiếp và việc vừa diễn ra; bảng việc, kho công cụ, trang đăng nhập làm mới; theo chế độ sáng hoặc tối của máy. Vẫn không có JavaScript.
 - Bỏ các form cũ `json get`, `json diff`, `kit`, `changelog`, `test-report flaky` trên web, vì công cụ mới làm cùng việc và không hỏi PIN. Lệnh dòng lệnh giữ nguyên.
 
+### Sửa
+- `aisdlc db diff` giữa hai engine khác nhau mà thiếu `--ignore-types` giờ từ chối ngay, trước khi đọc secret hay kết nối.
+- Unit test Rust không còn đọc vault hay ghi audit log thật trong `~/.ai-sdlc`. Trước đây `cargo test` có thể treo trên Mac vì chờ hộp thoại Keychain.
+
 ### Cần làm khi nâng cấp
 - Chạy `upgrade <project>` như thường. Trên Windows thêm `--tools build`.
 - Khởi động lại tool AI và `aisdlc console` đang chạy để thấy công cụ mới. Số tool MCP tăng từ 20 lên 86, nên tool AI tốn thêm context cho danh sách này.
