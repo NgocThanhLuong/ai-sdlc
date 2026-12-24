@@ -261,6 +261,7 @@
     }
   ],
   "not_installed": {
+    "docs/test-plan.md": "Phương án kiểm thử của chính repo ai-sdlc",
     "docs/verification.json": "Kết quả chạy test cũ của chính repo ai-sdlc, không phải bằng chứng cho project khác",
     ".ai-sdlc/project.json": "Cấu hình của repo ai-sdlc; project nhận bản trống từ templates/",
     ".ai-sdlc/context.json": "Ví dụ hủy đơn hàng; project nhận bản nháp trống từ templates/",
