@@ -48,6 +48,21 @@ class GateTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
 
+    def test_an_edit_of_the_same_size_in_the_same_instant_is_seen(self):
+        root = make_repo(self.base)
+        git(root, 'config', 'core.trustctime', 'false')
+        stamp = (root / 'a.txt').stat().st_mtime_ns - 60 * 10 ** 9  # a minute before the fingerprint is taken
+        os.utime(root / 'a.txt', ns=(stamp, stamp))
+        git(root, 'update-index', '--refresh')
+        os.utime(root / '.git/index', ns=(stamp, stamp))
+        first = gate.fingerprint(root)
+        size = (root / 'a.txt').stat().st_size
+        (root / 'a.txt').write_text('two\n', encoding='utf-8')
+        self.assertEqual((root / 'a.txt').stat().st_size, size)
+        for path in (root / 'a.txt', root / '.git/index'):  # written "at the same moment": git must read the file
+            os.utime(path, ns=(stamp, stamp))
+        self.assertNotEqual(first, gate.fingerprint(root))
+
     def test_fingerprint_follows_content_not_commits(self):
         root = make_repo(self.base)
         first = gate.fingerprint(root)

@@ -66,7 +66,7 @@ def fingerprint(repo):
                                GIT_ALTERNATE_OBJECT_DIRECTORIES=str(real_objects))
                 try:
                     if attempt == 'copy' and real_index.is_file():
-                        shutil.copyfile(str(real_index), str(Path(tmp) / 'index'))
+                        shutil.copy2(str(real_index), str(Path(tmp) / 'index'))  # keep its time: git rereads files as new as the index
                     elif has_head:
                         _run(repo, 'read-tree', 'HEAD', env=env)
                     _run(repo, 'add', '-A', '--', '.', env=env)
